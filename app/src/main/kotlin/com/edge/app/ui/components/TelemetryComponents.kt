@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -50,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.edge.analytics.FormulaTrace
 import com.edge.app.ui.theme.MonolithColors
 import com.edge.app.ui.theme.MonolithShapes
@@ -57,6 +59,11 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+data class PhaseSpacePoint(
+    val acwr: Double,
+    val hrvZ: Double,
+)
 
 enum class TrainingPhase(
     val label: String,
@@ -153,33 +160,24 @@ private fun DrawScope.drawMonolithNavGlyph(tab: MonolithNavTab, color: Color) {
 
     when (tab) {
         MonolithNavTab.COCKPIT -> {
-            // Angular instrument dial arc + precision needle
+            // Angular phase-space reticle + vector crosshair
             val inset = sw
-            drawArc(
+            drawRect(
                 color = color,
-                startAngle = 140f,
-                sweepAngle = 260f,
-                useCenter = false,
                 topLeft = Offset(inset, inset),
                 size = Size(w - inset * 2f, h - inset * 2f),
                 style = stroke,
             )
-            drawLine(
-                color = color,
-                start = Offset(cx, cy),
-                end = Offset(cx + w * 0.24f, cy - h * 0.24f),
-                strokeWidth = sw,
-                cap = StrokeCap.Square,
-            )
+            drawLine(color = color, start = Offset(cx, inset), end = Offset(cx, h - inset), strokeWidth = sw * 0.7f)
+            drawLine(color = color, start = Offset(inset, cy), end = Offset(w - inset, cy), strokeWidth = sw * 0.7f)
             drawRect(
                 color = color,
-                topLeft = Offset(cx - sw, cy - sw),
-                size = Size(sw * 2f, sw * 2f),
+                topLeft = Offset(w * 0.62f, h * 0.24f),
+                size = Size(sw * 2.2f, sw * 2.2f),
             )
         }
 
         MonolithNavTab.SLEEP -> {
-            // Angular geometric crescent / architectural sleep vault
             val path = Path().apply {
                 moveTo(w * 0.68f, h * 0.14f)
                 lineTo(w * 0.30f, h * 0.26f)
@@ -194,7 +192,6 @@ private fun DrawScope.drawMonolithNavGlyph(tab: MonolithNavTab, color: Color) {
         }
 
         MonolithNavTab.ICHOR -> {
-            // Sharp ECG / arterial pulse waveform
             val path = Path().apply {
                 moveTo(w * 0.04f, cy)
                 lineTo(w * 0.24f, cy)
@@ -208,7 +205,6 @@ private fun DrawScope.drawMonolithNavGlyph(tab: MonolithNavTab, color: Color) {
         }
 
         MonolithNavTab.WORKOUTS -> {
-            // Sharp industrial barbell / kinetic load glyph
             drawLine(color = color, start = Offset(w * 0.22f, cy), end = Offset(w * 0.78f, cy), strokeWidth = sw)
             drawRect(color = color, topLeft = Offset(w * 0.14f, h * 0.24f), size = Size(w * 0.12f, h * 0.52f), style = stroke)
             drawRect(color = color, topLeft = Offset(w * 0.74f, h * 0.24f), size = Size(w * 0.12f, h * 0.52f), style = stroke)
@@ -217,7 +213,6 @@ private fun DrawScope.drawMonolithNavGlyph(tab: MonolithNavTab, color: Color) {
         }
 
         MonolithNavTab.SETTINGS -> {
-            // Hexagonal hardware calibration nut + center reticle
             val r = w * 0.42f
             val hex = Path().apply {
                 for (i in 0 until 6) {
@@ -283,7 +278,7 @@ fun TelemetryPanel(
                             Modifier
                         }
                         Text(
-                            text = badge.uppercase(),
+                            text = badge,
                             style = MaterialTheme.typography.labelSmall,
                             color = badgeColor,
                             modifier = badgeModifier,
@@ -356,143 +351,204 @@ fun PhaseSwitcher(
 }
 
 @Composable
-fun HeroInstrumentDial(
+fun AutonomicPhaseSpaceMatrix(
     recoveryPct: Int,
-    strain: Double,
+    hrvZScore: Double,
     acwr: Double,
     illnessFlag: String,
+    phase: TrainingPhase,
+    trajectory7d: List<PhaseSpacePoint>,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val clampedRecovery = recoveryPct.coerceIn(0, 100)
-    val normalizedStrain = (strain / 21.0).coerceIn(0.0, 1.0).toFloat()
+    val isBurnout = acwr > phase.mrvCeilingAcwr || hrvZScore < -1.2 || illnessFlag == "ALERT"
+    val stateLabel = when {
+        isBurnout -> "BURNOUT"
+        acwr >= 0.90 && hrvZScore >= 0.0 -> "PRIMED"
+        acwr < 0.90 && hrvZScore >= 0.0 -> "SUPERCOMP"
+        else -> "DETRAIN"
+    }
+    val stateColor = when (stateLabel) {
+        "BURNOUT" -> MonolithColors.ArterialCrimson
+        "PRIMED" -> MonolithColors.BoneReadout
+        "SUPERCOMP" -> MonolithColors.AshSilver
+        else -> MonolithColors.MutedPewter
+    }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(228.dp)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+    TelemetryPanel(
+        modifier = modifier.fillMaxWidth(),
+        title = "AUTONOMIC PHASE-SPACE",
+        badge = stateLabel,
+        badgeColor = stateColor,
+        badgeBorderColor = if (isBurnout) MonolithColors.ArterialCrimson else null,
+        onClick = onClick,
     ) {
-        Canvas(modifier = Modifier.size(216.dp)) {
-            val totalSegments = 40
-            val startAngle = 140f
-            val totalSweep = 260f
-            val gapDeg = 2.2f
-            val segmentSweep = (totalSweep - gapDeg * (totalSegments - 1)) / totalSegments
-            val activeSegments = ((clampedRecovery / 100f) * totalSegments).roundToInt().coerceIn(0, totalSegments)
-
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val outerTickRadius = size.minDimension / 2f - 2.dp.toPx()
-            val arcInset = 18.dp.toPx()
-            val arcStroke = 11.dp.toPx()
-            val arcSize = Size(size.width - arcInset * 2f, size.height - arcInset * 2f)
-            val arcTopLeft = Offset(arcInset, arcInset)
-
-            // Outer razor-thin precision tick ring
-            for (i in 0..totalSegments) {
-                val deg = startAngle + (i.toFloat() / totalSegments) * totalSweep
-                val rad = deg * (PI / 180.0)
-                val isMajor = i % 5 == 0
-                val tickLen = if (isMajor) 7.dp.toPx() else 3.5.dp.toPx()
-                val startR = outerTickRadius
-                val endR = outerTickRadius - tickLen
-                val tickColor = when {
-                    i == activeSegments && activeSegments > 0 -> MonolithColors.BoneReadout
-                    isMajor -> MonolithColors.AshSilver
-                    else -> MonolithColors.TarnishedHairline
-                }
-                drawLine(
-                    color = tickColor,
-                    start = Offset(
-                        x = center.x + (startR * cos(rad)).toFloat(),
-                        y = center.y + (startR * sin(rad)).toFloat(),
-                    ),
-                    end = Offset(
-                        x = center.x + (endR * cos(rad)).toFloat(),
-                        y = center.y + (endR * sin(rad)).toFloat(),
-                    ),
-                    strokeWidth = if (isMajor) 1.25.dp.toPx() else 0.75.dp.toPx(),
-                    cap = StrokeCap.Butt,
-                )
-            }
-
-            // Segmented Readiness arc (OxbloodCore -> ArterialCrimson)
-            for (i in 0 until totalSegments) {
-                val segStart = startAngle + i * (segmentSweep + gapDeg)
-                val isActive = i < activeSegments
-                val segColor = if (isActive) {
-                    val progress = if (activeSegments <= 1) 1f else i.toFloat() / (activeSegments - 1).toFloat()
-                    lerp(MonolithColors.OxbloodCore, MonolithColors.ArterialCrimson, progress)
-                } else {
-                    MonolithColors.TarnishedHairline
-                }
-                drawArc(
-                    color = segColor,
-                    startAngle = segStart,
-                    sweepAngle = segmentSweep,
-                    useCenter = false,
-                    topLeft = arcTopLeft,
-                    size = arcSize,
-                    style = Stroke(width = arcStroke, cap = StrokeCap.Butt),
-                )
-            }
-
-            // Inner concentric Strain telemetry ring
-            val innerInset = arcInset + arcStroke + 6.dp.toPx()
-            val innerSize = Size(size.width - innerInset * 2f, size.height - innerInset * 2f)
-            val innerTopLeft = Offset(innerInset, innerInset)
-            val innerStroke = 2.dp.toPx()
-
-            drawArc(
-                color = MonolithColors.TarnishedHairline.copy(alpha = 0.6f),
-                startAngle = startAngle,
-                sweepAngle = totalSweep,
-                useCenter = false,
-                topLeft = innerTopLeft,
-                size = innerSize,
-                style = Stroke(width = innerStroke, cap = StrokeCap.Butt),
-            )
-            if (normalizedStrain > 0f) {
-                drawArc(
-                    color = MonolithColors.AshSilver,
-                    startAngle = startAngle,
-                    sweepAngle = totalSweep * normalizedStrain,
-                    useCenter = false,
-                    topLeft = innerTopLeft,
-                    size = innerSize,
-                    style = Stroke(width = innerStroke, cap = StrokeCap.Butt),
-                )
-            }
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "READINESS",
-                style = MaterialTheme.typography.labelSmall,
-                color = MonolithColors.AshSilver,
-            )
-            Text(
-                text = "$clampedRecovery%",
-                style = MaterialTheme.typography.displayLarge,
-                color = MonolithColors.BoneReadout,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "STR ${"%.1f".format(strain)}  •  ACWR ${"%.2f".format(acwr)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MonolithColors.AshSilver,
-            )
-            if (illnessFlag != "NORMAL") {
-                Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(0.42f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
-                    text = "CNS $illnessFlag",
+                    text = "READINESS",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MonolithColors.ArterialCrimson,
-                    modifier = Modifier
-                        .background(MonolithColors.CharcoalElevated, MonolithShapes.Chip)
-                        .border(1.dp, MonolithColors.ArterialCrimson, MonolithShapes.Chip)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    color = MonolithColors.MutedPewter,
+                )
+                Text(
+                    text = "$clampedRecovery%",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MonolithColors.BoneReadout,
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("HRV", style = MaterialTheme.typography.labelSmall, color = MonolithColors.MutedPewter)
+                    Text(
+                        text = "%+.2fσ".format(hrvZScore),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (hrvZScore < -1.2) MonolithColors.ArterialCrimson else MonolithColors.BoneReadout,
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("ACWR", style = MaterialTheme.typography.labelSmall, color = MonolithColors.MutedPewter)
+                    Text(
+                        text = "%.2f".format(acwr),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (acwr > phase.mrvCeilingAcwr) MonolithColors.ArterialCrimson else MonolithColors.BoneReadout,
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("MRV", style = MaterialTheme.typography.labelSmall, color = MonolithColors.MutedPewter)
+                    Text(
+                        text = "%.2f".format(phase.mrvCeilingAcwr),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MonolithColors.AshSilver,
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(0.58f)
+                    .height(164.dp)
+                    .background(MonolithColors.ObsidianVoid, MonolithShapes.Bar)
+                    .border(1.dp, MonolithColors.TarnishedHairline, MonolithShapes.Bar),
+            ) {
+                val points = if (trajectory7d.isNotEmpty()) trajectory7d else listOf(PhaseSpacePoint(acwr, hrvZScore))
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val pad = 10.dp.toPx()
+                    val plotW = (w - pad * 2f).coerceAtLeast(1f)
+                    val plotH = (h - pad * 2f).coerceAtLeast(1f)
+
+                    val minAcwr = 0.50
+                    val maxAcwr = 1.80
+                    val minZ = -2.0
+                    val maxZ = 2.0
+
+                    fun mapX(a: Double): Float {
+                        val f = ((a - minAcwr) / (maxAcwr - minAcwr)).coerceIn(0.0, 1.0).toFloat()
+                        return pad + f * plotW
+                    }
+
+                    fun mapY(z: Double): Float {
+                        val f = ((z - minZ) / (maxZ - minZ)).coerceIn(0.0, 1.0).toFloat()
+                        return pad + (1f - f) * plotH
+                    }
+
+                    // 4x4 oscilloscope grid
+                    for (i in 1 until 4) {
+                        val gx = w * (i / 4f)
+                        val gy = h * (i / 4f)
+                        drawLine(MonolithColors.OscilloscopeGrid, Offset(gx, 0f), Offset(gx, h), 0.75.dp.toPx())
+                        drawLine(MonolithColors.OscilloscopeGrid, Offset(0f, gy), Offset(w, gy), 0.75.dp.toPx())
+                    }
+
+                    // Primary axes at ACWR = 1.00 and HRV_z = 0.0
+                    val zeroX = mapX(1.0)
+                    val zeroY = mapY(0.0)
+                    drawLine(MonolithColors.MutedPewter.copy(alpha = 0.7f), Offset(zeroX, 0f), Offset(zeroX, h), 1.dp.toPx())
+                    drawLine(MonolithColors.MutedPewter.copy(alpha = 0.7f), Offset(0f, zeroY), Offset(w, zeroY), 1.dp.toPx())
+
+                    // Vertical dashed MRV ceiling marker
+                    val mrvX = mapX(phase.mrvCeilingAcwr)
+                    drawLine(
+                        color = if (acwr > phase.mrvCeilingAcwr) MonolithColors.ArterialCrimson else MonolithColors.BoneReadout.copy(alpha = 0.85f),
+                        start = Offset(mrvX, 0f),
+                        end = Offset(mrvX, h),
+                        strokeWidth = 1.25.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()), 0f),
+                    )
+
+                    // 7-day fading vector trajectory
+                    val mapped = points.map { Offset(mapX(it.acwr), mapY(it.hrvZ)) }
+                    for (i in 0 until mapped.lastIndex) {
+                        val progress = (i + 1).toFloat() / mapped.lastIndex.coerceAtLeast(1).toFloat()
+                        val segColor = if (i == mapped.lastIndex - 1) {
+                            MonolithColors.ArterialCrimson
+                        } else {
+                            MonolithColors.AshSilver.copy(alpha = 0.25f + 0.65f * progress)
+                        }
+                        drawLine(
+                            color = segColor,
+                            start = mapped[i],
+                            end = mapped[i + 1],
+                            strokeWidth = if (i == mapped.lastIndex - 1) 2.dp.toPx() else 1.5.dp.toPx(),
+                            cap = StrokeCap.Square,
+                        )
+                    }
+
+                    // Live beacon crosshair at terminal point
+                    val tip = mapped.last()
+                    drawLine(
+                        color = MonolithColors.ArterialCrimson.copy(alpha = 0.45f),
+                        start = Offset(tip.x - 8.dp.toPx(), tip.y),
+                        end = Offset(tip.x + 8.dp.toPx(), tip.y),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                    drawLine(
+                        color = MonolithColors.ArterialCrimson.copy(alpha = 0.45f),
+                        start = Offset(tip.x, tip.y - 8.dp.toPx()),
+                        end = Offset(tip.x, tip.y + 8.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                    drawCircle(color = MonolithColors.ArterialCrimson, radius = 4.dp.toPx(), center = tip)
+                    drawCircle(
+                        color = MonolithColors.BoneReadout,
+                        radius = 4.dp.toPx(),
+                        center = tip,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                }
+
+                // Subtle quadrant labels
+                Text(
+                    text = "SUPERCOMP",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.6.sp),
+                    color = MonolithColors.MutedPewter,
+                    modifier = Modifier.align(Alignment.TopStart).padding(5.dp),
+                )
+                Text(
+                    text = "OVERLOAD",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.6.sp),
+                    color = MonolithColors.MutedPewter,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(5.dp),
+                )
+                Text(
+                    text = "DETRAIN",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.6.sp),
+                    color = MonolithColors.MutedPewter,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(5.dp),
+                )
+                Text(
+                    text = "BURNOUT",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.6.sp),
+                    color = MonolithColors.OxbloodCore,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp),
                 )
             }
         }
@@ -500,121 +556,252 @@ fun HeroInstrumentDial(
 }
 
 @Composable
-fun VolumeThresholdBar(
-    acwr: Double,
+fun DualRailTensionBars(
+    recoveryPct: Int,
     strain: Double,
+    acwr: Double,
     phase: TrainingPhase,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    // Scale ACWR across [0.00 .. 1.80] so all phase MRV ceilings (1.05, 1.30, 1.50) sit cleanly in-frame.
-    val maxScale = 1.80
-    val currentFrac = (acwr / maxScale).coerceIn(0.0, 1.0).toFloat()
-    val targetFrac = (phase.mrvTargetAcwr / maxScale).coerceIn(0.0, 1.0).toFloat()
-    val ceilingFrac = (phase.mrvCeilingAcwr / maxScale).coerceIn(0.0, 1.0).toFloat()
-
+    val clampedRecovery = recoveryPct.coerceIn(0, 100)
+    val strainFrac = (strain / 21.0).coerceIn(0.0, 1.0).toFloat()
+    val mrvFrac = (phase.mrvCeilingAcwr / 1.80).coerceIn(0.0, 1.0).toFloat()
     val isOverreaching = acwr > phase.mrvCeilingAcwr
-    val isInOptimalZone = acwr >= (phase.mrvTargetAcwr * 0.72) && !isOverreaching
-    val statusText = when {
-        isOverreaching -> "BURNOUT RISK"
-        isInOptimalZone -> "HYPERTROPHY ZONE"
-        else -> "SUB-THRESHOLD"
-    }
-    val statusColor = when {
-        isOverreaching -> MonolithColors.ArterialCrimson
-        isInOptimalZone -> MonolithColors.BoneReadout
-        else -> MonolithColors.MutedPewter
-    }
 
     TelemetryPanel(
         modifier = modifier.fillMaxWidth(),
-        title = "VOLUME THRESHOLD",
-        badge = statusText,
-        badgeColor = statusColor,
-        badgeBorderColor = if (isOverreaching) MonolithColors.ArterialCrimson else null,
         onClick = onClick,
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "READINESS $clampedRecovery%",
+                style = MaterialTheme.typography.titleSmall,
+                color = MonolithColors.BoneReadout,
+            )
+            Text(
+                text = "SYMPATHETIC LOAD ${"%.1f".format(strain)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MonolithColors.ArterialCrimson,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(18.dp)
-                .clip(MonolithShapes.Bar)
-                .background(MonolithColors.ObsidianVoid)
-                .border(1.dp, MonolithColors.TarnishedHairline, MonolithShapes.Bar),
+                .height(50.dp),
         ) {
-            val w = size.width
-            val h = size.height
+            val segments = 24
+            val gap = 2.5.dp.toPx()
+            val segW = ((size.width - gap * (segments - 1)) / segments).coerceAtLeast(1f)
+            val railH = 18.dp.toPx()
+            val dividerY = railH + 6.dp.toPx()
+            val bottomRailY = dividerY + 6.dp.toPx()
 
-            val zoneStart = w * (targetFrac * 0.72f)
-            val zoneEnd = w * ceilingFrac
-            drawRect(
-                color = MonolithColors.CharcoalElevated,
-                topLeft = Offset(zoneStart, 0f),
-                size = Size((zoneEnd - zoneStart).coerceAtLeast(0f), h),
+            val activeRecoveryCount = ((clampedRecovery / 100f) * segments).roundToInt().coerceIn(0, segments)
+            val activeStrainCount = (strainFrac * segments).roundToInt().coerceIn(0, segments)
+
+            // Top rail: Readiness left-to-right (AshSilver -> BoneReadout)
+            for (i in 0 until segments) {
+                val x = i * (segW + gap)
+                val color = if (i < activeRecoveryCount) {
+                    val p = if (activeRecoveryCount <= 1) 1f else i.toFloat() / (activeRecoveryCount - 1)
+                    lerp(MonolithColors.AshSilver, MonolithColors.BoneReadout, p)
+                } else {
+                    MonolithColors.CharcoalElevated
+                }
+                drawRect(color = color, topLeft = Offset(x, 0f), size = Size(segW, railH))
+            }
+
+            // Center tarnished-silver hairline
+            drawLine(
+                color = MonolithColors.TarnishedHairline,
+                start = Offset(0f, dividerY),
+                end = Offset(size.width, dividerY),
+                strokeWidth = 1.dp.toPx(),
             )
 
-            val fillWidth = (w * currentFrac).coerceAtLeast(0f)
-            if (fillWidth > 0f) {
-                val fillBrush = if (acwr >= phase.mrvTargetAcwr) {
-                    Brush.horizontalGradient(
-                        colors = listOf(MonolithColors.OxbloodCore, MonolithColors.ArterialCrimson),
-                        startX = 0f,
-                        endX = fillWidth,
-                    )
+            // Bottom rail: Sympathetic Load right-to-left (OxbloodCore -> ArterialCrimson)
+            val startActiveIdx = segments - activeStrainCount
+            for (i in 0 until segments) {
+                val x = i * (segW + gap)
+                val color = if (i >= startActiveIdx && activeStrainCount > 0) {
+                    val localIdx = i - startActiveIdx
+                    val p = if (activeStrainCount <= 1) 1f else localIdx.toFloat() / (activeStrainCount - 1)
+                    lerp(MonolithColors.OxbloodCore, MonolithColors.ArterialCrimson, p)
                 } else {
-                    Brush.horizontalGradient(
-                        colors = listOf(MonolithColors.OxbloodCore.copy(alpha = 0.75f), MonolithColors.OxbloodCore),
-                        startX = 0f,
-                        endX = fillWidth,
-                    )
+                    MonolithColors.CharcoalElevated
                 }
-                drawRect(
-                    brush = fillBrush,
-                    topLeft = Offset.Zero,
-                    size = Size(fillWidth, h),
-                )
+                drawRect(color = color, topLeft = Offset(x, bottomRailY), size = Size(segW, railH))
             }
 
-            val tickCount = 6
-            for (i in 1 until tickCount) {
-                val tx = w * (i.toFloat() / tickCount)
-                drawLine(
-                    color = MonolithColors.TarnishedHairline.copy(alpha = 0.75f),
-                    start = Offset(tx, h * 0.6f),
-                    end = Offset(tx, h),
-                    strokeWidth = 1.dp.toPx(),
-                )
-            }
-
-            val mrvX = w * ceilingFrac
+            // Vertical MRV threshold hairline cutting across both rails
+            val mrvX = size.width * mrvFrac
             drawLine(
                 color = if (isOverreaching) MonolithColors.ArterialCrimson else MonolithColors.BoneReadout,
                 start = Offset(mrvX, 0f),
-                end = Offset(mrvX, h),
+                end = Offset(mrvX, size.height),
                 strokeWidth = 2.dp.toPx(),
             )
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "LOAD ${"%.2f".format(acwr)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MonolithColors.AshSilver,
-            )
-            Text(
-                text = "MRV ${"%.2f".format(phase.mrvCeilingAcwr)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isOverreaching) MonolithColors.ArterialCrimson else MonolithColors.BoneReadout,
-            )
-            Text(
-                text = "STR ${"%.1f".format(strain)}/21",
+                text = "RECOVERY VS. SYMPATHETIC DRIVE",
                 style = MaterialTheme.typography.labelSmall,
                 color = MonolithColors.MutedPewter,
             )
+            Text(
+                text = "ACWR ${"%.2f".format(acwr)} • MRV ${"%.2f".format(phase.mrvCeilingAcwr)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isOverreaching) MonolithColors.ArterialCrimson else MonolithColors.AshSilver,
+            )
+        }
+    }
+}
+
+@Composable
+fun MonolithManometerPanel(
+    strain: Double,
+    acwr: Double,
+    illnessFlag: String,
+    phase: TrainingPhase,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val maxScale = 1.80
+    val mrvPct = ((acwr / phase.mrvCeilingAcwr) * 100.0).coerceIn(0.0, 199.0).roundToInt()
+    val isOverreaching = acwr > phase.mrvCeilingAcwr
+    val fillFrac = (acwr / maxScale).coerceIn(0.0, 1.0).toFloat()
+    val mrvLineFrac = (phase.mrvCeilingAcwr / maxScale).coerceIn(0.0, 1.0).toFloat()
+
+    TelemetryPanel(
+        modifier = modifier.fillMaxWidth(),
+        title = "LOAD MANOMETER // ${phase.label}",
+        badge = if (isOverreaching) "OVER MRV" else "MRV $mrvPct%",
+        badgeColor = if (isOverreaching) MonolithColors.ArterialCrimson else MonolithColors.AshSilver,
+        badgeBorderColor = if (isOverreaching) MonolithColors.ArterialCrimson else null,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = "MRV PRESSURE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MonolithColors.MutedPewter,
+                )
+                Text(
+                    text = "$mrvPct%",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = if (isOverreaching) MonolithColors.ArterialCrimson else MonolithColors.BoneReadout,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "STR ${"%.1f".format(strain)} / 21",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MonolithColors.BoneReadout,
+                )
+                Text(
+                    text = "ACWR ${"%.2f".format(acwr)}  •  CEIL ${"%.2f".format(phase.mrvCeilingAcwr)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MonolithColors.AshSilver,
+                )
+                Text(
+                    text = "CNS $illnessFlag",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (illnessFlag != "NORMAL") MonolithColors.ArterialCrimson else MonolithColors.MutedPewter,
+                )
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .width(64.dp)
+                        .height(144.dp),
+                ) {
+                    val bars = 20
+                    val gap = 2.dp.toPx()
+                    val barH = ((size.height - gap * (bars - 1)) / bars).coerceAtLeast(1f)
+                    val rulerW = 10.dp.toPx()
+                    val colX = rulerW + 4.dp.toPx()
+                    val colW = (size.width - colX).coerceAtLeast(1f)
+
+                    // Left vertical precision scale ruler
+                    drawLine(
+                        color = MonolithColors.TarnishedHairline,
+                        start = Offset(rulerW, 0f),
+                        end = Offset(rulerW, size.height),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                    for (t in 0..bars) {
+                        val ty = size.height - (t.toFloat() / bars) * size.height
+                        val isMajor = t % 5 == 0
+                        drawLine(
+                            color = if (isMajor) MonolithColors.AshSilver else MonolithColors.TarnishedHairline,
+                            start = Offset(if (isMajor) 2.dp.toPx() else 5.dp.toPx(), ty),
+                            end = Offset(rulerW, ty),
+                            strokeWidth = if (isMajor) 1.dp.toPx() else 0.75.dp.toPx(),
+                        )
+                    }
+
+                    // 20 vertical segmented bars (bottom-to-top)
+                    val activeBars = (fillFrac * bars).roundToInt().coerceIn(0, bars)
+                    for (i in 0 until bars) {
+                        val y = size.height - (i + 1) * barH - i * gap
+                        val color = if (i < activeBars) {
+                            val p = if (activeBars <= 1) 1f else i.toFloat() / (activeBars - 1)
+                            lerp(MonolithColors.OxbloodCore, MonolithColors.ArterialCrimson, p)
+                        } else {
+                            MonolithColors.CharcoalElevated
+                        }
+                        drawRect(color = color, topLeft = Offset(colX, y), size = Size(colW, barH))
+                    }
+
+                    // Horizontal MRV cutoff notch
+                    val mrvY = size.height * (1f - mrvLineFrac)
+                    val notchColor = if (isOverreaching) MonolithColors.ArterialCrimson else MonolithColors.BoneReadout
+                    drawLine(
+                        color = notchColor,
+                        start = Offset(colX - 2.dp.toPx(), mrvY),
+                        end = Offset(size.width, mrvY),
+                        strokeWidth = 1.75.dp.toPx(),
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.height(144.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("1.8", style = MaterialTheme.typography.labelSmall, color = MonolithColors.MutedPewter)
+                    Text(
+                        text = "MRV",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isOverreaching) MonolithColors.ArterialCrimson else MonolithColors.BoneReadout,
+                    )
+                    Text("0.0", style = MaterialTheme.typography.labelSmall, color = MonolithColors.MutedPewter)
+                }
+            }
         }
     }
 }
@@ -741,7 +928,6 @@ fun ScrubbableWaveformCanvas(
         val padY = 8.dp.toPx()
         val drawHeight = (size.height - padY * 2f).coerceAtLeast(1f)
 
-        // Oscilloscope gridlines (TarnishedHairline)
         val horizontalDivs = 4
         for (i in 1 until horizontalDivs) {
             val gy = size.height * (i.toFloat() / horizontalDivs)
@@ -763,7 +949,6 @@ fun ScrubbableWaveformCanvas(
             )
         }
 
-        // ECG / HR waveform trace
         val stepX = size.width / (values.size - 1).coerceAtLeast(1)
         val path = Path()
         values.forEachIndexed { idx, v ->
@@ -777,7 +962,6 @@ fun ScrubbableWaveformCanvas(
             style = Stroke(width = 1.75.dp.toPx(), cap = StrokeCap.Square, join = StrokeJoin.Miter),
         )
 
-        // AshSilver precision crosshair
         val clampedIdx = selectedIndex.coerceIn(0, values.lastIndex)
         val cx = clampedIdx * stepX
         val cy = padY + drawHeight * (1f - ((values[clampedIdx] - minVal) / range).toFloat())

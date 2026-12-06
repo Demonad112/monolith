@@ -28,18 +28,20 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.edge.analytics.FormulaTrace
+import com.edge.app.ui.components.AutonomicPhaseSpaceMatrix
 import com.edge.app.ui.components.BaselineSparkline
+import com.edge.app.ui.components.DualRailTensionBars
 import com.edge.app.ui.components.FormulaTraceSheet
-import com.edge.app.ui.components.HeroInstrumentDial
 import com.edge.app.ui.components.MonolithActionButton
+import com.edge.app.ui.components.MonolithManometerPanel
 import com.edge.app.ui.components.MonolithMetricStat
 import com.edge.app.ui.components.MonolithWindowChip
+import com.edge.app.ui.components.PhaseSpacePoint
 import com.edge.app.ui.components.PhaseSwitcher
 import com.edge.app.ui.components.ScrubbableWaveformCanvas
 import com.edge.app.ui.components.StackedSegmentBar
 import com.edge.app.ui.components.TelemetryPanel
 import com.edge.app.ui.components.TrainingPhase
-import com.edge.app.ui.components.VolumeThresholdBar
 import com.edge.app.ui.theme.MonolithColors
 import com.edge.app.ui.theme.MonolithShapes
 import com.edge.ble.BleTelemetryStatus
@@ -63,6 +65,7 @@ fun CockpitScreen(
 ) {
     val latest = dailyMetrics.firstOrNull()
     val chrono30 = dailyMetrics.take(30).reversed()
+    val trajectory7d = dailyMetrics.take(7).reversed().map { PhaseSpacePoint(it.acwr, it.hrvZScore) }
     var activeTrace by remember { mutableStateOf<FormulaTrace?>(null) }
     var selectedPhase by remember { mutableStateOf(TrainingPhase.HYPERTROPHY) }
 
@@ -135,37 +138,62 @@ fun CockpitScreen(
             }
         } else {
             item {
-                HeroInstrumentDial(
+                AutonomicPhaseSpaceMatrix(
                     recoveryPct = latest.recoveryScorePct,
-                    strain = latest.strainScore,
+                    hrvZScore = latest.hrvZScore,
                     acwr = latest.acwr,
                     illnessFlag = latest.illnessRiskFlag,
+                    phase = selectedPhase,
+                    trajectory7d = trajectory7d,
                     onClick = {
                         activeTrace = FormulaTrace(
-                            metric = "Readiness Score (${latest.recoveryScorePct}%)",
-                            formula = "0.50*S(HRV_z) + 0.25*S(-RHR_z) + 0.15*SleepPerf + 0.10*Stability",
+                            metric = "Autonomic Phase-Space (${latest.recoveryScorePct}%)",
+                            formula = "X = ACWR (EWMA_7d / EWMA_28d); Y = HRV_z (60d); Readiness = 0.50*S(HRV_z) + 0.25*S(-RHR_z) + 0.15*SleepPerf + 0.10*Stability",
                             inputs = mapOf(
                                 "hrvZScore" to latest.hrvZScore,
                                 "rhrZScore" to latest.rhrZScore,
                                 "sleepPerfPct" to latest.sleepPerfPct,
                                 "acwr" to latest.acwr,
-                                "strainScore" to latest.strainScore,
+                                "mrvCeilingAcwr" to selectedPhase.mrvCeilingAcwr,
                             ),
-                            note = "Tap any Cockpit panel to inspect deterministic formulas and baseline inputs.",
+                            note = "7-day trajectory across SUPERCOMP / OVERLOAD / DETRAIN / BURNOUT quadrants.",
                         )
                     },
                 )
             }
 
             item {
-                VolumeThresholdBar(
-                    acwr = latest.acwr,
+                DualRailTensionBars(
+                    recoveryPct = latest.recoveryScorePct,
                     strain = latest.strainScore,
+                    acwr = latest.acwr,
                     phase = selectedPhase,
                     onClick = {
                         activeTrace = FormulaTrace(
-                            metric = "MRV Volume Threshold (${selectedPhase.label})",
-                            formula = "ACWR = EWMA_7d(TRIMP) / EWMA_28d(TRIMP); Tipping Point = MRV_ceiling(${selectedPhase.label})",
+                            metric = "Dual-Rail Tension (${selectedPhase.label})",
+                            formula = "Top = Recovery % (L→R); Bottom = Strain / 21 (R→L); Hairline = MRV_ceiling(${selectedPhase.label})",
+                            inputs = mapOf(
+                                "recoveryPct" to latest.recoveryScorePct.toDouble(),
+                                "strainScore" to latest.strainScore,
+                                "acwr" to latest.acwr,
+                                "mrvCeilingAcwr" to selectedPhase.mrvCeilingAcwr,
+                            ),
+                            note = "Compares recovery capacity directly against acute sympathetic training drive.",
+                        )
+                    },
+                )
+            }
+
+            item {
+                MonolithManometerPanel(
+                    strain = latest.strainScore,
+                    acwr = latest.acwr,
+                    illnessFlag = latest.illnessRiskFlag,
+                    phase = selectedPhase,
+                    onClick = {
+                        activeTrace = FormulaTrace(
+                            metric = "MRV Load Manometer (${selectedPhase.label})",
+                            formula = "MRV_Pressure% = (ACWR / MRV_ceiling(${selectedPhase.label})) * 100",
                             inputs = mapOf(
                                 "acwr" to latest.acwr,
                                 "mrvTargetAcwr" to selectedPhase.mrvTargetAcwr,
