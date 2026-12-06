@@ -2,6 +2,7 @@ package com.edge.app
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,17 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,13 +24,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.health.connect.client.PermissionController
+import com.edge.app.ui.components.MonolithBottomNavBar
 import com.edge.app.ui.screens.CockpitScreen
 import com.edge.app.ui.screens.SettingsScreen
 import com.edge.app.ui.screens.SleepScreen
 import com.edge.app.ui.screens.TelemetryInspectorScreen
 import com.edge.app.ui.screens.WorkoutsScreen
-import com.edge.app.ui.theme.EdgeColors
-import com.edge.app.ui.theme.EdgeTheme
+import com.edge.app.ui.theme.MonolithColors
+import com.edge.app.ui.theme.MonolithTheme
 import com.edge.ble.BleRuntimeBridge
 import com.edge.ble.WhoopSyncService
 import com.edge.integrations.healthconnect.HealthConnectExporter
@@ -52,10 +44,15 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = AndroidColor.BLACK
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = 0xFF07080A.toInt()
+
         val container = (application as EdgeApplication).container
 
         setContent {
-            EdgeTheme {
+            MonolithTheme {
                 EdgeRootScaffold(container = container, activity = this)
             }
         }
@@ -146,27 +143,13 @@ private fun EdgeRootScaffold(container: AppContainer, activity: MainActivity) {
         }
     }
 
-    val tabs = listOf(
-        "Cockpit" to Icons.Default.Speed,
-        "Sleep" to Icons.Default.Bedtime,
-        "Raw" to Icons.Default.MonitorHeart,
-        "Workouts" to Icons.Default.FitnessCenter,
-        "Settings" to Icons.Default.Settings,
-    )
-
     Scaffold(
-        containerColor = EdgeColors.OledBlack,
+        containerColor = MonolithColors.ObsidianVoid,
         bottomBar = {
-            NavigationBar(containerColor = EdgeColors.SurfaceCard) {
-                tabs.forEachIndexed { idx, (label, icon) ->
-                    NavigationBarItem(
-                        selected = selectedTab == idx,
-                        onClick = { selectedTab = idx },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) },
-                    )
-                }
-            }
+            MonolithBottomNavBar(
+                selectedTab = selectedTab,
+                onSelectTab = { selectedTab = it },
+            )
         },
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
