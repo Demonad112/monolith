@@ -708,7 +708,7 @@ fun SettingsScreen(
                 badge = "\$br(edge, ...)\$",
                 badgeColor = MonolithColors.AshSilver,
             ) {
-                KwgtTaskerBroadcaster.formulaCheatsheet.entries.forEachIndexed { idx, (label, formula) ->
+                KwgtTaskerBroadcaster.formulaCheatsheet.forEachIndexed { idx, (label, formula) ->
                     if (idx > 0) {
                         HorizontalDivider(color = MonolithColors.TarnishedHairline.copy(alpha = 0.5f))
                     }
