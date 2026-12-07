@@ -51,6 +51,10 @@ jobs:
         working-directory: .
         run: ci/check-design-tokens.sh
 
+      - name: Vocabulary (MONOLITH English overlay)
+        working-directory: .
+        run: ci/check-vocabulary.sh
+
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4

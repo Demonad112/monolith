@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- MONOLITH-only strings (instruments, Obsidian settings). English only; kept out of strings.xml so
-     upstream's string syncs and its locale tests never see them. -->
+     upstream\'s string syncs and its locale tests never see them. -->
 <resources>
     <string name="monolith_phase_space_title">Autonomic phase-space</string>
     <string name="monolith_readiness">Readiness</string>
@@ -37,4 +37,64 @@
     <string name="monolith_hero_rings">Rings</string>
     <string name="monolith_hero_instruments">Instruments</string>
     <string name="monolith_phase_space_cd">Phase-space plot. ACWR %1$s, HRV %2$s, state %3$s.</string>
+    <!-- FormulaTrace drawer (Phase 5) -->
+    <string name="monolith_trace_title">Formula trace · %1$s</string>
+    <string name="monolith_trace_readiness">Readiness</string>
+    <string name="monolith_trace_restoration">Restoration</string>
+    <string name="monolith_trace_baselines">Baselines</string>
+    <string name="monolith_trace_baseline_row">mean %1$s · spread %2$s · %3$d nights · %4$s</string>
+    <string name="monolith_trace_terms">Terms (z × weight)</string>
+    <string name="monolith_trace_term_row">z %1$s × w %2$s = %3$s</string>
+    <string name="monolith_trace_dropped">Dropped, weights renormalised: %1$s</string>
+    <string name="monolith_trace_composite_short">Composite z %1$s over Σw %2$s</string>
+    <string name="monolith_trace_score">Score = logistic(z) = %1$s · band %2$s</string>
+    <string name="monolith_trace_rest_score">Score = 100 × Σ(score × weight) = %1$s</string>
+    <string name="monolith_trace_no_score">No score: %1$s</string>
+    <string name="monolith_trace_missing_input">This day has no HRV, resting HR or usable HRV baseline yet, so the scorer returns no Readiness.</string>
+    <string name="monolith_trace_display_mismatch">Today shows %1$s. That number came from an import or an earlier pass, not from this formula on today\'s baselines.</string>
+    <string name="monolith_trace_saturation">Saturation guard (detected, not applied)</string>
+    <string name="monolith_trace_parts">Sub-scores (score × weight)</string>
+    <string name="monolith_trace_part_row">%1$s × %2$s</string>
+    <string name="monolith_trace_deep_factor">Deep-sleep factor on the restorative term: %1$s</string>
+    <string name="monolith_trace_rest_none">No sleep totals stored for this day, so there is no Restoration to trace.</string>
+    <string name="monolith_trace_rest_source">Traced from this day\'s stored sleep totals, the path that writes the Restoration score for nights scored on this phone.</string>
+    <string name="monolith_trace_raw">Upstream trace lines</string>
+    <string name="monolith_trace_contributors">Open contributors</string>
+    <string name="monolith_trace_close">Close</string>
+    <string name="monolith_trace_term_hrv">HRV</string>
+    <string name="monolith_trace_term_rhr">Resting HR</string>
+    <string name="monolith_trace_term_resp">Respiration</string>
+    <string name="monolith_trace_term_sleep">Restoration</string>
+    <string name="monolith_trace_term_skin">Skin temp</string>
+    <string name="monolith_trace_part_dur">Duration vs need</string>
+    <string name="monolith_trace_part_eff">Efficiency</string>
+    <string name="monolith_trace_part_restor">Restorative share</string>
+    <string name="monolith_trace_part_consist">Consistency</string>
+    <string name="monolith_trace_hint">Tap for the formula trace</string>
+    <!-- Hypertrophy load (Phase 5, experimental) -->
+    <string name="monolith_mech_title">Mechanical load · experimental</string>
+    <string name="monolith_mech_week">7-day volume %1$s kg · %2$d sessions · %3$d min</string>
+    <string name="monolith_mech_ratio">vs prior 28-day weekly mean %1$s kg: ×%2$s</string>
+    <string name="monolith_mech_no_prior">No lifting in the 28 days before this week, so there is no comparison yet.</string>
+    <string name="monolith_mech_none">No Strength sessions in the last 7 days. Import a Hevy or Liftosaur log to fill this.</string>
+    <string name="monolith_mech_footnote">Volume load from your imported lifting log. Shown beside Systemic Load; it never changes it.</string>
+    <!-- MONOLITH settings card (Phase 5) -->
+    <string name="monolith_settings_title">MONOLITH</string>
+    <string name="monolith_settings_blurb">Protocol Log presets, shift-work planning and the experimental hypertrophy readout.</string>
+    <string name="monolith_hypertrophy_toggle">Hypertrophy load (experimental)</string>
+    <string name="monolith_hypertrophy_detail">In the Hypertrophy phase, show 7-day lifting volume beside Systemic Load on the Today instruments. Display only.</string>
+    <string name="monolith_protocol_restore">Restore Protocol Log items</string>
+    <string name="monolith_protocol_detail">Non-zero execution, macro adherence, stimulant cutoff and shift variance, as yes/no Protocol Log questions the effects engine ranks against Readiness.</string>
+    <string name="monolith_protocol_restored">Protocol Log items restored</string>
+    <string name="monolith_shift_toggle">Shift-work mode</string>
+    <string name="monolith_shift_detail">Plan a move to a new sleep window with stepped light and sleep timing (upstream\'s circadian planner).</string>
+    <string name="monolith_shift_cycle_ok">Days follow sleep onset, so a day sleep counts toward the shift before it.</string>
+    <string name="monolith_shift_cycle_midnight">Daily cycle is set to Midnight. For rotating shifts set it to Sleep in the Daily cycle card above, so a day sleep counts toward the shift before it.</string>
+    <string name="monolith_shift_current">Current sleep</string>
+    <string name="monolith_shift_length">Sleep length</string>
+    <string name="monolith_shift_target">Next shift sleep</string>
+    <string name="monolith_shift_hours">%1$s h</string>
+    <string name="monolith_shift_minus">Earlier</string>
+    <string name="monolith_shift_plus">Later</string>
+    <string name="monolith_shift_day">Day %1$d · sleep %2$s–%3$s · light %4$s–%5$s · dim from %6$s</string>
 </resources>

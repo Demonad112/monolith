@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
         AppearancePrefs.load(this)
         ChartStylePrefs.load(this)
         AccentPrefs.load(this)   // chrome accent colour (mint / WHOOP blue / custom), live snapshot state
-        io.demonad.monolith.instruments.TodayHeroPrefs.load(this)   // MONOLITH: Today hero + training phase
+        io.demonad.monolith.MonolithBoot.load(this)   // MONOLITH: prefs + one-time Protocol Log presets
         // Decode the optional on-device profile photo (if set) before first composition so the Today
         // header + Settings avatars show it from the first frame. No-op when no photo is set.
         ProfileAvatarStore.load(this)

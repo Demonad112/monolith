@@ -1,0 +1,198 @@
+package io.demonad.monolith.trace
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.noop.R
+import com.noop.analytics.ChargeBaselines
+import com.noop.data.DailyMetric
+import com.noop.ui.Metrics
+import com.noop.ui.NoopType
+import com.noop.ui.Palette
+import com.noop.ui.SegmentedPillControl
+import io.demonad.monolith.instruments.InstrumentPanel
+import java.util.Locale
+import kotlin.math.roundToInt
+
+enum class TraceTab { READINESS, RESTORATION }
+
+/**
+ * The FormulaTrace drawer: Readiness and Restoration worked out step by step from upstream's trace
+ * functions (see [FormulaTrace]). [day] is the row Today is showing; [baselines] is upstream's shared
+ * Charge-baseline funnel; [shownReadiness] and [shownRestoration] are the numbers Today's rings show,
+ * so a day whose score came from elsewhere (an import) says so rather than showing a second number
+ * silently.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FormulaTraceDrawer(
+    day: DailyMetric,
+    baselines: ChargeBaselines.Resolved?,
+    shownReadiness: Double?,
+    shownRestoration: Double?,
+    initialTab: TraceTab = TraceTab.READINESS,
+    onDismiss: () -> Unit,
+    onOpenContributors: (() -> Unit)? = null,
+) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    val readiness = remember(day, baselines) {
+        FormulaTrace.readiness(day, baselines?.hrv, baselines?.restingHR, baselines?.resp)
+    }
+    val restoration = remember(day) { FormulaTrace.restoration(day) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Palette.surfaceBase) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Metrics.space16)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(Metrics.space12),
+        ) {
+            Text(stringResource(R.string.monolith_trace_title, day.day), style = NoopType.title2, color = Palette.textPrimary)
+            val readinessLabel = stringResource(R.string.monolith_trace_readiness)
+            val restorationLabel = stringResource(R.string.monolith_trace_restoration)
+            SegmentedPillControl(
+                items = TraceTab.entries.toList(),
+                selection = tab,
+                label = { if (it == TraceTab.READINESS) readinessLabel else restorationLabel },
+                onSelect = { tab = it },
+            )
+            when (tab) {
+                TraceTab.READINESS -> ReadinessSection(readiness, shownReadiness)
+                TraceTab.RESTORATION -> RestorationSection(restoration, shownRestoration)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (onOpenContributors != null && tab == TraceTab.READINESS) {
+                    TextButton(onClick = onOpenContributors) {
+                        Text(stringResource(R.string.monolith_trace_contributors), color = Palette.accent)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.monolith_trace_close), color = Palette.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+private fun f2(x: Double): String = String.format(Locale.US, "%.2f", x)
+
+/** Today's rings show whole numbers; a trace that rounds to the same integer agrees with them. */
+private fun disagrees(traced: Double?, shown: Double?): Boolean =
+    shown != null && (traced == null || traced.roundToInt() != shown.roundToInt())
+
+@Composable
+private fun termLabel(name: String): String = when (name) {
+    "hrv" -> stringResource(R.string.monolith_trace_term_hrv)
+    "rhr" -> stringResource(R.string.monolith_trace_term_rhr)
+    "resp" -> stringResource(R.string.monolith_trace_term_resp)
+    "sleepPerf" -> stringResource(R.string.monolith_trace_term_sleep)
+    "skinTempDev" -> stringResource(R.string.monolith_trace_term_skin)
+    else -> name
+}
+
+@Composable
+private fun partLabel(name: String): String = when (name) {
+    "dur" -> stringResource(R.string.monolith_trace_part_dur)
+    "eff" -> stringResource(R.string.monolith_trace_part_eff)
+    "restor" -> stringResource(R.string.monolith_trace_part_restor)
+    "consist" -> stringResource(R.string.monolith_trace_part_consist)
+    else -> name
+}
+
+@Composable
+private fun TraceRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = NoopType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+        Text(value, style = NoopType.mono, color = Palette.textPrimary)
+    }
+}
+
+@Composable
+private fun Note(text: String, critical: Boolean = false) {
+    Text(text, style = NoopType.footnote, color = if (critical) Palette.statusCritical else Palette.textTertiary)
+}
+
+@Composable
+private fun ReadinessSection(t: ReadinessTrace, shown: Double?) {
+    if (t.nilReason == "missingInput") {
+        Note(stringResource(R.string.monolith_trace_missing_input))
+        return
+    }
+    if (disagrees(t.score, shown)) {
+        Note(stringResource(R.string.monolith_trace_display_mismatch, shown!!.roundToInt().toString()), critical = true)
+    }
+    InstrumentPanel(title = stringResource(R.string.monolith_trace_baselines)) {
+        for (b in t.baselines) {
+            TraceRow(termLabel(b.metric), stringResource(R.string.monolith_trace_baseline_row, f2(b.mean), f2(b.spread), b.nValid, b.status))
+        }
+    }
+    InstrumentPanel(title = stringResource(R.string.monolith_trace_terms)) {
+        for (term in t.terms) {
+            TraceRow(termLabel(term.name), stringResource(R.string.monolith_trace_term_row, f2(term.z), f2(term.weight), f2(term.contribution)))
+        }
+        if (t.dropped.isNotEmpty()) {
+            Note(stringResource(R.string.monolith_trace_dropped, t.dropped.map { termLabel(it) }.joinToString(", ")))
+        }
+        if (t.compositeZ != null && t.totalWeight != null) {
+            Text(stringResource(R.string.monolith_trace_composite_short, f2(t.compositeZ), f2(t.totalWeight)), style = NoopType.mono, color = Palette.textPrimary)
+        }
+        if (t.score != null) {
+            Text(stringResource(R.string.monolith_trace_score, f2(t.score), t.band ?: "-"), style = NoopType.mono, color = Palette.accent)
+        } else if (t.nilReason != null) {
+            Note(stringResource(R.string.monolith_trace_no_score, t.nilReason))
+        }
+    }
+    t.saturation?.let {
+        InstrumentPanel(title = stringResource(R.string.monolith_trace_saturation)) { Note(it) }
+    }
+    RawLines(t.lines)
+}
+
+@Composable
+private fun RestorationSection(t: RestorationTrace, shown: Double?) {
+    if (t.composite == null) {
+        Note(stringResource(R.string.monolith_trace_rest_none))
+        return
+    }
+    if (disagrees(t.composite, shown)) {
+        Note(stringResource(R.string.monolith_trace_display_mismatch, shown!!.roundToInt().toString()), critical = true)
+    }
+    InstrumentPanel(title = stringResource(R.string.monolith_trace_parts)) {
+        for ((name, sw) in t.parts) {
+            TraceRow(partLabel(name), stringResource(R.string.monolith_trace_part_row, f2(sw.first), f2(sw.second)))
+        }
+        t.deepFactor?.let { Note(stringResource(R.string.monolith_trace_deep_factor, f2(it))) }
+        Text(stringResource(R.string.monolith_trace_rest_score, f2(t.composite)), style = NoopType.mono, color = Palette.accent)
+    }
+    Note(stringResource(R.string.monolith_trace_rest_source))
+    t.line?.let { RawLines(listOf(it)) }
+}
+
+@Composable
+private fun RawLines(lines: List<String>) {
+    if (lines.isEmpty()) return
+    InstrumentPanel(title = stringResource(R.string.monolith_trace_raw)) {
+        for (l in lines) Text(l, style = NoopType.mono, color = Palette.textTertiary)
+    }
+}

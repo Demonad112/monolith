@@ -1708,7 +1708,13 @@ fun TodayScreen(
                                     readiness = displayMetric?.recovery,
                                     effort = effortForDay,
                                     modifier = Modifier.staggeredAppear(stagger),
-                                    onReadinessTap = { showChargeBreakdown = true },
+                                    // MONOLITH Phase 5: matrix tap opens the FormulaTrace drawer; it links on
+                                    // to upstream's Charge breakdown. Same funnels as the rings.
+                                    displayDay = displayMetric,
+                                    chargeBaselines = chargeBaselines,
+                                    restoration = restScoreForDay,
+                                    onOpenContributors = { showChargeBreakdown = true },
+                                    loadWorkouts = { from, to -> viewModel.repo.workouts(com.noop.ingest.LiftingImporter.SOURCE_ID, from, to) },
                                 )
                             } else Box(
                                 modifier = Modifier
