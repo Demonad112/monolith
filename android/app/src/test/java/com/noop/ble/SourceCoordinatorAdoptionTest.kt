@@ -549,4 +549,23 @@ class SourceCoordinatorAdoptionTest {
         registryWith(dao).touchLastSeen("old-whoop")
         assertEquals(100, dao.devices["old-whoop"]!!.lastSeenAt)
     }
+
+    // MONOLITH: WHOOP-only device scope (io.demonad.monolith.DeviceScope).
+    @Test
+    fun monolithRefusesNonWhoopSourceWithoutPausingWhoop() = runBlocking {
+        assertFalse("this test pins the WHOOP-only default", io.demonad.monolith.DeviceScope.NON_WHOOP_DEVICES)
+        val dao = FakeRegistryDao().apply {
+            devices["whoop-a"] = whoopRow("whoop-a", peripheralId = "AA:BB:CC:DD:EE:01")
+            devices["polar-b"] = strapRow("polar-b", peripheralId = "11:22:33:44:55:66")
+        }
+        var stops = 0
+        val coordinator = churnCountingCoordinator(dao, starts = {}, stops = { stops++ })
+
+        assertTrue(coordinator.reconcileActiveDevice("whoop-a"))
+        assertFalse("a non-WHOOP source must be refused", coordinator.reconcileActiveDevice("polar-b"))
+        assertEquals("the refused id must never be published", "whoop-a", coordinator.activeDeviceId.value)
+        assertEquals("refusing a non-WHOOP source must not pause the WHOOP link", 0, stops)
+        assertTrue("switching back to the WHOOP still succeeds", coordinator.reconcileActiveDevice("whoop-a"))
+        assertEquals(0, stops)
+    }
 }

@@ -677,7 +677,8 @@ fun DataSourcesScreen(vm: AppViewModel) {
         }
 
         // --- Xiaomi Mi Band (Mi Fitness on-device DB) — #35 ---
-        item {
+        // MONOLITH: hidden under the WHOOP-only device scope (io.demonad.monolith.DeviceScope).
+        if (io.demonad.monolith.DeviceScope.NON_WHOOP_DEVICES) item {
         SourceCard(
             title = uiString(R.string.l10n_data_sources_screen_xiaomi_mi_band_edeab3bc),
             icon = Icons.Filled.Watch,

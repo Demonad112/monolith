@@ -312,6 +312,13 @@ class SourceCoordinator(
         // the exact underlying throw, and reset lastSeenId so the user can retry after switching away.
         return try {
             val devices = registry.all()
+            if (!isWhoop(id, devices) && !io.demonad.monolith.DeviceScope.NON_WHOOP_DEVICES) {
+                // MONOLITH: WHOOP-only device scope. Refuse the switch (a non-WHOOP row can still arrive
+                // via a .noopbak restore) without pausing the WHOOP link, and report it as not activated.
+                lastSeenId = null
+                straplog("Device '$id' is not a WHOOP strap. MONOLITH is WHOOP-only, so it was not connected.")
+                return false
+            }
             if (isWhoop(id, devices)) switchToWhoop(id, devices) else switchToStrap(id, devices)
             true
         } catch (t: Throwable) {
