@@ -20,6 +20,7 @@ import androidx.work.WorkerParameters
 import com.edge.data.EdgeRepository
 import com.edge.data.db.EdgeDatabase
 import com.edge.protocol.BatterySample
+import com.edge.protocol.CommandNumber
 import com.edge.protocol.DeviceFamily
 import com.edge.protocol.HrSample
 import com.edge.protocol.RrInterval
@@ -27,8 +28,11 @@ import com.edge.protocol.Streams
 import com.edge.protocol.extractStreams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,6 +73,7 @@ class WhoopSyncService : Service() {
         private const val WATCHDOG_WORK_NAME = "monolith_ble_watchdog"
         private const val PREFS_NAME = "monolith_ble_prefs"
         private const val RECOMPUTE_INTERVAL_MS = 10_000L
+        private const val BACKFILL_IDLE_TIMEOUT_MS = 30_000L
 
         fun savePairedStrap(context: Context, macAddress: String, family: DeviceFamily?) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
@@ -107,6 +112,9 @@ class WhoopSyncService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var gattClient: WhoopGattClient
     private lateinit var repository: EdgeRepository
+    private lateinit var backfiller: Backfiller
+    private val backfillChannel = Channel<ByteArray>(Channel.UNLIMITED)
+    private var backfillTimeoutJob: Job? = null
     private var lastRecomputeEpochMs = 0L
 
     override fun onCreate() {
@@ -114,11 +122,55 @@ class WhoopSyncService : Service() {
         ensureChannel()
         gattClient = WhoopGattClient(this)
         repository = EdgeRepository(EdgeDatabase.build(this))
+        backfiller = Backfiller(
+            repository = repository,
+            deviceIdProvider = { gattClient.status.value.deviceAddress ?: "whoop-ble" },
+            cursorStore = PrefsTrimCursorStore(this),
+            ackTrim = { _, endData ->
+                val ackPayload = ByteArray(1 + endData.size)
+                ackPayload[0] = 0x01
+                System.arraycopy(endData, 0, ackPayload, 1, endData.size)
+                gattClient.sendCommand(CommandNumber.HISTORICAL_DATA_RESULT, ackPayload)
+            },
+            onChunkCommitted = {
+                val deviceId = gattClient.status.value.deviceAddress ?: "whoop-ble"
+                repository.recomputeToday(deviceId)
+            },
+            onComplete = {
+                backfillTimeoutJob?.cancel()
+                gattClient.setBackfilling(false)
+                val deviceId = gattClient.status.value.deviceAddress ?: "whoop-ble"
+                repository.recomputeToday(deviceId)
+            },
+        )
+
+        // Single-consumer ordered drain so START / type-47 / END chunks never reorder
+        serviceScope.launch {
+            for (rawFrame in backfillChannel) {
+                backfiller.family = gattClient.status.value.family ?: DeviceFamily.WHOOP4
+                backfiller.clockRef = ClockRef.identityNow()
+                backfiller.ingest(rawFrame)
+                gattClient.setBackfilling(backfiller.isBackfilling)
+                if (backfiller.isBackfilling) {
+                    resetBackfillTimeout()
+                }
+            }
+        }
 
         serviceScope.launch {
             gattClient.status.collect { st ->
                 BleRuntimeBridge.updateStatus(st)
+                if (st.state == BleConnectionState.DISCONNECTED) {
+                    backfillTimeoutJob?.cancel()
+                    backfiller.timeoutFired()
+                }
                 updateServiceNotification(st, BleRuntimeBridge.liveHrBpm.value)
+            }
+        }
+
+        serviceScope.launch {
+            gattClient.rawFrames.collect { rawFrame ->
+                backfillChannel.trySend(rawFrame)
             }
         }
 
@@ -160,6 +212,17 @@ class WhoopSyncService : Service() {
         }
     }
 
+    private fun resetBackfillTimeout() {
+        backfillTimeoutJob?.cancel()
+        backfillTimeoutJob = serviceScope.launch {
+            delay(BACKFILL_IDLE_TIMEOUT_MS)
+            if (backfiller.isBackfilling) {
+                backfiller.timeoutFired()
+                gattClient.setBackfilling(false)
+            }
+        }
+    }
+
     private suspend fun persistAndMaybeRecompute(deviceId: String, streams: Streams) {
         if (streams.hr.isEmpty() && streams.rr.isEmpty() && streams.battery.isEmpty()) return
         repository.persistLiveStreams(deviceId, streams)
@@ -181,6 +244,7 @@ class WhoopSyncService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         val hrPart = liveHr?.let { "$it BPM • " } ?: ""
         val label = when (st.state) {
+            BleConnectionState.BACKFILLING -> "${hrPart}Backfilling history (${backfiller.chunksCommitted} chunks) • ${st.packetsReceived} pkts"
             BleConnectionState.STREAMING -> "${hrPart}Connected (${st.family?.name ?: "WHOOP"}) • ${st.packetsReceived} pkts"
             BleConnectionState.CONNECTING -> "Reconnecting to ${st.deviceAddress ?: "WHOOP"}…"
             else -> "BLE ${st.state.name}"
@@ -205,6 +269,8 @@ class WhoopSyncService : Service() {
     }
 
     override fun onDestroy() {
+        backfillTimeoutJob?.cancel()
+        backfillChannel.close()
         gattClient.disconnect()
         serviceScope.cancel()
         super.onDestroy()

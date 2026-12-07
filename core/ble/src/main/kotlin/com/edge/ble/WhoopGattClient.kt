@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 
 enum class BleConnectionState {
@@ -80,6 +81,9 @@ class WhoopGattClient(private val context: Context) {
     private val _frames = MutableSharedFlow<ParsedFrame>(extraBufferCapacity = 256)
     val frames: SharedFlow<ParsedFrame> = _frames.asSharedFlow()
 
+    private val _rawFrames = MutableSharedFlow<ByteArray>(extraBufferCapacity = 512)
+    val rawFrames: SharedFlow<ByteArray> = _rawFrames.asSharedFlow()
+
     private val _liveSamples = MutableSharedFlow<LiveBleSample>(extraBufferCapacity = 256)
     val liveSamples: SharedFlow<LiveBleSample> = _liveSamples.asSharedFlow()
 
@@ -88,9 +92,12 @@ class WhoopGattClient(private val context: Context) {
     private var targetMac: String? = null
     private var reconnectAttempt = 0
     private val notifyQueue = ArrayDeque<BluetoothGattCharacteristic>()
+    private val writeLock = Any()
     private val writeQueue = ArrayDeque<Pair<BluetoothGattCharacteristic, ByteArray>>()
+    private var writeInFlight = false
     private var pendingBatteryReadChar: BluetoothGattCharacteristic? = null
     private val reassembler = Reassembler()
+    private val seqCounter = AtomicInteger(1)
 
     fun connect(macAddress: String, familyHint: DeviceFamily? = null) {
         targetMac = macAddress
@@ -102,12 +109,47 @@ class WhoopGattClient(private val context: Context) {
     fun disconnect() {
         targetMac = null
         notifyQueue.clear()
-        writeQueue.clear()
+        synchronized(writeLock) {
+            writeQueue.clear()
+            writeInFlight = false
+        }
         pendingBatteryReadChar = null
         gatt?.disconnect()
         gatt?.close()
         gatt = null
         _status.value = _status.value.copy(state = BleConnectionState.DISCONNECTED)
+    }
+
+    fun setBackfilling(active: Boolean) {
+        val current = _status.value.state
+        if (current == BleConnectionState.STREAMING || current == BleConnectionState.BACKFILLING) {
+            _status.value = _status.value.copy(
+                state = if (active) BleConnectionState.BACKFILLING else BleConnectionState.STREAMING,
+            )
+        }
+    }
+
+    fun sendCommand(cmd: CommandNumber, payload: ByteArray = byteArrayOf(0)): Boolean {
+        val activeGatt = gatt ?: return false
+        val fam = activeFamily ?: return false
+        if (fam != DeviceFamily.WHOOP4) return false
+        val service = activeGatt.getService(UUID.fromString(fam.serviceUuidString)) ?: return false
+        val cmdChar = service.getCharacteristic(UUID.fromString(fam.commandCharacteristicUuidString)) ?: return false
+        val seq = seqCounter.getAndIncrement() and 0xFF
+        val framed = Framing.buildCommand(cmd, payload, seq = seq)
+        enqueueWrite(activeGatt, cmdChar, framed)
+        return true
+    }
+
+    private fun enqueueWrite(activeGatt: BluetoothGatt, ch: BluetoothGattCharacteristic, payload: ByteArray) {
+        val shouldStart: Boolean
+        synchronized(writeLock) {
+            writeQueue.addLast(ch to payload)
+            shouldStart = !writeInFlight
+        }
+        if (shouldStart) {
+            drainNextCommandOrReadBattery(activeGatt)
+        }
     }
 
     private fun openGatt(macAddress: String, autoConnect: Boolean) {
@@ -152,6 +194,10 @@ class WhoopGattClient(private val context: Context) {
                 _status.value = _status.value.copy(state = BleConnectionState.DISCOVERING_GATT, lastError = null)
                 gatt.requestMtu(247)
             } else {
+                synchronized(writeLock) {
+                    writeQueue.clear()
+                    writeInFlight = false
+                }
                 _status.value = _status.value.copy(
                     state = BleConnectionState.DISCONNECTED,
                     lastError = if (status != BluetoothGatt.GATT_SUCCESS) "GATT status=$status" else null,
@@ -177,15 +223,16 @@ class WhoopGattClient(private val context: Context) {
 
             activeFamily = detected
             notifyQueue.clear()
-            writeQueue.clear()
+            synchronized(writeLock) {
+                writeQueue.clear()
+                writeInFlight = false
+            }
             pendingBatteryReadChar = null
 
-            // 1. Standard BLE Heart Rate Service (0x180D / 0x2A37) — live 1 Hz HR + R-R on WHOOP 4.0 & 5.0
             gatt.getService(HRS_SERVICE_UUID)
                 ?.getCharacteristic(HRS_MEASUREMENT_UUID)
                 ?.let { notifyQueue.addLast(it) }
 
-            // 2. Standard BLE Battery Service (0x180F / 0x2A19) — notify + initial read
             gatt.getService(BATTERY_SERVICE_UUID)
                 ?.getCharacteristic(BATTERY_LEVEL_UUID)
                 ?.let { battChar ->
@@ -195,7 +242,6 @@ class WhoopGattClient(private val context: Context) {
                     }
                 }
 
-            // 3. Proprietary WHOOP 4.0 / 5.0 telemetry characteristics
             if (detected != null) {
                 val service = gatt.getService(UUID.fromString(detected.serviceUuidString))
                 if (service != null) {
@@ -237,6 +283,7 @@ class WhoopGattClient(private val context: Context) {
             characteristic: BluetoothGattCharacteristic,
             status: Int,
         ) {
+            synchronized(writeLock) { writeInFlight = false }
             drainNextCommandOrReadBattery(gatt)
         }
 
@@ -309,14 +356,19 @@ class WhoopGattClient(private val context: Context) {
             val service = gatt.getService(UUID.fromString(fam.serviceUuidString))
             val cmdChar = service?.getCharacteristic(UUID.fromString(fam.commandCharacteristicUuidString))
             if (cmdChar != null) {
-                fam.clientHello?.let { writeQueue.addLast(cmdChar to it) }
-                if (fam == DeviceFamily.WHOOP4) {
-                    writeQueue.addLast(
-                        cmdChar to Framing.buildCommand(CommandNumber.TOGGLE_REALTIME_HR, byteArrayOf(1), seq = 1),
-                    )
-                    writeQueue.addLast(
-                        cmdChar to Framing.buildCommand(CommandNumber.GET_BATTERY_LEVEL, byteArrayOf(0), seq = 2),
-                    )
+                synchronized(writeLock) {
+                    fam.clientHello?.let { writeQueue.addLast(cmdChar to it) }
+                    if (fam == DeviceFamily.WHOOP4) {
+                        writeQueue.addLast(
+                            cmdChar to Framing.buildCommand(CommandNumber.TOGGLE_REALTIME_HR, byteArrayOf(1), seq = seqCounter.getAndIncrement() and 0xFF),
+                        )
+                        writeQueue.addLast(
+                            cmdChar to Framing.buildCommand(CommandNumber.GET_BATTERY_LEVEL, byteArrayOf(0), seq = seqCounter.getAndIncrement() and 0xFF),
+                        )
+                        writeQueue.addLast(
+                            cmdChar to Framing.buildCommand(CommandNumber.SEND_HISTORICAL_DATA, byteArrayOf(0), seq = seqCounter.getAndIncrement() and 0xFF),
+                        )
+                    }
                 }
             }
         }
@@ -325,7 +377,12 @@ class WhoopGattClient(private val context: Context) {
     }
 
     private fun drainNextCommandOrReadBattery(gatt: BluetoothGatt) {
-        val next = writeQueue.removeFirstOrNull()
+        val next = synchronized(writeLock) {
+            if (writeInFlight) return
+            val item = writeQueue.removeFirstOrNull()
+            if (item != null) writeInFlight = true
+            item
+        }
         if (next != null) {
             val (cmdChar, payload) = next
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -369,12 +426,10 @@ class WhoopGattClient(private val context: Context) {
             v
         }
 
-        // Skip Energy Expended (2 bytes) if present
         if ((flags and 0x08) != 0) {
             offset += 2
         }
 
-        // Parse R-R intervals (units of 1/1024 s) if present
         val rrs = ArrayList<Int>()
         if ((flags and 0x10) != 0) {
             while (offset + 1 < bytes.size) {
@@ -416,6 +471,7 @@ class WhoopGattClient(private val context: Context) {
                     packetsReceived = _status.value.packetsReceived + 1,
                     lastPacketEpochMs = System.currentTimeMillis(),
                 )
+                _rawFrames.tryEmit(rawFrame)
                 _frames.tryEmit(parsed)
             } else {
                 _status.value = _status.value.copy(crcErrors = _status.value.crcErrors + 1)
