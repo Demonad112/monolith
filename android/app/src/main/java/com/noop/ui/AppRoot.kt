@@ -76,6 +76,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.noop.R
 import com.noop.analytics.FusionSource
@@ -528,10 +529,20 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // Settings › MONOLITH › "MONOLITH layout" is on. Upstream screens stay registered and reachable.
     val monolith = io.demonad.monolith.theme.MonolithSkin.shellEnabled
     val monolithTab = if (monolith) io.demonad.monolith.ui.MonolithTab.forRoute(currentRoute) else null
-    val monolithStart = remember { if (monolith) io.demonad.monolith.ui.MonolithTab.TODAY.route else Destination.Today.route }
+    // Not remembered: the shell can be toggled live from Settings, and navigateTopLevel pops to the graph's
+    // start. A new start makes NavHost build a graph that differs, so the back stack resets onto the new
+    // home instead of keeping the old shell's root under the new bar.
+    val monolithStart = if (monolith) io.demonad.monolith.ui.MonolithTab.TODAY.route else Destination.Today.route
     var showMonolithDevices by remember { mutableStateOf(false) }
     var showMonolithBreathe by remember { mutableStateOf(false) }
-    var showMonolithSplash by remember { mutableStateOf(io.demonad.monolith.theme.MonolithSkin.splashEnabled) }
+    // Saveable: once per launch, not again on every rotation or configuration change.
+    var showMonolithSplash by rememberSaveable { mutableStateOf(io.demonad.monolith.theme.MonolithSkin.splashEnabled) }
+    // The Coach tab leaves the bar when the AI Coach master switch goes off; leave its screen with it.
+    LaunchedEffect(BottomBarStyleStore.coachEnabled, currentRoute) {
+        if (!BottomBarStyleStore.coachEnabled && currentRoute == io.demonad.monolith.ui.MonolithTab.COACH.route) {
+            nav.navigateTopLevel(io.demonad.monolith.ui.MonolithTab.TODAY.route)
+        }
+    }
     LaunchedEffect(monolith) { if (monolith) BottomBarStyleStore.barHeight = 0.dp }
     val monolithNav = remember(nav) {
         io.demonad.monolith.ui.MonolithNav(

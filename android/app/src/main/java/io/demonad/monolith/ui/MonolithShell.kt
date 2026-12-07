@@ -48,7 +48,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
@@ -176,8 +175,9 @@ private fun StrapPill(live: LiveState, onClick: () -> Unit) {
 fun MonolithBottomBar(tabs: List<MonolithTab>, current: MonolithTab?, onSelect: (MonolithTab) -> Unit) {
     Column(Modifier.fillMaxWidth().background(MonolithSkin.barBrush)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(ObsidianPalette.borderStrong))
+        // Capped and centred on wide windows (tablets, unfolded foldables); widthIn must precede any fill.
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().height(62.dp).widthIn(max = 640.dp),
+            Modifier.navigationBarsPadding().height(62.dp).widthIn(max = 640.dp).fillMaxWidth().align(Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEach { tab ->
@@ -193,7 +193,7 @@ fun MonolithBottomBar(tabs: List<MonolithTab>, current: MonolithTab?, onSelect: 
                             indication = null,
                             role = Role.Tab,
                         ) { onSelect(tab) }
-                        .semantics { contentDescription = label; selected = active },
+                        .semantics { selected = active },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
