@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MONOLITH debug label. The variant source set wins over src/debug (upstream's "NOOP Staging"). -->
+<resources>
+    <string name="app_name">MONOLITH Debug</string>
+</resources>

@@ -23,11 +23,13 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.noop.whoop"
+        // MONOLITH: own application id so it installs beside NOOP. The Kotlin package and namespace
+        // stay com.noop for clean upstream syncs. Upstream base (12.1.0 / 558) is recorded in UPSTREAM.md.
+        applicationId = "io.demonad.monolith"
         minSdk = 26
         targetSdk = 34
-        versionCode = 558
-        versionName = "12.1.0"
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -96,24 +98,13 @@ android {
         }
     }
 
-    // Two clearly-distinct apps that install side-by-side:
-    //   • full → "NOOP"      (com.noop.whoop)     — the real app, starts empty, pair a strap / import.
-    //   • demo → "NOOP Demo"  (com.noop.whoop.demo) — preloaded with 120 days of synthetic data and
-    //                          a visible DEMO badge, so anyone can explore every screen with no strap.
-    // Build e.g. ./gradlew assembleFullRelease assembleDemoRelease.
+    // MONOLITH ships the `full` flavor only; upstream's `demo` flavor (synthetic data) is dropped.
+    // The dimension stays so task names (assembleFullDebug, lintFullDebug) match upstream.
     flavorDimensions += "tier"
     productFlavors {
         create("full") {
             dimension = "tier"
             buildConfigField("String", "TIER", "\"full\"")
-            buildConfigField("boolean", "ENABLE_DEMO", "false")
-        }
-        create("demo") {
-            dimension = "tier"
-            applicationIdSuffix = ".demo"
-            versionNameSuffix = "-demo"
-            buildConfigField("String", "TIER", "\"demo\"")
-            buildConfigField("boolean", "ENABLE_DEMO", "true")
         }
     }
 

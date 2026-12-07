@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MONOLITH overrides. The `full` flavor source set wins over main, so upstream strings.xml stays untouched. -->
+<resources>
+    <string name="app_name">MONOLITH</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MONOLITH launcher foreground: a bone slab on a basalt plinth, crossed by one crimson trace.
+     Kept inside the 66dp adaptive safe zone of the 108dp viewport. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- plinth -->
+    <path android:fillColor="#222222" android:pathData="M36,74h36v4h-36z"/>
+    <!-- slab -->
+    <path android:fillColor="#F5F5F0" android:pathData="M45,30h18v44h-18z"/>
+    <!-- crimson trace: flat line with one beat across the slab -->
+    <path
+        android:strokeColor="#DC2626"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M30,56 H48 L51,49 L55,62 L58,56 H78"/>
+</vector>

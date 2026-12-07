@@ -8,6 +8,7 @@ MONOLITH v2 is built on **NOOP** by NoopApp, licensed PolyForm Noncommercial 1.0
 | Pinned commit | `2a1de76` ("feat(analytics): give women Banister's published multiplier") |
 | Upstream version | `versionName 12.1.0`, `versionCode 558` |
 | Imported on | 2026-12-07 (Phase 0) |
+| MONOLITH version | `1.0.0` (versionCode 1) on upstream `12.1.0` / 558 |
 | Pre-rebase MONOLITH | tag `legacy-edge-final` (`80b8a80`) |
 
 ## What was imported
@@ -34,6 +35,7 @@ the list of expected conflict points for a sync.
 | Phase | Files touched in upstream paths |
 |---|---|
 | 0 | none (handoff: `docs/monolith/HANDOFF.md`) |
+| 1 | `android/app/build.gradle.kts` (applicationId `io.demonad.monolith`, versionName `1.0.0` / versionCode 1, `demo` flavor removed), `ui/MainActivity.kt` (DemoSeeder block removed), `update/UpdateCheck.kt` and `ui/SettingsScreen.kt` (URLs via `io.demonad.monolith.MonolithLinks`). Deleted: `data/DemoSeeder.kt`, `app/src/demo/`, `altstore-source.json`, `Tools/update-altstore-source.sh`. Added without touching upstream files: `app/src/full/res` (app name, launcher icon), `app/src/fullDebug/res` (debug label), `ci/`. |
 
 ## Sync procedure (manual, until Phase 7 adds `tools/sync-upstream.sh`)
 
