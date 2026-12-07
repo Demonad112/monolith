@@ -1325,6 +1325,10 @@ fun SettingsScreen(
             }
         }
 
+        // MONOLITH: Protocol Log presets, shift-work mode, hypertrophy readout. Reads the Daily cycle
+        // card's own state above rather than a second copy of the setting.
+        io.demonad.monolith.settings.MonolithSettingsCard(dayCycleMode = dayCycleMode)
+
         // --- Units ---
         // Independent body and exercise-distance choices plus temperature/effort overrides. Display-only.
         SettingsCard(
@@ -1470,6 +1474,8 @@ fun SettingsScreen(
         ) {
             // App-owned UI language. Recreates the Activity on change so every composable + non-composable
             // resource lookup switches together. Sits above the theme controls because it re-words them all.
+            // MONOLITH: English-only build, so the picker is hidden (io.demonad.monolith.MonolithLocale).
+            if (io.demonad.monolith.MonolithLocale.LANGUAGE_PICKER) {
             val languages = AppLanguage.entries
             val languageLabels = languages.map {
                 if (it == AppLanguage.SYSTEM) uiString(R.string.settings_language_system)
@@ -1493,6 +1499,7 @@ fun SettingsScreen(
                 )
             }
             SettingsRowDivider()
+            }
             // #1821: Clock format. Sits with Language because it is an app-owned display CONVENTION, and
             // like Language it offers "System default" - which here means the device's own 12/24h switch,
             // not the region default that was silently deciding this for everyone. Twin of the Apple row.

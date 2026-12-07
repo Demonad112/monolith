@@ -1,0 +1,116 @@
+package io.demonad.monolith.settings
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.noop.R
+import com.noop.analytics.DayCycleMode
+import com.noop.ui.Metrics
+import com.noop.ui.NoopType
+import com.noop.ui.Palette
+import com.noop.ui.SettingsCard
+import com.noop.ui.SettingsFormRow
+import com.noop.ui.SettingsRowDivider
+import com.noop.ui.SettingsToggleRow
+import io.demonad.monolith.load.HypertrophyLoadPrefs
+import io.demonad.monolith.protocol.ProtocolLog
+import io.demonad.monolith.shift.ShiftWork
+import io.demonad.monolith.shift.ShiftWorkPrefs
+import java.util.Locale
+
+/**
+ * MONOLITH's own settings: Protocol Log presets, shift-work mode and the experimental hypertrophy
+ * readout. [dayCycleMode] is the Daily cycle card's own state, passed in so this card reports the
+ * setting rather than reading or changing a second copy of it.
+ */
+@Composable
+fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
+    val context = LocalContext.current
+    SettingsCard(
+        icon = Icons.Filled.Tune,
+        title = stringResource(R.string.monolith_settings_title),
+        blurb = stringResource(R.string.monolith_settings_blurb),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+            // Protocol Log
+            Text(stringResource(R.string.monolith_protocol_detail), style = NoopType.footnote, color = Palette.textTertiary)
+            val restored = stringResource(R.string.monolith_protocol_restored)
+            TextButton(onClick = {
+                ProtocolLog.restore(context)
+                Toast.makeText(context, restored, Toast.LENGTH_SHORT).show()
+            }) { Text(stringResource(R.string.monolith_protocol_restore), color = Palette.accent) }
+            SettingsRowDivider()
+
+            // Hypertrophy load
+            SettingsToggleRow(
+                title = stringResource(R.string.monolith_hypertrophy_toggle),
+                detail = stringResource(R.string.monolith_hypertrophy_detail),
+                checked = HypertrophyLoadPrefs.enabled,
+                onCheckedChange = { HypertrophyLoadPrefs.set(context, it) },
+            )
+            SettingsRowDivider()
+
+            // Shift-work mode
+            SettingsToggleRow(
+                title = stringResource(R.string.monolith_shift_toggle),
+                detail = stringResource(R.string.monolith_shift_detail),
+                checked = ShiftWorkPrefs.enabled,
+                onCheckedChange = { ShiftWorkPrefs.setEnabled(context, it) },
+            )
+            if (ShiftWorkPrefs.enabled) {
+                Text(
+                    stringResource(
+                        if (dayCycleMode == DayCycleMode.SLEEP_ONSET) R.string.monolith_shift_cycle_ok
+                        else R.string.monolith_shift_cycle_midnight,
+                    ),
+                    style = NoopType.footnote,
+                    color = if (dayCycleMode == DayCycleMode.SLEEP_ONSET) Palette.textTertiary else Palette.statusCritical,
+                )
+                HourStepper(stringResource(R.string.monolith_shift_current), ShiftWork.clock(ShiftWorkPrefs.currentSleepHour)) {
+                    ShiftWorkPrefs.setCurrentSleep(context, ShiftWorkPrefs.currentSleepHour + it)
+                }
+                HourStepper(
+                    stringResource(R.string.monolith_shift_length),
+                    stringResource(R.string.monolith_shift_hours, String.format(Locale.US, "%.1f", ShiftWorkPrefs.sleepLengthHours)),
+                ) { ShiftWorkPrefs.setSleepLength(context, ShiftWorkPrefs.sleepLengthHours + it) }
+                HourStepper(stringResource(R.string.monolith_shift_target), ShiftWork.clock(ShiftWorkPrefs.targetSleepHour)) {
+                    ShiftWorkPrefs.setTargetSleep(context, ShiftWorkPrefs.targetSleepHour + it)
+                }
+                val plan = ShiftWork.plan(ShiftWorkPrefs.currentSleepHour, ShiftWorkPrefs.sleepLengthHours, ShiftWorkPrefs.targetSleepHour)
+                Text(plan.note, style = NoopType.footnote, color = Palette.textSecondary)
+                for (d in plan.days) {
+                    Text(
+                        stringResource(
+                            R.string.monolith_shift_day, d.dayIndex,
+                            ShiftWork.clock(d.targetSleepHour), ShiftWork.clock(d.targetWakeHour),
+                            ShiftWork.clock(d.brightLightStartHour), ShiftWork.clock(d.brightLightEndHour),
+                            ShiftWork.clock(d.dimFromHour),
+                        ),
+                        style = NoopType.mono, color = Palette.textPrimary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Label, value and Earlier / Later half-hour steps. */
+@Composable
+private fun HourStepper(label: String, value: String, onStep: (Double) -> Unit) {
+    SettingsFormRow(label = label) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { onStep(-0.5) }) { Text(stringResource(R.string.monolith_shift_minus), color = Palette.accent) }
+            Text(value, style = NoopType.mono, color = Palette.textPrimary)
+            TextButton(onClick = { onStep(0.5) }) { Text(stringResource(R.string.monolith_shift_plus), color = Palette.accent) }
+        }
+    }
+}

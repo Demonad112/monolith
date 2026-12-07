@@ -1,0 +1,17 @@
+package io.demonad.monolith
+
+import android.content.Context
+import io.demonad.monolith.instruments.TodayHeroPrefs
+import io.demonad.monolith.load.HypertrophyLoadPrefs
+import io.demonad.monolith.protocol.ProtocolLog
+import io.demonad.monolith.shift.ShiftWorkPrefs
+
+/** The one MONOLITH start-up hook, called from MainActivity.onCreate. Cheap: prefs reads only. */
+object MonolithBoot {
+    fun load(ctx: Context) {
+        TodayHeroPrefs.load(ctx)          // also loads the training phase
+        HypertrophyLoadPrefs.load(ctx)
+        ShiftWorkPrefs.load(ctx)
+        ProtocolLog.installOnce(ctx)
+    }
+}

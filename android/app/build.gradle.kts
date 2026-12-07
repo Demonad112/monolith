@@ -30,6 +30,9 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
+        // MONOLITH: English only. The other eight upstream locales would show NOOP's old vocabulary;
+        // the English overrides live in src/full/res/values/monolith_vocab.xml (ci/monolith_vocab.py).
+        resourceConfigurations += "en"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
