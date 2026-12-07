@@ -1697,7 +1697,20 @@ fun TodayScreen(
                             // so the rings + white count-up numbers stay crisp. A rounded 26 corner + a
                             // faint white hairline give it the frosted-glass edge of the iOS liquid heroCard
                             // (heroFill = rgba(13,14,20,.80), stroke white@0.11).
-                            Box(
+                            // MONOLITH: optional instrument hero (Settings > Today hero), fed the same
+                            // resolved Charge and Effort as the rings below.
+                            if (io.demonad.monolith.instruments.TodayHeroPrefs.style ==
+                                io.demonad.monolith.instruments.TodayHeroStyle.INSTRUMENTS
+                            ) {
+                                io.demonad.monolith.instruments.InstrumentHero(
+                                    days = days,
+                                    day = selectedDayKey,
+                                    readiness = displayMetric?.recovery,
+                                    effort = effortForDay,
+                                    modifier = Modifier.staggeredAppear(stagger),
+                                    onReadinessTap = { showChargeBreakdown = true },
+                                )
+                            } else Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(

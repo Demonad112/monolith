@@ -1565,6 +1565,21 @@ fun SettingsScreen(
                 )
             }
             SettingsRowDivider()
+            // MONOLITH: Today hero, upstream rings or the MONOLITH instruments.
+            SettingsFormRow(label = uiString(R.string.monolith_today_hero)) {
+                SegmentedPillControl(
+                    items = io.demonad.monolith.instruments.TodayHeroStyle.entries.toList(),
+                    selection = io.demonad.monolith.instruments.TodayHeroPrefs.style,
+                    label = {
+                        when (it) {
+                            io.demonad.monolith.instruments.TodayHeroStyle.RINGS -> uiString(R.string.monolith_hero_rings)
+                            io.demonad.monolith.instruments.TodayHeroStyle.INSTRUMENTS -> uiString(R.string.monolith_hero_instruments)
+                        }
+                    },
+                    onSelect = { io.demonad.monolith.instruments.TodayHeroPrefs.set(context, it) },
+                )
+            }
+            SettingsRowDivider()
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_theme_a797e309)) {
                 SegmentedPillControl(
                     items = listOf(AppearanceMode.SYSTEM, AppearanceMode.LIGHT, AppearanceMode.DARK),
@@ -1605,7 +1620,7 @@ fun SettingsScreen(
             // colours follow "Chart colours", never this. Custom reveals RGB sliders.
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_accent)) {
                 SegmentedPillControl(
-                    items = listOf(AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
+                    items = listOf(AccentColor.OBSIDIAN, AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
                     selection = accentColor,
                     label = { it.label },
                     onSelect = { c ->

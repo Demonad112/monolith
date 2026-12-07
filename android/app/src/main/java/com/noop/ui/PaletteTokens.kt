@@ -296,7 +296,7 @@ object AppearancePrefs {
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /** Live appearance mode read by NoopTheme; defaults to System until [load] runs. */
-    var mode by mutableStateOf(AppearanceMode.SYSTEM)
+    var mode by mutableStateOf(AppearanceMode.DARK)   // MONOLITH: dark (Obsidian) by default
         private set
 
     /**
@@ -309,7 +309,7 @@ object AppearancePrefs {
         private set
 
     fun load(ctx: Context) {
-        mode = AppearanceMode.fromStorage(prefs(ctx).getString(KEY, AppearanceMode.SYSTEM.storageValue))
+        mode = AppearanceMode.fromStorage(prefs(ctx).getString(KEY, AppearanceMode.DARK.storageValue))
         gaugeNumerals = GaugeNumeralStyle.fromStorage(
             prefs(ctx).getString(GAUGE_KEY, GaugeNumeralStyle.BOLD.storageValue))
     }
@@ -328,6 +328,8 @@ object AppearancePrefs {
 /** The user's CHROME accent colour (buttons/links/selection/focus). Chrome only — the recovery/strain/
  *  sleep DATA colour worlds are never themed by this. Twin of macOS `AccentColor` (StrandDesign). */
 enum class AccentColor(val storageValue: String, val label: String) {
+    // MONOLITH: crimson chrome on Obsidian surfaces (io.demonad.monolith.theme.MonolithTheme). The default.
+    OBSIDIAN("obsidian", "Obsidian"),
     MINT("mint", "Mint"),
     WHOOP_BLUE("whoopBlue", "WHOOP Blue"),
     CUSTOM("custom", "Custom");
@@ -337,7 +339,7 @@ enum class AccentColor(val storageValue: String, val label: String) {
         const val DEFAULT_CUSTOM_HEX = "#149A78"
 
         fun fromStorage(raw: String?): AccentColor =
-            entries.firstOrNull { it.storageValue == raw } ?: MINT
+            entries.firstOrNull { it.storageValue == raw } ?: OBSIDIAN
 
         /** Parse `#RRGGBB` to a Color, falling back to [fallback] on any malformed value. */
         fun parseHex(hex: String, fallback: Color): Color {
@@ -369,13 +371,13 @@ object AccentPrefs {
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /** Live accent choice + custom hex read by the Palette accent getters; defaults until [load] runs. */
-    var color by mutableStateOf(AccentColor.MINT)
+    var color by mutableStateOf(AccentColor.OBSIDIAN)
         private set
     var customHex by mutableStateOf(AccentColor.DEFAULT_CUSTOM_HEX)
         private set
 
     fun load(ctx: Context) {
-        color = AccentColor.fromStorage(prefs(ctx).getString(KEY_COLOR, AccentColor.MINT.storageValue))
+        color = AccentColor.fromStorage(prefs(ctx).getString(KEY_COLOR, AccentColor.OBSIDIAN.storageValue))
         customHex = prefs(ctx).getString(KEY_CUSTOM, AccentColor.DEFAULT_CUSTOM_HEX)
             ?: AccentColor.DEFAULT_CUSTOM_HEX
     }
@@ -403,6 +405,8 @@ enum class ThemePreset(
     val backdrop: Boolean,
     val cardOpacity: Int,       // percent, 100 = solid
 ) {
+    // MONOLITH default: OLED void, crimson chrome, no day-cycle scene, solid cards.
+    OBSIDIAN("obsidian", "Obsidian", AccentColor.OBSIDIAN, ChartStyle.TITANIUM, false, 100),
     MINT("mint", "Mint", AccentColor.MINT, ChartStyle.TITANIUM, true, 100),
     OCEAN("ocean", "Ocean", AccentColor.WHOOP_BLUE, ChartStyle.TITANIUM, true, 100),
     CLASSIC("classic", "Classic", AccentColor.WHOOP_BLUE, ChartStyle.CLASSIC, true, 100),
