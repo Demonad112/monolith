@@ -1,0 +1,43 @@
+# Upstream
+
+MONOLITH v2 is built on **NOOP** by NoopApp, licensed PolyForm Noncommercial 1.0.0.
+
+| Field | Value |
+|---|---|
+| Upstream repo | https://github.com/ryanbr/noop |
+| Pinned commit | `2a1de76` ("feat(analytics): give women Banister's published multiplier") |
+| Upstream version | `versionName 12.1.0`, `versionCode 558` |
+| Imported on | 2026-12-07 (Phase 0) |
+| Pre-rebase MONOLITH | tag `legacy-edge-final` (`359dbdf`) |
+
+## What was imported
+
+The full upstream tree at the pinned commit (`git archive 2a1de76`), with the layout unchanged, so that
+syncs map path for path. The Android app is `android/` and builds on its own. The Swift sources
+(`Strand/`, `Packages/`, `Tools/`) stay in the tree because Android unit tests read them as parity
+oracles (`DecoderOracleTest`, `SchemaOracleTest`, `GermanLocalizationTest`, source-guard tests). MONOLITH
+does not ship an iOS app.
+
+Removed from the import:
+
+| Path | Why |
+|---|---|
+| `.github/` | Upstream release, AltStore and Swift workflows need upstream secrets. Replaced by `.github/workflows/android.yml`. |
+| `marketing/` | 25 MB of upstream store art. Nothing builds or tests from it. |
+| `README.md` | Kept as `UPSTREAM_README.md`. `README.md` is MONOLITH's own. |
+
+## MONOLITH changes on top of upstream
+
+Phase 0 makes **no source edits**. The tracked list below grows as later phases land, and it is
+the list of expected conflict points for a sync.
+
+| Phase | Files touched in upstream paths |
+|---|---|
+| 0 | none |
+
+## Sync procedure (manual, until Phase 7 adds `tools/sync-upstream.sh`)
+
+1. Read upstream `CHANGELOG.md` between the pinned commit and the target.
+2. In an upstream clone: `git diff 2a1de76 <new-sha> -- . ':!.github' ':!marketing' ':!README.md' > up.patch`
+3. In this repo: `git apply --3way up.patch`, then resolve conflicts.
+4. Update the pinned commit above. Run CI and redo the Phase 6 hardware checklist for any BLE change.
