@@ -35,12 +35,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.R
 import com.noop.data.SleepSession
 import com.noop.ui.AppViewModel
+import com.noop.ui.earliestStrapAlarmEpochSec
 import com.noop.ui.nextSmartAlarmEpochSec
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.MonolithText
 import io.demonad.monolith.theme.ObsidianPalette
 import org.json.JSONArray
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -74,12 +76,19 @@ fun MonolithSleepScreen(vm: AppViewModel, nav: MonolithNav) {
     val recent by vm.recentDays.collectAsStateWithLifecycle()
     val day = remember(today, recent) { MonolithReadouts.newestFirst(listOfNotNull(today) + recent).firstOrNull { it.totalSleepMin != null } }
 
-    // The most recent main sleep session in the last 36 h, for the hypnogram and bed/wake clock.
+    // The main sleep of the SAME wake day as `day`, for the hypnogram and bed/wake clock. In-bed and
+    // awake time subtract the row's total from this session, so both must describe one night.
     var session by remember { mutableStateOf<SleepSession?>(null) }
     LaunchedEffect(day?.day) {
-        val now = System.currentTimeMillis() / 1000
-        session = runCatching { vm.repo.sleepSessionsMerged(vm.activeStrapId, now - 36 * 3600, now) }
-            .getOrDefault(emptyList()).maxByOrNull { it.endTs - it.startTs }
+        val key = day?.day
+        val wake = key?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        session = if (wake == null) null else {
+            val zone = ZoneId.systemDefault()
+            val from = wake.minusDays(1).atStartOfDay(zone).toEpochSecond()
+            val to = wake.plusDays(1).atStartOfDay(zone).toEpochSecond()
+            val all = runCatching { vm.repo.sleepSessionsMerged(vm.activeStrapId, from, to) }.getOrDefault(emptyList())
+            MonolithReadouts.sessionForWakeDay(all, key, zone, { it.startTs }, { it.endTs })
+        }
     }
     val segments = remember(session) { parseSegments(session?.stagesJSON) }
     val inBedMin = session?.let { (it.endTs - (it.startTsAdjusted ?: it.startTs)) / 60.0 }
@@ -209,12 +218,24 @@ private fun StrapAlarmCard(vm: AppViewModel, nav: MonolithNav) {
     val minutes by vm.smartAlarmMinutes.collectAsStateWithLifecycle()
     val weekdays by vm.smartAlarmWeekdays.collectAsStateWithLifecycle()
     val overrides by vm.smartAlarmDayOverrides.collectAsStateWithLifecycle()
-    val next = if (enabled) nextSmartAlarmEpochSec(minutes, weekdays, dayOverrides = overrides) else null
+    val buzz by vm.buzzWhoop4Enabled.collectAsStateWithLifecycle()
+    val phoneMinutes by vm.phoneAlarmTargetMinutes.collectAsStateWithLifecycle()
+    val phoneDays by vm.phoneAlarmWeekdays.collectAsStateWithLifecycle()
+    val phoneOverrides by vm.phoneAlarmDayOverrides.collectAsStateWithLifecycle()
+    // The firmware has ONE alarm slot, armed by reconcileStrapAlarm to the earliest of the smart alarm and
+    // the Buzz companion. Resolve the card through the same pair so it states what the strap will do.
+    val slot = strapAlarmSlot(
+        smartEnabled = enabled, smartMinutes = minutes, smartWeekdays = weekdays, smartOverrides = overrides,
+        buzzEnabled = buzz, phoneMinutes = phoneMinutes, phoneWeekdays = phoneDays, phoneOverrides = phoneOverrides,
+        nowMs = System.currentTimeMillis(),
+    )
+    val next = slot?.epochSec
+    val armed = slot != null
     MPlate {
         Kicker(
             stringResource(R.string.m_alarm_card),
-            stringResource(if (enabled) R.string.m_armed else R.string.m_disarmed),
-            if (enabled) ObsidianPalette.crimsonHover else ObsidianPalette.slate,
+            stringResource(if (armed) R.string.m_armed else R.string.m_disarmed),
+            if (armed) ObsidianPalette.crimsonHover else ObsidianPalette.slate,
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -229,7 +250,7 @@ private fun StrapAlarmCard(vm: AppViewModel, nav: MonolithNav) {
                 } else {
                     Text("--:--", style = MonolithText.readout.copy(fontSize = 22.sp), color = ObsidianPalette.slate)
                 }
-                Text(stringResource(R.string.m_alarm_detail), style = MonolithText.body.copy(fontSize = 11.sp), color = ObsidianPalette.ash,
+                Text(stringResource(if (slot?.fromBuzz == true) R.string.m_alarm_detail_buzz else R.string.m_alarm_detail), style = MonolithText.body.copy(fontSize = 11.sp), color = ObsidianPalette.ash,
                     modifier = Modifier.padding(top = 2.dp))
             }
             MToggle(enabled, { vm.setSmartAlarmEnabled(it) }, stringResource(R.string.m_alarm_card))
@@ -237,4 +258,28 @@ private fun StrapAlarmCard(vm: AppViewModel, nav: MonolithNav) {
         Spacer(Modifier.height(10.dp))
         MetalButton(stringResource(R.string.m_all_alarms), onClick = { nav.push(MonolithRoutes.ALARMS) }, modifier = Modifier.fillMaxWidth())
     }
+}
+
+/** What the strap's single firmware alarm slot will do: the fire time and whether the Buzz companion set it. */
+internal data class StrapAlarmSlot(val epochSec: Long, val fromBuzz: Boolean)
+
+/**
+ * Mirror of `AppViewModel.reconcileStrapAlarm`: the smart alarm and the Buzz WHOOP 4/5 companion each
+ * request a time; the slot is armed to the earliest, or disarmed when neither wants it. Pure, for tests.
+ */
+internal fun strapAlarmSlot(
+    smartEnabled: Boolean,
+    smartMinutes: Int,
+    smartWeekdays: Set<Int>,
+    smartOverrides: Map<Int, Int>,
+    buzzEnabled: Boolean,
+    phoneMinutes: Int,
+    phoneWeekdays: Set<Int>,
+    phoneOverrides: Map<Int, Int>,
+    nowMs: Long,
+): StrapAlarmSlot? {
+    val smart = if (smartEnabled) nextSmartAlarmEpochSec(smartMinutes, smartWeekdays, nowMs = nowMs, dayOverrides = smartOverrides) else null
+    val buzz = if (buzzEnabled) nextSmartAlarmEpochSec(phoneMinutes, phoneWeekdays, nowMs = nowMs, dayOverrides = phoneOverrides) else null
+    val epoch = earliestStrapAlarmEpochSec(smart, buzz) ?: return null
+    return StrapAlarmSlot(epoch, fromBuzz = epoch != smart)
 }

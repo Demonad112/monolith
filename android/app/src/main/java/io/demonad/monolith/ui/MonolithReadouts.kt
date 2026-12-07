@@ -44,19 +44,53 @@ object MonolithReadouts {
     fun priorWindow(days: List<DailyMetric>, day: String, size: Int = BASELINE_DAYS): List<DailyMetric> =
         newestFirst(days).filter { it.day < day }.take(size)
 
+    /** Fewest days with a load value inside the 7-day acute window for a ratio to be shown. */
+    const val ACWR_MIN_ACUTE = 5
+
+    /** Fewest days with a load value inside the 28-day chronic window for a ratio to be shown. */
+    const val ACWR_MIN_CHRONIC = 21
+
     /**
-     * Acute:chronic load ratio from daily Systemic Load: 7-day mean over 28-day mean, both ending on
-     * [day] inclusive. Null without at least 7 and 21 values respectively, or a zero chronic mean.
+     * Acute:chronic load ratio from daily Systemic Load: mean over the 7 CALENDAR days ending on [day]
+     * inclusive, over the mean of the 28 calendar days ending on [day]. Windows are dates, not row counts,
+     * so days without a row never stretch a window backwards. Null without [ACWR_MIN_ACUTE] and
+     * [ACWR_MIN_CHRONIC] values respectively, an unparseable key, or a zero chronic mean.
      */
     fun acwr(days: List<DailyMetric>, day: String): Double? {
-        val window = newestFirst(days).filter { it.day <= day }
-        val acute = window.take(7).mapNotNull { it.strain }
-        val chronic = window.take(28).mapNotNull { it.strain }
-        if (acute.size < 7 || chronic.size < 21) return null
+        val end = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return null
+        val acuteFrom = end.minusDays(6).toString()
+        val chronicFrom = end.minusDays(27).toString()
+        val window = newestFirst(days).filter { it.day <= day && it.day >= chronicFrom }
+        val chronic = window.mapNotNull { it.strain }
+        val acute = window.filter { it.day >= acuteFrom }.mapNotNull { it.strain }
+        if (acute.size < ACWR_MIN_ACUTE || chronic.size < ACWR_MIN_CHRONIC) return null
         val c = chronic.average()
         if (c <= 0.0) return null
         return acute.average() / c
     }
+
+    /** The calendar days of the acute window ending on [day] inclusive, newest first. */
+    fun acuteWindow(days: List<DailyMetric>, day: String): List<DailyMetric> {
+        val end = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return emptyList()
+        val from = end.minusDays(6).toString()
+        return newestFirst(days).filter { it.day <= day && it.day >= from }
+    }
+
+    /**
+     * The main sleep that belongs to wake-day [dayKey]: the longest session ending on that local date.
+     * Daily rows are keyed by wake day, so pairing by end date keeps a card's session-derived figures
+     * (bed/wake clock, in-bed time, hypnogram) on the same night as the row's totals. Null when no
+     * session ends that day: a card then shows nothing rather than another night's session.
+     */
+    fun <S> sessionForWakeDay(
+        sessions: List<S>,
+        dayKey: String,
+        zone: java.time.ZoneId,
+        startOf: (S) -> Long,
+        endOf: (S) -> Long,
+    ): S? = sessions
+        .filter { java.time.Instant.ofEpochSecond(endOf(it)).atZone(zone).toLocalDate().toString() == dayKey }
+        .maxByOrNull { endOf(it) - startOf(it) }
 
     /** Signed delta of [value] from a baseline mean, rounded for display ("+12", "-3", "0"). */
     fun signedDelta(value: Double, mean: Double, decimals: Int = 0): String {

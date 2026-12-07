@@ -255,8 +255,11 @@ private fun PillarBrief(
                 hrvB?.let { stringResource(R.string.m_baseline_n, it.n) } ?: stringResource(R.string.m_baseline_building),
                 style = MonolithText.mono, color = ObsidianPalette.ash,
             )
-            Text(stringResource(R.string.m_ask_coach), style = MonolithText.mono, color = ObsidianPalette.crimsonHover,
-                modifier = Modifier.clickable { nav.toTab(MonolithTab.COACH) })
+            // The link follows the AI Coach master switch, as the Coach tab does.
+            if (com.noop.ui.BottomBarStyleStore.coachEnabled) {
+                Text(stringResource(R.string.m_ask_coach), style = MonolithText.mono, color = ObsidianPalette.crimsonHover,
+                    modifier = Modifier.clickable { nav.toTab(MonolithTab.COACH) })
+            }
         }
     }
 }
@@ -334,7 +337,7 @@ private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, nav: Monoli
 @Composable
 private fun LoadCard(all: List<DailyMetric>, day: DailyMetric?, scale: EffortScale) {
     val acwr = day?.let { MonolithReadouts.acwr(all, it.day) }
-    val week = day?.let { d -> MonolithReadouts.newestFirst(all).filter { it.day <= d.day }.take(7).mapNotNull { it.strain } }.orEmpty()
+    val week = day?.let { d -> MonolithReadouts.acuteWindow(all, d.day).mapNotNull { it.strain } }.orEmpty()
     MPlate {
         Kicker(stringResource(R.string.m_load_card), acwr?.let { stringResource(R.string.m_acwr, MonolithReadouts.fmt(it, 2)) })
         EvenRow(gap = 10.dp) {

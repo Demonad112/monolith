@@ -93,8 +93,8 @@ fun DevicesSheet(vm: AppViewModel, onDismiss: () -> Unit, onManage: () -> Unit) 
                         Text((d.nickname ?: d.model).uppercase(), style = MonolithText.mono.copy(fontSize = 11.sp), color = ObsidianPalette.bone)
                         val detail = if (active) buildList {
                             add(stringResource(if (live.connected) R.string.m_link_up else R.string.m_link_down))
-                            live.strapFirmware?.let { add("FW $it") }
-                            live.batteryPct?.let { add("BATT ${it.toInt()}%") }
+                            live.strapFirmware?.let { add(stringResource(R.string.m_fw, it)) }
+                            live.batteryPct?.let { add(stringResource(R.string.m_batt, it.toInt())) }
                         }.joinToString(" · ") else d.model.uppercase()
                         Text(detail, style = MonolithText.monoSmall, color = ObsidianPalette.ash)
                     }

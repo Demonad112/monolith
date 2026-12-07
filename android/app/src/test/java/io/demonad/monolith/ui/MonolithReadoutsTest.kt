@@ -117,4 +117,48 @@ class MonolithReadoutsTest {
         assertEquals(MonolithTab.SLEEP, MonolithTab.forRoute("m_sleep"))
         assertNull(MonolithTab.forRoute("sleep"))
     }
+
+    @Test fun acwrUsesCalendarWindowsNotRowCounts() {
+        // Ten rows, but days 3..16 are missing: the 7-day window holds only 3 values, so no ratio.
+        val sparse = (0L until 3L).map { day(it, strain = 40.0) } + (17L until 40L).map { day(it, strain = 20.0) }
+        assertNull(MonolithReadouts.acwr(sparse, "2026-12-07"))
+        // One missing day inside each window still leaves enough coverage.
+        val gappy = (0L until 28L).filter { it != 2L }.map { day(it, strain = if (it < 7) 40.0 else 20.0) }
+        // acute: 6 x 40 = 40; chronic: (6*40 + 21*20)/27
+        assertEquals(40.0 / ((6 * 40.0 + 21 * 20.0) / 27.0), MonolithReadouts.acwr(gappy, "2026-12-07")!!, 1e-9)
+        assertNull(MonolithReadouts.acwr(gappy, "not-a-day"))
+        assertEquals(listOf("2026-12-07", "2026-12-06", "2026-12-05"),
+            MonolithReadouts.acuteWindow(sparse, "2026-12-07").map { it.day })
+    }
+
+    @Test fun sessionForWakeDayPairsByEndDate() {
+        val zone = java.time.ZoneOffset.UTC
+        fun at(d: String, h: Int) = LocalDate.parse(d).atStartOfDay(zone).toEpochSecond() + h * 3600L
+        val lastNight = at("2026-12-06", 23) to at("2026-12-07", 7)
+        val nap = at("2026-12-07", 14) to at("2026-12-07", 15)
+        val nightBefore = at("2026-12-05", 23) to at("2026-12-06", 6)
+        val all = listOf(nightBefore, nap, lastNight)
+        assertEquals(lastNight, MonolithReadouts.sessionForWakeDay(all, "2026-12-07", zone, { it.first }, { it.second }))
+        assertEquals(nightBefore, MonolithReadouts.sessionForWakeDay(all, "2026-12-06", zone, { it.first }, { it.second }))
+        assertNull(MonolithReadouts.sessionForWakeDay(all, "2026-12-04", zone, { it.first }, { it.second }))
+    }
+
+    @Test fun strapAlarmSlotMirrorsTheEarliestRequest() {
+        val now = java.util.Calendar.getInstance().apply {
+            set(2026, java.util.Calendar.DECEMBER, 7, 22, 0, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        fun slot(smart: Boolean, buzz: Boolean) = strapAlarmSlot(
+            smartEnabled = smart, smartMinutes = 7 * 60, smartWeekdays = emptySet(), smartOverrides = emptyMap(),
+            buzzEnabled = buzz, phoneMinutes = 6 * 60 + 15, phoneWeekdays = emptySet(), phoneOverrides = emptyMap(),
+            nowMs = now,
+        )
+        assertNull(slot(smart = false, buzz = false))
+        val smartOnly = slot(smart = true, buzz = false)!!
+        assertFalse(smartOnly.fromBuzz)
+        val both = slot(smart = true, buzz = true)!!
+        assertTrue(both.fromBuzz)
+        assertEquals(45 * 60L, smartOnly.epochSec - both.epochSec)
+        // Smart alarm off, Buzz on: the slot is still armed, by the Buzz companion.
+        assertTrue(slot(smart = false, buzz = true)!!.fromBuzz)
+    }
 }

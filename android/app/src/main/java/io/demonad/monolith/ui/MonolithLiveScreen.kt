@@ -190,7 +190,7 @@ private fun sessionLine(startTs: Long, durationS: Double?, avgHr: Int?): String 
         else -> d.format(DateTimeFormatter.ofPattern("MMM dd", Locale.US)).uppercase(Locale.US)
     }
     val parts = mutableListOf("$dayWord ${z.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))}")
-    durationS?.let { parts += "${(it / 60).toInt()} MIN" }
-    avgHr?.let { parts += "AVG $it BPM" }
+    durationS?.let { parts += stringResource(R.string.m_minutes_short, (it / 60).toInt()) }
+    avgHr?.let { parts += stringResource(R.string.m_avg_bpm, it) }
     return parts.joinToString(" · ")
 }

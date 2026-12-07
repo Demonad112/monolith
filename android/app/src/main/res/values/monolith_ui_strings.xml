@@ -90,6 +90,7 @@
     <string name="m_armed">ARMED</string>
     <string name="m_disarmed">DISARMED</string>
     <string name="m_alarm_detail">Next fire. The strap buzzes at the set time.</string>
+    <string name="m_alarm_detail_buzz">Next fire, set by the Buzz companion: the phone alarm\'s earliest wake time.</string>
     <string name="m_all_alarms">All alarms</string>
     <string name="m_full_sleep">Full sleep view</string>
     <string name="m_hrv_trend">// Nightly HRV, 14 nights</string>
@@ -165,4 +166,8 @@
     <string name="m_palette_strict">Strict Obsidian</string>
     <string name="m_set_splash">Launch splash</string>
     <string name="m_set_splash_detail">Show the MONOLITH lockup for a moment at start.</string>
+    <string name="m_fw">FW %1$s</string>
+    <string name="m_batt">BATT %1$d%%</string>
+    <string name="m_minutes_short">%1$d MIN</string>
+    <string name="m_avg_bpm">AVG %1$d BPM</string>
 </resources>
