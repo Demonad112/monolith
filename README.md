@@ -1,34 +1,26 @@
-# MONOLITH // Local Biometric Engine
+# MONOLITH
 
-**Package:** `io.demonad.monolith`  
-**Subtitle:** Autonomic & Hypertrophy Load Telemetry  
-**Tagline:** *Raw sensor truth. Zero cloud. Zero rent.*
+A personal, offline-first WHOOP 4.0 / 5.0 / MG companion for Android, built on
+[NOOP](https://github.com/ryanbr/noop) 12.1. MONOLITH adds its own identity on top of NOOP:
+the Obsidian OLED theme, its own vocabulary (Readiness, Systemic Load, Restoration, Drift Audit,
+Protocol Log), and formula-trace drawers.
 
----
+**Status: Phase 0 of the [v2 plan](docs/monolith/MONOLITH_V2_PLAN.md).** The tree is an
+unmodified import of upstream NOOP at the commit pinned in [UPSTREAM.md](UPSTREAM.md). It
+builds and behaves exactly like NOOP 12.1 (same `applicationId`, so it replaces NOOP if
+installed over it). MONOLITH branding starts in Phase 1.
 
-## Overview
+## Build
 
-MONOLITH is a 100% offline, local-first Android biometric and central nervous system (CNS) telemetry engine engineered for WHOOP 4.0 and WHOOP 5.0 / MG strap hardware. Built as a clean-room evolution of the proven protocol and deterministic math core from `Demonad112/edge` (commit `b52d617`), MONOLITH strips away demo flavors, external widget/Health Connect integrations, and consumer-wearable bloat in favor of an OLED brutalist console, hypertrophy-weighted load scoring, transparent `FormulaTrace` audits, and a local WAL-mode SQLite database (`The Vault`).
-
-## Architectural Guarantees
-
-* **Zero-Network Guarantee:** `android.permission.INTERNET` is strictly excluded from all source sets and manifests, enforced automatically via GitHub Actions CI manifest inspection.
-* **Pure Kotlin Domain Core:** `core-dsp` and `core-engine` compile as pure Kotlin JVM modules (`kotlin("jvm")`) with zero `android.*` dependencies.
-* **Clean-Room Shell Status:** Legacy code from `Demonad112/edge` is excluded from this repository until surgical extraction begins via [`AGENT_PROMPTS.md`](./AGENT_PROMPTS.md).
-
-## Documentation & Execution Guides
-
-* [`MONOLITH_SPEC.md`](./MONOLITH_SPEC.md) — Complete architectural mandate, pinned toolchain versions, deterministic anti-WHOOP lexicon, 6-module Gradle DAG, surgical extraction matrix (`Edge` `b52d617` -> `MONOLITH`), and 5-phase execution plan.
-* [`AGENT_PROMPTS.md`](./AGENT_PROMPTS.md) — Three sequential, copy-paste-ready prompts for AI coding agents (Claude Code CLI / Gemini Tasks).
-
-## Planned Module Topology (`io.demonad.monolith`)
-
-```text
-monolith/
-├── app/          # Android Application: MonolithAppContainer (Manual DI), Foreground BLE Service, WorkManager Watchdog
-├── core-ble/     # Android Library: GATT client (MTU 247, CCCD queues), CLIENT_HELLO, ring-buffer offload, reconnect watchdog
-├── core-dsp/     # Pure Kotlin JVM: Reassembler, CRC8/CRC16-Modbus/CRC32 framing, Whoop4/5 parsers, R-R ectopic filter, RMSSD
-├── core-engine/  # Pure Kotlin JVM: 60-day rolling baselines, Readiness, hypertrophy Systemic Load, Restoration, Drift Audit, FormulaTrace
-├── core-vault/   # Android Library: WAL-mode Room DB, JSON/CSV/SQLite Vault exporter, WHOOP .zip & Edge DB legacy importer
-└── ui-obsidian/  # Android Library: Jetpack Compose OLED brutalist console (#050505 Void, #DC2626 Crimson), FormulaTrace drawer
+```bash
+cd android
+./gradlew assembleFullDebug testFullDebugUnitTest
 ```
+
+JDK 17+, Android SDK platform 35. Output: `android/app/build/outputs/apk/full/debug/`.
+Upstream build notes are in [android/README.md](android/README.md).
+
+## License
+
+PolyForm Noncommercial 1.0.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Personal use only.
+The Edge-derived MONOLITH v1 code is preserved at tag `legacy-edge-final`.
