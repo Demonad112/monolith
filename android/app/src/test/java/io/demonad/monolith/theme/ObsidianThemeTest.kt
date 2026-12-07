@@ -58,12 +58,12 @@ class ObsidianThemeTest {
     fun `Obsidian surfaces carry the MONOLITH palette`() {
         val t = MonolithTheme.tokens(dark = true)
         assertSame(ObsidianTokens, t)
-        assertEquals(Color(0xFF050505), t.surfaceBase)
-        assertEquals(Color(0xFF111111), t.surfaceRaised)
-        assertEquals(Color(0xFF222222), t.hairline)
-        assertEquals(Color(0xFFDC2626), t.accent)
-        assertEquals(Color(0xFFF5F5F0), t.textPrimary)
-        assertEquals(Color(0xFF71717A), t.textTertiary)
+        assertEquals(Color(0xFF000000), t.surfaceBase)
+        assertEquals(Color(0xFF0D0F12), t.surfaceRaised)
+        assertEquals(Color(0xFF23282E), t.hairline)
+        assertEquals(Color(0xFFE10600), t.accent)
+        assertEquals(Color(0xFFF4F7FA), t.textPrimary)
+        assertEquals(Color(0xFF5C646E), t.textTertiary)
     }
 
     @Test

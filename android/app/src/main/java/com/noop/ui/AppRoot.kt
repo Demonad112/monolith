@@ -72,6 +72,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -523,6 +524,24 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // survives the inbox sheet closing — the tap dismisses the inbox and presents this over the app.
     var showWhatsNewFromInbox by remember { mutableStateOf(false) }
 
+    // MONOLITH: the five-tab shell (Today · Sleep · Vitals · Live · Coach) replaces the glass bar while
+    // Settings › MONOLITH › "MONOLITH layout" is on. Upstream screens stay registered and reachable.
+    val monolith = io.demonad.monolith.theme.MonolithSkin.shellEnabled
+    val monolithTab = if (monolith) io.demonad.monolith.ui.MonolithTab.forRoute(currentRoute) else null
+    val monolithStart = remember { if (monolith) io.demonad.monolith.ui.MonolithTab.TODAY.route else Destination.Today.route }
+    var showMonolithDevices by remember { mutableStateOf(false) }
+    var showMonolithBreathe by remember { mutableStateOf(false) }
+    var showMonolithSplash by remember { mutableStateOf(io.demonad.monolith.theme.MonolithSkin.splashEnabled) }
+    LaunchedEffect(monolith) { if (monolith) BottomBarStyleStore.barHeight = 0.dp }
+    val monolithNav = remember(nav) {
+        io.demonad.monolith.ui.MonolithNav(
+            toTab = { tab -> nav.navigateTopLevel(tab.route) },
+            push = { route -> nav.navigate(route) },
+            openDevices = { showMonolithDevices = true },
+            openBreathe = { showMonolithBreathe = true },
+        )
+    }
+
     // #1836: an overlay container, not a bottomBar slot. The slot sat OUTSIDE the screen content, so a
     // screen's own backdrop (LiquidScreenSky / BackgroundImageBackdrop) stopped where the bar began and
     // the bar's 0.80 "glass" had nothing behind it but surfaceBase — a bar built to float rendered as a
@@ -573,7 +592,27 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     Box(Modifier.fillMaxSize().nestedScroll(autoHideScroll)) {
         Scaffold(
             containerColor = Palette.surfaceBase,
+            topBar = {
+                if (monolithTab != null) {
+                    val liveState by viewModel.live.collectAsState()
+                    io.demonad.monolith.ui.MonolithHeader(
+                        tab = monolithTab,
+                        live = liveState,
+                        onBrand = { showMonolithSplash = true },
+                        onStrap = { showMonolithDevices = true },
+                        onProtocolLog = { nav.navigate(io.demonad.monolith.ui.MonolithRoutes.PROTOCOL_LOG) },
+                        onMore = { nav.navigate(Destination.More.route) },
+                    )
+                }
+            },
             bottomBar = {
+                if (monolith) {
+                    io.demonad.monolith.ui.MonolithBottomBar(
+                        tabs = io.demonad.monolith.ui.MonolithTab.visible(BottomBarStyleStore.coachEnabled),
+                        current = monolithTab,
+                        onSelect = { tab -> if (tab.route != currentRoute) nav.navigateTopLevel(tab.route) },
+                    )
+                } else
                 // One unified "glass" bar: four evenly-spaced tabs — Today · Trends · Sleep · More
                 // (matches the iOS FloatingTabBar). The quick-action "+" lives in the Today header's
                 // top-right (balancing the avatar), so the bar is clean tabs only. "More" navigates to
@@ -593,13 +632,13 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         ) { inner ->
             NavHost(
                 navController = nav,
-                startDestination = Destination.Today.route,
+                startDestination = monolithStart,
                 // The empty slot reserves nothing, so the bar's height is added here — the one place the
                 // inset used to come from. A scrollable that later wants content to pass UNDER the glass
                 // adds this measured height to its own contentPadding instead; no shared modifier can.
                 // Slot layout: the Scaffold measured the bar into `inner`, so use it as-is.
                 // Overlay layout: the slot reserves nothing, so the bottom comes from the measured bar.
-                modifier = if (!BottomBarStyleStore.overlay) Modifier.padding(inner) else Modifier.padding(
+                modifier = if (!BottomBarStyleStore.overlay || monolith) Modifier.padding(inner) else Modifier.padding(
                     // Take the top and sides from the Scaffold, but REPLACE its bottom rather than adding
                     // to it. Scaffold's default contentWindowInsets is WindowInsets.systemBars, so
                     // `inner.bottom` already carries the navigation-bar inset — and the bar's measured
@@ -625,6 +664,22 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 popEnterTransition = { fadeIn(navFadeSpec) },
                 popExitTransition = { fadeOut(navFadeSpec) },
             ) {
+                // --- MONOLITH tabs (io/demonad/monolith/ui) ---
+                composable(io.demonad.monolith.ui.MonolithTab.TODAY.route) {
+                    io.demonad.monolith.ui.MonolithTodayScreen(viewModel, monolithNav)
+                }
+                composable(io.demonad.monolith.ui.MonolithTab.SLEEP.route) {
+                    io.demonad.monolith.ui.MonolithSleepScreen(viewModel, monolithNav)
+                }
+                composable(io.demonad.monolith.ui.MonolithTab.VITALS.route) {
+                    io.demonad.monolith.ui.MonolithVitalsScreen(viewModel, monolithNav)
+                }
+                composable(io.demonad.monolith.ui.MonolithTab.LIVE.route) {
+                    io.demonad.monolith.ui.MonolithLiveScreen(viewModel, monolithNav)
+                }
+                composable(io.demonad.monolith.ui.MonolithTab.COACH.route) {
+                    io.demonad.monolith.ui.MonolithCoachScreen(monolithNav)
+                }
                 // --- Live, working screens (existing waves) ---
                 composable(Destination.Today.route) {
                     TodayScreen(
@@ -938,7 +993,20 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         // TalkBack could focus a bar nobody can see and a tap could land on a control that is not there.
         // Dropping it at the end of the animation removes both. Safe precisely because it is an overlay —
         // it reserves no space, so composing or not composing it never reflows content.
-        if (BottomBarStyleStore.overlay && barPresent) GlassBottomBar(
+        if (showMonolithDevices) {
+            io.demonad.monolith.ui.DevicesSheet(
+                vm = viewModel,
+                onDismiss = { showMonolithDevices = false },
+                onManage = { showMonolithDevices = false; nav.navigate(Destination.Devices.route) },
+            )
+        }
+        if (showMonolithBreathe) {
+            io.demonad.monolith.ui.BreatheSheet(
+                onDismiss = { showMonolithBreathe = false },
+                onFull = { showMonolithBreathe = false; nav.navigate(Destination.Breathe.route) },
+            )
+        }
+        if (!monolith && BottomBarStyleStore.overlay && barPresent) GlassBottomBar(
             current = current,
             onTabSelected = { dest ->
                 if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)
@@ -957,6 +1025,9 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     BottomBarStyleStore.barHeight = with(density) { it.height.toDp() }
                 },
         )
+        if (monolith && showMonolithSplash) {
+            io.demonad.monolith.ui.MonolithSplash(onDone = { showMonolithSplash = false })
+        }
     }
 }
 

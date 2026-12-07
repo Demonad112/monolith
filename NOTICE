@@ -57,3 +57,11 @@ Bundled font: JetBrains Mono (no-ligature "NL" cut), Copyright 2020 The JetBrain
 Project Authors (https://github.com/JetBrains/JetBrainsMono), licensed under the SIL Open
 Font License 1.1. Full text: docs/monolith/fonts/JetBrainsMono-OFL.txt. Files:
 android/app/src/main/res/font/jetbrains_mono_*.ttf.
+
+Bundled font: Chakra Petch (Medium, SemiBold, Bold), Copyright 2018 The Chakra Petch Project
+Authors (https://github.com/m4rc1e/Chakra-Petch.git), licensed under the SIL Open Font License
+1.1. Full text: docs/monolith/fonts/ChakraPetch-OFL.txt. Files:
+android/app/src/main/res/font/chakra_petch_*.ttf.
+
+MONOLITH brand marks (the wing-M emblem and MONOLITH lockup under android/app/src/main/res/
+drawable-nodpi/monolith_*) are Copyright 2026 Demonad112 and are not covered by any open licence.
