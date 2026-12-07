@@ -8,7 +8,7 @@ MONOLITH v2 is built on **NOOP** by NoopApp, licensed PolyForm Noncommercial 1.0
 | Pinned commit | `2a1de76` ("feat(analytics): give women Banister's published multiplier") |
 | Upstream version | `versionName 12.1.0`, `versionCode 558` |
 | Imported on | 2026-12-07 (Phase 0) |
-| Pre-rebase MONOLITH | tag `legacy-edge-final` (`359dbdf`) |
+| Pre-rebase MONOLITH | tag `legacy-edge-final` (`80b8a80`) |
 
 ## What was imported
 
