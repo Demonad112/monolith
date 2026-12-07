@@ -71,10 +71,11 @@ private fun EdgeRootScaffold(container: AppContainer, activity: MainActivity) {
     val battery by container.dao.observeLatestBattery().collectAsState(initial = null)
     val bleStatus by BleRuntimeBridge.status.collectAsState()
     val liveHr by BleRuntimeBridge.liveHrBpm.collectAsState()
+    val liveBattery by BleRuntimeBridge.liveBatteryPct.collectAsState()
     val isScanning by container.bleScanner.scanning.collectAsState()
     val scannedDevices by container.bleScanner.devices.collectAsState()
-    val now = remember { System.currentTimeMillis() }
-    val intradayHr by container.dao.observeHrRange(now - 86_400_000L, now).collectAsState(initial = emptyList())
+    val lookbackStartMs = remember { System.currentTimeMillis() - 86_400_000L }
+    val intradayHr by container.dao.observeHrSince(lookbackStartMs).collectAsState(initial = emptyList())
 
     val blePermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -154,7 +155,13 @@ private fun EdgeRootScaffold(container: AppContainer, activity: MainActivity) {
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             when (selectedTab) {
-                0 -> CockpitScreen(dailyMetrics, battery?.percent, bleStatus, liveHr, BuildConfig.IS_DEMO)
+                0 -> CockpitScreen(
+                    dailyMetrics = dailyMetrics,
+                    batteryPct = liveBattery ?: battery?.percent,
+                    bleStatus = bleStatus,
+                    liveHrBpm = liveHr ?: intradayHr.lastOrNull()?.bpm,
+                    isDemo = BuildConfig.IS_DEMO,
+                )
                 1 -> SleepScreen(sleeps, dailyMetrics)
                 2 -> TelemetryInspectorScreen(intradayHr)
                 3 -> WorkoutsScreen(workouts)
@@ -198,7 +205,7 @@ private fun EdgeRootScaffold(container: AppContainer, activity: MainActivity) {
                             KwgtTaskerBroadcaster.broadcast(
                                 context = activity,
                                 metric = latest,
-                                batteryPct = battery?.percent ?: 0,
+                                batteryPct = liveBattery ?: battery?.percent ?: 0,
                                 liveHrBpm = liveHr ?: intradayHr.lastOrNull()?.bpm,
                                 lastSyncEpochMs = System.currentTimeMillis(),
                             )

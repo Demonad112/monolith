@@ -19,7 +19,11 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.edge.data.EdgeRepository
 import com.edge.data.db.EdgeDatabase
+import com.edge.protocol.BatterySample
 import com.edge.protocol.DeviceFamily
+import com.edge.protocol.HrSample
+import com.edge.protocol.RrInterval
+import com.edge.protocol.Streams
 import com.edge.protocol.extractStreams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 object BleRuntimeBridge {
     private val _status = MutableStateFlow(BleTelemetryStatus())
@@ -38,12 +43,19 @@ object BleRuntimeBridge {
     private val _liveHrBpm = MutableStateFlow<Int?>(null)
     val liveHrBpm: StateFlow<Int?> = _liveHrBpm.asStateFlow()
 
+    private val _liveBatteryPct = MutableStateFlow<Int?>(null)
+    val liveBatteryPct: StateFlow<Int?> = _liveBatteryPct.asStateFlow()
+
     internal fun updateStatus(s: BleTelemetryStatus) {
         _status.value = s
     }
 
     internal fun updateLiveHr(bpm: Int) {
         _liveHrBpm.value = bpm
+    }
+
+    internal fun updateLiveBattery(pct: Int) {
+        _liveBatteryPct.value = pct
     }
 }
 
@@ -56,6 +68,7 @@ class WhoopSyncService : Service() {
         const val EXTRA_FAMILY = "extra_family"
         private const val WATCHDOG_WORK_NAME = "monolith_ble_watchdog"
         private const val PREFS_NAME = "monolith_ble_prefs"
+        private const val RECOMPUTE_INTERVAL_MS = 10_000L
 
         fun savePairedStrap(context: Context, macAddress: String, family: DeviceFamily?) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
@@ -105,13 +118,28 @@ class WhoopSyncService : Service() {
         serviceScope.launch {
             gattClient.status.collect { st ->
                 BleRuntimeBridge.updateStatus(st)
-                val nm = getSystemService(NotificationManager::class.java)
-                val label = when (st.state) {
-                    BleConnectionState.STREAMING -> "Connected (${st.family?.name ?: "WHOOP"}) • ${st.packetsReceived} pkts"
-                    BleConnectionState.CONNECTING -> "Reconnecting to ${st.deviceAddress ?: "WHOOP"}…"
-                    else -> "BLE ${st.state.name}"
+                updateServiceNotification(st, BleRuntimeBridge.liveHrBpm.value)
+            }
+        }
+
+        serviceScope.launch {
+            gattClient.liveSamples.collect { sample ->
+                val deviceId = gattClient.status.value.deviceAddress ?: "whoop-ble"
+                val tsSec = (sample.epochMs / 1000L).toInt()
+                val streams = Streams()
+                sample.hrBpm?.let { bpm ->
+                    BleRuntimeBridge.updateLiveHr(bpm)
+                    streams.hr.add(HrSample(tsSec, bpm))
+                    updateServiceNotification(gattClient.status.value, bpm)
                 }
-                nm.notify(NOTIFICATION_ID, buildNotification(label))
+                for (rr in sample.rrIntervalsMs) {
+                    streams.rr.add(RrInterval(tsSec, rr))
+                }
+                sample.batteryPct?.let { pct ->
+                    BleRuntimeBridge.updateLiveBattery(pct)
+                    streams.battery.add(BatterySample(ts = tsSec, soc = pct.toDouble(), mv = null))
+                }
+                persistAndMaybeRecompute(deviceId, streams)
             }
         }
 
@@ -120,22 +148,44 @@ class WhoopSyncService : Service() {
                 val nowSec = (System.currentTimeMillis() / 1000L).toInt()
                 val streams = extractStreams(listOf(frame), deviceClockRef = nowSec, wallClockRef = nowSec)
                 val deviceId = gattClient.status.value.deviceAddress ?: "whoop-ble"
-                streams.hr.lastOrNull()?.let { BleRuntimeBridge.updateLiveHr(it.bpm) }
-                repository.persistLiveStreams(deviceId, streams)
-
-                val nowMs = System.currentTimeMillis()
-                if (nowMs - lastRecomputeEpochMs > 60_000L) {
-                    lastRecomputeEpochMs = nowMs
-                    repository.recordDeviceSync(
-                        deviceId = deviceId,
-                        family = gattClient.status.value.family?.name ?: "WHOOP4",
-                        macAddress = deviceId,
-                        name = gattClient.status.value.deviceName ?: "WHOOP Strap",
-                    )
-                    repository.recomputeToday(deviceId)
+                streams.hr.lastOrNull()?.let {
+                    BleRuntimeBridge.updateLiveHr(it.bpm)
+                    updateServiceNotification(gattClient.status.value, it.bpm)
                 }
+                streams.battery.lastOrNull()?.soc?.roundToInt()?.coerceIn(0, 100)?.let {
+                    BleRuntimeBridge.updateLiveBattery(it)
+                }
+                persistAndMaybeRecompute(deviceId, streams)
             }
         }
+    }
+
+    private suspend fun persistAndMaybeRecompute(deviceId: String, streams: Streams) {
+        if (streams.hr.isEmpty() && streams.rr.isEmpty() && streams.battery.isEmpty()) return
+        repository.persistLiveStreams(deviceId, streams)
+
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - lastRecomputeEpochMs >= RECOMPUTE_INTERVAL_MS) {
+            lastRecomputeEpochMs = nowMs
+            repository.recordDeviceSync(
+                deviceId = deviceId,
+                family = gattClient.status.value.family?.name ?: "WHOOP",
+                macAddress = deviceId,
+                name = gattClient.status.value.deviceName ?: "WHOOP Strap",
+            )
+            repository.recomputeToday(deviceId)
+        }
+    }
+
+    private fun updateServiceNotification(st: BleTelemetryStatus, liveHr: Int?) {
+        val nm = getSystemService(NotificationManager::class.java)
+        val hrPart = liveHr?.let { "$it BPM • " } ?: ""
+        val label = when (st.state) {
+            BleConnectionState.STREAMING -> "${hrPart}Connected (${st.family?.name ?: "WHOOP"}) • ${st.packetsReceived} pkts"
+            BleConnectionState.CONNECTING -> "Reconnecting to ${st.deviceAddress ?: "WHOOP"}…"
+            else -> "BLE ${st.state.name}"
+        }
+        nm.notify(NOTIFICATION_ID, buildNotification(label))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

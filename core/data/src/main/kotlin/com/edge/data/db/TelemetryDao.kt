@@ -42,6 +42,9 @@ interface TelemetryDao {
     @Query("SELECT * FROM battery_sample ORDER BY epochMs DESC LIMIT 1")
     fun observeLatestBattery(): Flow<BatterySampleEntity?>
 
+    @Query("SELECT * FROM hr_sample WHERE epochMs >= :fromMs ORDER BY epochMs ASC")
+    fun observeHrSince(fromMs: Long): Flow<List<HrSampleEntity>>
+
     @Query("SELECT * FROM hr_sample WHERE epochMs BETWEEN :fromMs AND :toMs ORDER BY epochMs ASC")
     fun observeHrRange(fromMs: Long, toMs: Long): Flow<List<HrSampleEntity>>
 
