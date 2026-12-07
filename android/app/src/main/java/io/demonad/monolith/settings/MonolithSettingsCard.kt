@@ -25,6 +25,10 @@ import io.demonad.monolith.load.HypertrophyLoadPrefs
 import io.demonad.monolith.protocol.ProtocolLog
 import io.demonad.monolith.shift.ShiftWork
 import io.demonad.monolith.shift.ShiftWorkPrefs
+import io.demonad.monolith.theme.MonolithSkin
+import io.demonad.monolith.theme.PaletteMode
+import io.demonad.monolith.ui.MetalButton
+import androidx.compose.ui.Modifier
 import java.util.Locale
 
 /**
@@ -41,6 +45,30 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
         blurb = stringResource(R.string.monolith_settings_blurb),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+            // Layout and palette
+            SettingsToggleRow(
+                title = stringResource(R.string.m_set_shell),
+                detail = stringResource(R.string.m_set_shell_detail),
+                checked = MonolithSkin.shellEnabled,
+                onCheckedChange = { MonolithSkin.setShellEnabled(context, it) },
+            )
+            SettingsRowDivider()
+            Text(stringResource(R.string.m_set_palette), style = NoopType.footnote, color = Palette.textTertiary)
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                MetalButton(stringResource(R.string.m_palette_hybrid), onClick = { MonolithSkin.setMode(context, PaletteMode.HYBRID) },
+                    active = MonolithSkin.mode == PaletteMode.HYBRID, modifier = Modifier.weight(1f))
+                MetalButton(stringResource(R.string.m_palette_strict), onClick = { MonolithSkin.setMode(context, PaletteMode.STRICT) },
+                    active = MonolithSkin.mode == PaletteMode.STRICT, modifier = Modifier.weight(1f))
+            }
+            SettingsRowDivider()
+            SettingsToggleRow(
+                title = stringResource(R.string.m_set_splash),
+                detail = stringResource(R.string.m_set_splash_detail),
+                checked = MonolithSkin.splashEnabled,
+                onCheckedChange = { MonolithSkin.setSplashEnabled(context, it) },
+            )
+            SettingsRowDivider()
+
             // Protocol Log
             Text(stringResource(R.string.monolith_protocol_detail), style = NoopType.footnote, color = Palette.textTertiary)
             val restored = stringResource(R.string.monolith_protocol_restored)

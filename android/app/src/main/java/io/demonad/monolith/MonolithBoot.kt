@@ -5,6 +5,7 @@ import io.demonad.monolith.instruments.TodayHeroPrefs
 import io.demonad.monolith.load.HypertrophyLoadPrefs
 import io.demonad.monolith.protocol.ProtocolLog
 import io.demonad.monolith.shift.ShiftWorkPrefs
+import io.demonad.monolith.theme.MonolithSkin
 
 /** The one MONOLITH start-up hook, called from MainActivity.onCreate. Cheap: prefs reads only. */
 object MonolithBoot {
@@ -13,5 +14,6 @@ object MonolithBoot {
         HypertrophyLoadPrefs.load(ctx)
         ShiftWorkPrefs.load(ctx)
         ProtocolLog.installOnce(ctx)
+        MonolithSkin.load(ctx)            // palette mode, five-tab shell, splash
     }
 }

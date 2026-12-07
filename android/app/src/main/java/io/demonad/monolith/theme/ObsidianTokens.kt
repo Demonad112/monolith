@@ -19,25 +19,45 @@ import com.noop.ui.PaletteTokens
  * in Settings returns to upstream's surfaces, so the Theme preset picker needs no extra stored value.
  */
 object ObsidianPalette {
-    val void = Color(0xFF050505)
-    val basalt = Color(0xFF111111)
-    val border = Color(0xFF222222)
-    val crimson = Color(0xFFDC2626)
-    val bone = Color(0xFFF5F5F0)
-    val slate = Color(0xFF71717A)
+    // MONOLITH hardware palette (2026-12-07 prototype): pure obsidian, machined silver, gunmetal steel,
+    // brushed titanium and peak crimson. Names are kept from Phase 3 so call sites do not move.
+    val void = Color(0xFF000000)         // pure obsidian (OLED off)
+    val basalt = Color(0xFF0D0F12)       // elevated slate: raised surfaces, sheets
+    val border = Color(0xFF23282E)       // gunmetal steel hairline
+    val crimson = Color(0xFFE10600)      // peak crimson
+    val bone = Color(0xFFF4F7FA)         // bright silver: primary text, readouts
+    val slate = Color(0xFF5C646E)        // brushed titanium: tertiary text, inactive tabs
 
-    // Derived steps between the six named colours. Kept here so no screen invents its own.
-    val plate = Color(0xFF0A0A0A)        // between void and basalt: insets, card gradient floor
-    val borderStrong = Color(0xFF2E2E2E)
-    val ash = Color(0xFFA1A1AA)          // secondary text, between bone and slate
-    val crimsonHover = Color(0xFFEF4444)
-    val crimsonLight = Color(0xFFF87171)
-    val oxblood = Color(0xFF991B1B)
-    val crimsonMuted = Color(0xFF2A0A0A)
-    val crimsonGlow = Color(0xFF1A0505)
-    /** Crimson for the light (paper) scheme: #DC2626 is too bright for body links on white. */
+    // Derived steps. Kept here so no screen invents its own.
+    val plate = Color(0xFF090B0E)        // insets, card gradient floor
+    val borderStrong = Color(0xFF2F353D) // gunmetal highlight: plate rims, pressed edges
+    val ash = Color(0xFF8A939E)          // muted silver: secondary text, kickers
+    val silver = Color(0xFFDCE2E8)       // machined silver: body text, neutral data fill
+    val crimsonHover = Color(0xFFFF2A24) // crimson glow: traces, active indicators
+    val crimsonLight = Color(0xFFFF4A44)
+    val oxblood = Color(0xFF9E0400)      // crimson CTA gradient floor
+    val crimsonMuted = Color(0xFF1B1214) // crimson-tinted plate (logged / active)
+    val crimsonGlow = Color(0xFF120809)
+    /** Crimson for the light (paper) scheme: the dark-scheme crimson is too bright for body links on white. */
     val crimsonInk = Color(0xFFB91C1C)
     val crimsonInkHover = Color(0xFFDC2626)
+
+    // Plate gradients (the logo's bevels): top-lit steel fading to the floor.
+    val plateTop = Color(0xFF15191E)
+    val plateMid = Color(0xFF0D0F12)
+    val plateFloor = Color(0xFF090B0D)
+    val crimsonPlateTop = Color(0xFF1A1214)
+    val crimsonPlateFloor = Color(0xFF0E0B0C)
+    val buttonTop = Color(0xFF1E2228)
+    val buttonFloor = Color(0xFF111418)
+    val track = Color(0xFF1E232A)        // ring and bar tracks
+
+    // Hybrid Tactical data tints. Strict Obsidian swaps these for silver steps (see MonolithSkin).
+    val optimal = Color(0xFF4ADE80)
+    val warn = Color(0xFFE59A38)
+    val remTint = Color(0xFF94A3B8)
+    val zone4 = Color(0xFFD9483B)
+    val lightStrict = Color(0xFF474F59)
 }
 
 val ObsidianTokens: PaletteTokens = DarkTokens.copy(

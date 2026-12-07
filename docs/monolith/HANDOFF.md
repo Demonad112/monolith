@@ -54,7 +54,7 @@ The fix is a small `MonolithVocab.label(…)` display mapper at each display-onl
 
 | Feature | Where | Notes |
 |---|---|---|
-| FormulaTrace drawer | `io/demonad/monolith/trace/` | Today hero = Instruments, tap the matrix. **Readiness:** `RecoveryScorerTrace.recoveryTrace`, fed what `IntelligenceEngine.recomputeRecovery` feeds the scorer, with baselines from upstream's shared `AppViewModel.chargeBaselines` funnel. **Restoration:** `RestScorer.subScoreLine` on the `restFromDaily` path (the one that writes `sleep_performance`). If the trace disagrees with the ring (an imported day), the drawer says so. "Open contributors" goes to upstream's Charge breakdown. |
+| FormulaTrace drawer | `io/demonad/monolith/trace/` | Today hero = Instruments, tap the matrix. **Readiness:** `RecoveryScorerTrace.recoveryTrace`, fed what `IntelligenceEngine.recomputeRecovery` feeds the scorer, with baselines from upstream's shared `AppViewModel.chargeBaselines` funnel. **Restoration:** `RestScorer.subScoreLine` on the `RestScorer.restFromDaily` path (the one that writes `sleep_performance`). If the trace disagrees with the ring (an imported day), the drawer says so. "Open contributors" goes to upstream's Charge breakdown. |
 | Protocol Log | `io/demonad/monolith/protocol/` | Four Bool journal questions (Non-zero execution, Macro adherence, Stimulant cutoff, Shift variance), installed once at start-up (`monolith.protocolLog.v1`). Ordinary custom questions, so `EffectRanker` / dose-response rank them with no new math. Settings → MONOLITH → Restore. |
 | Hypertrophy load | `io/demonad/monolith/load/` | **Experimental, default off, display-only.** 7-day volume load from imported Strength sessions vs the prior 28-day weekly mean. Shown on the instruments in the Hypertrophy phase. **Deviation from plan:** it does *not* augment TRIMP or feed Systemic Load (see below). |
 | Shift-work mode | `io/demonad/monolith/shift/` | Settings → MONOLITH. Surfaces upstream's unused `CircadianEngine.planShift`. Reports, but doesn't change, the Daily cycle setting (warns on Midnight). |
@@ -75,10 +75,38 @@ round-trips the importer's own formatter to catch drift. Revisit with session-RP
 3. Instruments on Live (Handoff 5 item 1, unchanged: needs the #1001 Effort resolver moved into
    `AppViewModel` first).
 
+## UI redesign: MONOLITH five-tab shell (2026-12-07)
+
+Source: the user's `monolith_biometric_telemetry_ui_prototype.html` (Android phone mock). Implemented in
+`io/demonad/monolith/ui/`, hosted by a gated edit to `ui/AppRoot.kt` (see `UPSTREAM.md` row 7).
+
+| Prototype | Implementation | Data source |
+|---|---|---|
+| Header: emblem, wordmark, strap pill, journal | `MonolithHeader` (+ grid button → upstream More) | `LiveState.connected/batteryPct` |
+| Today: day strip, Charge/Strain/Sleep triad, brief, QRS strip, quick actions, 4 tiles, load card | `MonolithTodayScreen`: Readiness / Load / Restoration pillars | `DailyMetric`, live Effort via `StrainScorer.effectiveEffort` (same rule as upstream Today), `RestScorer.restFromDaily`, 30-night baselines in `MonolithReadouts` |
+| Sleep: architecture, hypnogram, stage bars, smart alarm | `MonolithSleepScreen` | session `stagesJSON`, strap alarm via `nextSmartAlarmEpochSec` (one resolver, #2353) |
+| Vitals: stress chart, clinical vitals, caffeine/hydration | `MonolithVitalsScreen`: **HRV 14-night trend** replaces the stress curve (no per-day stress series on `DailyMetric`; Stress screen linked) | `DailyMetric`, caffeine log, `HydrationStore` |
+| Live: BLE console, zones, recent sessions | `MonolithLiveScreen` | `LiveState`, `activeWorkout`, `HrZones.timeInZone`, `workouts` |
+| Coach: chat + prompt chips | `MonolithCoachScreen` | upstream `CoachViewModel` (same key, consent, streaming) |
+| Sheets: journal, breathe, devices; splash | Protocol Log → upstream journal page; `BreatheSheet` (visual 4-4-4-4); `DevicesSheet`; `MonolithSplash` | registry + live state |
+| Palette calibration | Settings › MONOLITH: Hybrid Tactical / Strict Obsidian | `MonolithSkin.mode` |
+
+Deliberate departures from the mock:
+- **Vocabulary:** MONOLITH terms (Readiness / Load / Restoration / Protocol Log), not the mock's
+  Charge / Strain / Sleep / Journal, so the Phase 4 gate and the standing vocabulary hold.
+- **"QRS stream" → "HR stream":** the strap sends HR and R-R, not an ECG waveform. The trace is paced to
+  live HR and goes flat with no link (AGENTS.md: a readout may only assert what it can attribute).
+- **No invented numbers:** sleep need/debt, circadian phase, "stress 0.6" and journal impact
+  percentages in the mock have no on-device source in this form and are not shown.
+- **Devices:** WHOOP straps only (standing device scope); no Polar/Oura row.
+
+Not verified on a device: rendering, BLE behaviour on the Live console. Phase 6 run sheet applies.
+Toggle Settings › MONOLITH › "MONOLITH layout" off to get upstream's bar back.
+
 ## Tests added
 
 `FormulaTraceTest` (7: Readiness pinned to `IntelligenceEngine.recomputeRecoveryDaily` across 12 input
-combinations; Restoration pinned to `restFromDaily`), `ProtocolLogTest` (3), `HypertrophyLoadTest` (3),
+combinations; Restoration pinned to `RestScorer.restFromDaily`), `ProtocolLogTest` (3), `HypertrophyLoadTest` (3),
 `ShiftWorkTest` (3).
 
 ## Open questions for the user

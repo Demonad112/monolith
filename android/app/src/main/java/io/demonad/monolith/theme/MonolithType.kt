@@ -18,4 +18,12 @@ object MonolithType {
         Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
         Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
     )
+
+    /** Chakra Petch (SIL OFL 1.1, `docs/monolith/fonts/ChakraPetch-OFL.txt`): the squared display face for
+     *  card titles, pillar names, buttons and tab labels. Always set in caps with open tracking. */
+    val display: FontFamily = FontFamily(
+        Font(R.font.chakra_petch_medium, FontWeight.Medium),
+        Font(R.font.chakra_petch_semibold, FontWeight.SemiBold),
+        Font(R.font.chakra_petch_bold, FontWeight.Bold),
+    )
 }
