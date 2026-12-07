@@ -33,7 +33,7 @@ the list of expected conflict points for a sync.
 
 | Phase | Files touched in upstream paths |
 |---|---|
-| 0 | none |
+| 0 | none (handoff: `docs/monolith/HANDOFF.md`) |
 
 ## Sync procedure (manual, until Phase 7 adds `tools/sync-upstream.sh`)
 
