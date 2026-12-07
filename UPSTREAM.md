@@ -36,6 +36,7 @@ the list of expected conflict points for a sync.
 |---|---|
 | 0 | none (handoff: `docs/monolith/HANDOFF.md`) |
 | 1 | `android/app/build.gradle.kts` (applicationId `io.demonad.monolith`, versionName `1.0.0` / versionCode 1, `demo` flavor removed), `ui/MainActivity.kt` (DemoSeeder block removed), `update/UpdateCheck.kt` and `ui/SettingsScreen.kt` (URLs via `io.demonad.monolith.MonolithLinks`). Deleted: `data/DemoSeeder.kt`, `app/src/demo/`, `altstore-source.json`, `Tools/update-altstore-source.sh`. Added without touching upstream files: `app/src/full/res` (app name, launcher icon), `app/src/fullDebug/res` (debug label), `ci/`. |
+| 2 | `ui/AddDeviceWizard.kt` (non-WHOOP type rows gated), `ui/DataSourcesScreen.kt` (Mi Band DB import card gated), `ble/SourceCoordinator.kt` (`reconcile` refuses non-WHOOP sources without pausing WHOOP), `test/.../SourceCoordinatorAdoptionTest.kt` (one appended test). Gate: `io.demonad.monolith.DeviceScope.NON_WHOOP_DEVICES = false`. Nothing deleted: `oura/`, `polar/`, `StandardHrSource`, FTMS and Huami stay for clean syncs. |
 
 ## Sync procedure (manual, until Phase 7 adds `tools/sync-upstream.sh`)
 

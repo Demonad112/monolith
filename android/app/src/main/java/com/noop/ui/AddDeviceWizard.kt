@@ -705,6 +705,8 @@ private fun TypeStep(onPick: (DeviceType) -> Unit) {
         TypeRow(Icons.Filled.Watch, DeviceType.Whoop4.title, "NOOP's primary, fully-supported band") {
             onPick(DeviceType.Whoop4)
         }
+        // MONOLITH: WHOOP-only device scope (io.demonad.monolith.DeviceScope).
+        if (io.demonad.monolith.DeviceScope.NON_WHOOP_DEVICES) {
         TypeRow(Icons.Filled.FavoriteBorder, DeviceType.HrStrap.title, "Polar, Wahoo, Coospo, Garmin HRM, Amazfit Helio broadcast") {
             onPick(DeviceType.HrStrap)
         }
@@ -727,6 +729,7 @@ private fun TypeStep(onPick: (DeviceType) -> Unit) {
         }
         TypeRow(Icons.Filled.Watch, DeviceType.Garmin.title, "Uses the watch's Broadcast Heart Rate. We'll show you how.") {
             onPick(DeviceType.Garmin)
+        }
         }
 
         WhoopFirstNote()
