@@ -78,9 +78,9 @@ class NoopGlanceWidget : GlanceAppWidget() {
 
 // Per-scheme widget colours (mirror the app palette; deepened gold/amber/orange on light for contrast
 // on the warm-paper card). The widget is a separate surface, so these are local — not Palette reads.
-private fun widgetSurface(dark: Boolean) = ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
-private fun widgetTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun widgetTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
+private fun widgetSurface(dark: Boolean) = ColorProvider(if (dark) io.demonad.monolith.theme.ObsidianPalette.basalt else Color(0xFFF4F1EA))
+private fun widgetTextPrimary(dark: Boolean) = ColorProvider(if (dark) io.demonad.monolith.theme.ObsidianPalette.bone else Color(0xFF1A2230))
+private fun widgetTextSecondary(dark: Boolean) = ColorProvider(if (dark) io.demonad.monolith.theme.ObsidianPalette.ash else Color(0xFF7C8696))
 
 /** Recovery-band colour, the app-wide 67 / 34 cuts (RecoveryScorer.band); deepened on light. Charge and
  *  Rest both read on the recovery band in the app, so they share this. */

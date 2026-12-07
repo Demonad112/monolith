@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
         AppearancePrefs.load(this)
         ChartStylePrefs.load(this)
         AccentPrefs.load(this)   // chrome accent colour (mint / WHOOP blue / custom), live snapshot state
+        io.demonad.monolith.instruments.TodayHeroPrefs.load(this)   // MONOLITH: Today hero + training phase
         // Decode the optional on-device profile photo (if set) before first composition so the Today
         // header + Settings avatars show it from the first frame. No-op when no photo is set.
         ProfileAvatarStore.load(this)
@@ -1000,7 +1001,8 @@ object NoopPrefs {
     const val KEY_SHOW_DAY_CYCLE_BACKGROUND = "noop.showDayCycleBackground"
 
     fun showDayCycleBackground(context: Context): Boolean =
-        of(context).getBoolean(KEY_SHOW_DAY_CYCLE_BACKGROUND, true)
+        // MONOLITH: default OFF, so a fresh install matches the Obsidian preset (flat OLED canvas).
+        of(context).getBoolean(KEY_SHOW_DAY_CYCLE_BACKGROUND, false)
 
     fun setShowDayCycleBackground(context: Context, enabled: Boolean) {
         of(context).edit().putBoolean(KEY_SHOW_DAY_CYCLE_BACKGROUND, enabled).apply()

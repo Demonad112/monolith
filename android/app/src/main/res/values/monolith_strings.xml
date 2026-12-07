@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MONOLITH-only strings (instruments, Obsidian settings). English only; kept out of strings.xml so
+     upstream's string syncs and its locale tests never see them. -->
+<resources>
+    <string name="monolith_phase_space_title">Autonomic phase-space</string>
+    <string name="monolith_readiness">Readiness</string>
+    <string name="monolith_systemic_load">Systemic load</string>
+    <string name="monolith_hrv">HRV</string>
+    <string name="monolith_acwr">ACWR</string>
+    <string name="monolith_mrv">MRV</string>
+    <string name="monolith_hrv_sigma">%1$+.2fσ</string>
+    <string name="monolith_ratio">%1$.2f</string>
+    <string name="monolith_percent">%1$d%%</string>
+    <string name="monolith_no_value">—</string>
+    <string name="monolith_state_burnout">Burnout</string>
+    <string name="monolith_state_primed">Primed</string>
+    <string name="monolith_state_supercomp">Supercomp</string>
+    <string name="monolith_state_detrain">Detrain</string>
+    <string name="monolith_state_calibrating">Calibrating</string>
+    <string name="monolith_quadrant_overload">Overload</string>
+    <string name="monolith_phase_hypertrophy">Hypertrophy</string>
+    <string name="monolith_phase_cut">Cut</string>
+    <string name="monolith_phase_stage">Stage</string>
+    <string name="monolith_training_phase">Training phase</string>
+    <string name="monolith_tension_title">Readiness vs systemic drive</string>
+    <string name="monolith_tension_footer">ACWR %1$s · MRV %2$.2f</string>
+    <string name="monolith_manometer_title">Load manometer · %1$s</string>
+    <string name="monolith_mrv_pressure">MRV pressure</string>
+    <string name="monolith_over_mrv">Over MRV</string>
+    <string name="monolith_mrv_pct">MRV %1$d%%</string>
+    <string name="monolith_load_line">Load %1$s / 100</string>
+    <string name="monolith_ceiling_line">ACWR %1$s · ceiling %2$.2f</string>
+    <string name="monolith_scale_top">1.8</string>
+    <string name="monolith_scale_bottom">0.0</string>
+    <string name="monolith_calibrating_body">Needs 14 days of load and 7 nights of HRV before the instruments read.</string>
+    <string name="monolith_today_hero">Today hero</string>
+    <string name="monolith_hero_rings">Rings</string>
+    <string name="monolith_hero_instruments">Instruments</string>
+    <string name="monolith_phase_space_cd">Phase-space plot. ACWR %1$s, HRV %2$s, state %3$s.</string>
+</resources>

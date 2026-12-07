@@ -63,11 +63,11 @@ class NoopCompactGlanceWidget : GlanceAppWidget() {
 }
 
 private fun compactWidgetSurface(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
+    ColorProvider(if (dark) io.demonad.monolith.theme.ObsidianPalette.basalt else Color(0xFFF4F1EA))
 private fun compactWidgetTextPrimary(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
+    ColorProvider(if (dark) io.demonad.monolith.theme.ObsidianPalette.bone else Color(0xFF1A2230))
 private fun compactWidgetTextSecondary(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
+    ColorProvider(if (dark) io.demonad.monolith.theme.ObsidianPalette.ash else Color(0xFF7C8696))
 
 private fun compactBandColor(recovery: Int, dark: Boolean): ColorProvider = ColorProvider(
     when {

@@ -991,7 +991,7 @@ private fun AppearanceStep() {
                 )
                 ThemeSwatch(
                     title = uiString(R.string.l10n_onboarding_screen_dark_ae1ef014),
-                    tokens = DarkTokens,
+                    tokens = io.demonad.monolith.theme.MonolithTheme.darkTokens(),
                     selected = !Palette.isLight,
                     modifier = Modifier.weight(1f),
                 )
