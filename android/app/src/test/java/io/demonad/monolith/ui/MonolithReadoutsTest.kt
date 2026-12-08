@@ -1,6 +1,7 @@
 package io.demonad.monolith.ui
 
 import com.noop.data.DailyMetric
+import com.noop.ui.strapAlarmSlot
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.ObsidianPalette
 import io.demonad.monolith.theme.PaletteMode
@@ -119,7 +120,7 @@ class MonolithReadoutsTest {
     }
 
     @Test fun acwrUsesCalendarWindowsNotRowCounts() {
-        // Ten rows, but days 3..16 are missing: the 7-day window holds only 3 values, so no ratio.
+        // 26 rows, but days 3..16 are missing: the 7-day window holds only 3 values, so no ratio.
         val sparse = (0L until 3L).map { day(it, strain = 40.0) } + (17L until 40L).map { day(it, strain = 20.0) }
         assertNull(MonolithReadouts.acwr(sparse, "2026-12-07"))
         // One missing day inside each window still leaves enough coverage.

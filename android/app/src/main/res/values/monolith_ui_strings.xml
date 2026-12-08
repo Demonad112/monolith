@@ -91,6 +91,7 @@
     <string name="m_disarmed">DISARMED</string>
     <string name="m_alarm_detail">Next fire. The strap buzzes at the set time.</string>
     <string name="m_alarm_detail_buzz">Next fire, set by the Buzz companion: the phone alarm\'s earliest wake time.</string>
+    <string name="m_alarm_toggle_smart">Smart wake alarm</string>
     <string name="m_all_alarms">All alarms</string>
     <string name="m_full_sleep">Full sleep view</string>
     <string name="m_hrv_trend">// Nightly HRV, 14 nights</string>

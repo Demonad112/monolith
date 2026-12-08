@@ -3036,34 +3036,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  Needs the strap connected (if it isn't, send() logs "ignored, not connected" and the reconcile
      *  takes effect next time you connect + change a setting; the bond-edge re-arm also calls this). */
     private fun reconcileStrapAlarm() {
-        // Smart wake-alarm's requested time (honours weekdays + per-day overrides), or null when off /
-        // no valid firing day.
-        val smartEpoch = if (_smartAlarmEnabled.value) {
-            nextSmartAlarmEpochSec(
-                _smartAlarmMinutes.value,
-                _smartAlarmWeekdays.value,
-                dayOverrides = _smartAlarmDayOverrides.value,
-            )
-        } else null
-        // Buzz-WHOOP-4 companion's requested time: the phone alarm's EARLIEST wake time, next occurrence
-        // ON A DAY THAT ALARM ACTUALLY FIRES. This routes through the same weekday-aware resolver the
-        // smart alarm uses rather than an unconditionally daily schedule: leaving it daily
-        // would buzz the strap on a morning the phone alarm is switched off, which is precisely the day the
-        // user asked to sleep in. An empty weekday set still means every day.
-        //
-        // #1858: the per-day overrides go through TOO. This companion exists to buzz the strap at the phone
-        // alarm's earliest wake time, so a day whose wake time was moved must move the buzz with it — the
-        // comment here used to say "the phone alarm has none", which stopped being true the moment it got
-        // them, and a strap buzzing at the old time is worse than one not buzzing at all.
-        val buzzEpoch = if (_buzzWhoop4Enabled.value) {
-            nextSmartAlarmEpochSec(
-                phoneAlarmStore.targetMinutes,
-                phoneAlarmStore.weekdays,
-                dayOverrides = phoneAlarmStore.targetOverrides,
-            )
-        } else null
-
-        val epochSec = earliestStrapAlarmEpochSec(smartEpoch, buzzEpoch)
+        // Smart wake-alarm and the Buzz-WHOOP-4 companion each request a time; [strapAlarmSlot] arms the
+        // earliest. Both requests honour weekdays + per-day overrides. The companion uses the phone alarm's
+        // EARLIEST wake time on a day that alarm actually fires, overrides included (#1858): leaving it
+        // daily would buzz the strap on the morning the user asked to sleep in. The MONOLITH alarm card
+        // reads the same resolver, so what it shows is what the strap is armed to.
+        val epochSec = strapAlarmSlot(
+            smartEnabled = _smartAlarmEnabled.value,
+            smartMinutes = _smartAlarmMinutes.value,
+            smartWeekdays = _smartAlarmWeekdays.value,
+            smartOverrides = _smartAlarmDayOverrides.value,
+            buzzEnabled = _buzzWhoop4Enabled.value,
+            phoneMinutes = phoneAlarmStore.targetMinutes,
+            phoneWeekdays = phoneAlarmStore.weekdays,
+            phoneOverrides = phoneAlarmStore.targetOverrides,
+            nowMs = System.currentTimeMillis(),
+        )?.epochSec
         if (epochSec == null) {
             // Neither feature wants the slot (both off, or the smart set is corrupted), so disarm. Mirrors
             // macOS's disarm-rather-than-arm-a-misleading-time stance.
@@ -3363,6 +3351,31 @@ internal fun earliestStrapAlarmEpochSec(smartEpoch: Long?, buzzEpoch: Long?): Lo
         buzzEpoch == null -> smartEpoch
         else -> minOf(smartEpoch, buzzEpoch)
     }
+
+/** What the strap's single firmware alarm slot will do: the fire time and whether the Buzz companion set it. */
+internal data class StrapAlarmSlot(val epochSec: Long, val fromBuzz: Boolean)
+
+/**
+ * The ONE resolver for the strap's firmware-alarm slot: `reconcileStrapAlarm` arms from it and the MONOLITH
+ * alarm card displays it, so the two cannot disagree. The smart alarm and the Buzz WHOOP 4/5 companion each
+ * request a time; the slot is armed to the earliest, or disarmed (null) when neither wants it.
+ */
+internal fun strapAlarmSlot(
+    smartEnabled: Boolean,
+    smartMinutes: Int,
+    smartWeekdays: Set<Int>,
+    smartOverrides: Map<Int, Int>,
+    buzzEnabled: Boolean,
+    phoneMinutes: Int,
+    phoneWeekdays: Set<Int>,
+    phoneOverrides: Map<Int, Int>,
+    nowMs: Long,
+): StrapAlarmSlot? {
+    val smart = if (smartEnabled) nextSmartAlarmEpochSec(smartMinutes, smartWeekdays, nowMs = nowMs, dayOverrides = smartOverrides) else null
+    val buzz = if (buzzEnabled) nextSmartAlarmEpochSec(phoneMinutes, phoneWeekdays, nowMs = nowMs, dayOverrides = phoneOverrides) else null
+    val epoch = earliestStrapAlarmEpochSec(smart, buzz) ?: return null
+    return StrapAlarmSlot(epoch, fromBuzz = epoch != smart)
+}
 
 /**
  * Elapsed-workout clock from a whole-second count: M:SS up to an hour, H:MM:SS once an hour has passed (so a

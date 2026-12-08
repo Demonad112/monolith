@@ -35,8 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.R
 import com.noop.data.SleepSession
 import com.noop.ui.AppViewModel
-import com.noop.ui.earliestStrapAlarmEpochSec
-import com.noop.ui.nextSmartAlarmEpochSec
+import com.noop.ui.strapAlarmSlot
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.MonolithText
 import io.demonad.monolith.theme.ObsidianPalette
@@ -46,6 +45,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /** One staged segment of the night, parsed from a session's stagesJSON. */
 data class Segment(val start: Long, val end: Long, val stage: String)
@@ -208,9 +208,9 @@ private fun stageWord(stage: String): String = when (stage) {
 }
 
 /**
- * The strap's firmware wake alarm. The time shown is the NEXT fire, resolved by upstream's own
- * `nextSmartAlarmEpochSec` with the weekday set and per-day overrides, so it cannot disagree with the
- * Alarms screen (#2353). Disarmed shows no time at all: an alarm that will not fire makes no promise.
+ * The strap's firmware wake alarm. The time shown is the NEXT fire, resolved by `strapAlarmSlot`, the
+ * same resolver the strap is armed from (smart alarm or Buzz companion, weekdays and per-day overrides),
+ * so it cannot disagree with the strap or the Alarms screen (#2353). Disarmed shows no time at all: an alarm that will not fire makes no promise.
  */
 @Composable
 private fun StrapAlarmCard(vm: AppViewModel, nav: MonolithNav) {
@@ -222,14 +222,21 @@ private fun StrapAlarmCard(vm: AppViewModel, nav: MonolithNav) {
     val phoneMinutes by vm.phoneAlarmTargetMinutes.collectAsStateWithLifecycle()
     val phoneDays by vm.phoneAlarmWeekdays.collectAsStateWithLifecycle()
     val phoneOverrides by vm.phoneAlarmDayOverrides.collectAsStateWithLifecycle()
-    // The firmware has ONE alarm slot, armed by reconcileStrapAlarm to the earliest of the smart alarm and
-    // the Buzz companion. Resolve the card through the same pair so it states what the strap will do.
+    // The firmware has ONE alarm slot. strapAlarmSlot is the resolver reconcileStrapAlarm arms it from, so
+    // the card states what the strap will do. `nowMs` re-resolves once the shown fire time passes, so an
+    // open card rolls on to the next occurrence instead of keeping a time already gone.
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     val slot = strapAlarmSlot(
         smartEnabled = enabled, smartMinutes = minutes, smartWeekdays = weekdays, smartOverrides = overrides,
         buzzEnabled = buzz, phoneMinutes = phoneMinutes, phoneWeekdays = phoneDays, phoneOverrides = phoneOverrides,
-        nowMs = System.currentTimeMillis(),
+        nowMs = nowMs,
     )
     val next = slot?.epochSec
+    LaunchedEffect(next) {
+        if (next == null) return@LaunchedEffect
+        delay((next * 1000 - System.currentTimeMillis()).coerceAtLeast(0) + 1000)
+        nowMs = System.currentTimeMillis()
+    }
     val armed = slot != null
     MPlate {
         Kicker(
@@ -253,33 +260,10 @@ private fun StrapAlarmCard(vm: AppViewModel, nav: MonolithNav) {
                 Text(stringResource(if (slot?.fromBuzz == true) R.string.m_alarm_detail_buzz else R.string.m_alarm_detail), style = MonolithText.body.copy(fontSize = 11.sp), color = ObsidianPalette.ash,
                     modifier = Modifier.padding(top = 2.dp))
             }
-            MToggle(enabled, { vm.setSmartAlarmEnabled(it) }, stringResource(R.string.m_alarm_card))
+            // The toggle is the smart alarm's alone; the kicker reports the shared slot, which Buzz can also arm.
+            MToggle(enabled, { vm.setSmartAlarmEnabled(it) }, stringResource(R.string.m_alarm_toggle_smart))
         }
         Spacer(Modifier.height(10.dp))
         MetalButton(stringResource(R.string.m_all_alarms), onClick = { nav.push(MonolithRoutes.ALARMS) }, modifier = Modifier.fillMaxWidth())
     }
-}
-
-/** What the strap's single firmware alarm slot will do: the fire time and whether the Buzz companion set it. */
-internal data class StrapAlarmSlot(val epochSec: Long, val fromBuzz: Boolean)
-
-/**
- * Mirror of `AppViewModel.reconcileStrapAlarm`: the smart alarm and the Buzz WHOOP 4/5 companion each
- * request a time; the slot is armed to the earliest, or disarmed when neither wants it. Pure, for tests.
- */
-internal fun strapAlarmSlot(
-    smartEnabled: Boolean,
-    smartMinutes: Int,
-    smartWeekdays: Set<Int>,
-    smartOverrides: Map<Int, Int>,
-    buzzEnabled: Boolean,
-    phoneMinutes: Int,
-    phoneWeekdays: Set<Int>,
-    phoneOverrides: Map<Int, Int>,
-    nowMs: Long,
-): StrapAlarmSlot? {
-    val smart = if (smartEnabled) nextSmartAlarmEpochSec(smartMinutes, smartWeekdays, nowMs = nowMs, dayOverrides = smartOverrides) else null
-    val buzz = if (buzzEnabled) nextSmartAlarmEpochSec(phoneMinutes, phoneWeekdays, nowMs = nowMs, dayOverrides = phoneOverrides) else null
-    val epoch = earliestStrapAlarmEpochSec(smart, buzz) ?: return null
-    return StrapAlarmSlot(epoch, fromBuzz = epoch != smart)
 }
