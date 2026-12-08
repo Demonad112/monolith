@@ -240,7 +240,8 @@ private fun StrapAlarmCard(vm: AppViewModel, nav: MonolithNav) {
                 Text(stringResource(if (slot?.fromBuzz == true) R.string.m_alarm_detail_buzz else R.string.m_alarm_detail), style = MonolithText.body.copy(fontSize = 11.sp), color = ObsidianPalette.ash,
                     modifier = Modifier.padding(top = 2.dp))
             }
-            MToggle(enabled, { vm.setSmartAlarmEnabled(it) }, stringResource(R.string.m_alarm_card))
+            // The toggle is the smart alarm's alone; the kicker reports the shared slot, which Buzz can also arm.
+            MToggle(enabled, { vm.setSmartAlarmEnabled(it) }, stringResource(R.string.m_alarm_toggle_smart))
         }
         Spacer(Modifier.height(10.dp))
         MetalButton(stringResource(R.string.m_all_alarms), onClick = { nav.push(MonolithRoutes.ALARMS) }, modifier = Modifier.fillMaxWidth())
