@@ -1,5 +1,6 @@
 package io.demonad.monolith.ui
 
+import com.noop.analytics.ReadinessEngine
 import com.noop.data.DailyMetric
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.ObsidianPalette
@@ -33,12 +34,25 @@ class MonolithReadoutsTest {
         assertEquals("2026-11-07", w.last().day)
     }
 
-    @Test fun acwrRatioOfSevenToTwentyEightDayMeans() {
-        val days = (0L until 28L).map { day(it, strain = if (it < 7) 40.0 else 20.0) }
-        // acute mean 40; chronic mean (7*40 + 21*20)/28 = 25
-        assertEquals(1.6, MonolithReadouts.acwr(days, "2026-12-07")!!, 1e-9)
-        assertNull(MonolithReadouts.acwr(days.take(10), "2026-12-07"))
-        assertNull(MonolithReadouts.acwr((0L until 28L).map { day(it, strain = 0.0) }, "2026-12-07"))
+    @Test fun loadReadingIsTheReadinessEnginesAcwr() {
+        // Gappy history (day 2 missing) is where a calendar window and the engine's row window differ:
+        // the MONOLITH readout must equal the engine's figure, not compute its own.
+        val gappy = (0L until 28L).filter { it != 2L }.map { day(it, strain = if (it < 7) 40.0 else 20.0) }
+        val engine = ReadinessEngine.evaluate(gappy, today = "2026-12-07").acwr!!
+        assertEquals(engine, MonolithReadouts.loadFor(gappy, "2026-12-07")!!.acwr, 0.0)
+        // Too little history: the engine has no ratio, so neither does the card.
+        assertNull(MonolithReadouts.loadFor(gappy.take(5), "2026-12-07"))
+    }
+
+    @Test fun loadBandFollowsTheEnginesSignal() {
+        fun band(acute: Double) =
+            MonolithReadouts.loadFor((0L until 28L).map { day(it, strain = if (it < 7) acute else 20.0) }, "2026-12-07")!!.band
+        // ratio = acute / ((7*acute + 21*20)/28)
+        assertEquals(LoadBand.RAMPING_DOWN, band(10.0))   // 0.57
+        assertEquals(LoadBand.SWEET_SPOT, band(20.0))     // 1.00
+        assertEquals(LoadBand.SWEET_SPOT, band(28.0))     // 1.27
+        assertEquals(LoadBand.BUILDING_FAST, band(32.0))  // 1.39
+        assertEquals(LoadBand.SPIKING, band(40.0))        // 1.60
     }
 
     @Test fun formatting() {
@@ -118,15 +132,8 @@ class MonolithReadoutsTest {
         assertNull(MonolithTab.forRoute("sleep"))
     }
 
-    @Test fun acwrUsesCalendarWindowsNotRowCounts() {
-        // Ten rows, but days 3..16 are missing: the 7-day window holds only 3 values, so no ratio.
+    @Test fun acuteWindowIsCalendarDays() {
         val sparse = (0L until 3L).map { day(it, strain = 40.0) } + (17L until 40L).map { day(it, strain = 20.0) }
-        assertNull(MonolithReadouts.acwr(sparse, "2026-12-07"))
-        // One missing day inside each window still leaves enough coverage.
-        val gappy = (0L until 28L).filter { it != 2L }.map { day(it, strain = if (it < 7) 40.0 else 20.0) }
-        // acute: 6 x 40 = 40; chronic: (6*40 + 21*20)/27
-        assertEquals(40.0 / ((6 * 40.0 + 21 * 20.0) / 27.0), MonolithReadouts.acwr(gappy, "2026-12-07")!!, 1e-9)
-        assertNull(MonolithReadouts.acwr(gappy, "not-a-day"))
         assertEquals(listOf("2026-12-07", "2026-12-06", "2026-12-05"),
             MonolithReadouts.acuteWindow(sparse, "2026-12-07").map { it.day })
     }

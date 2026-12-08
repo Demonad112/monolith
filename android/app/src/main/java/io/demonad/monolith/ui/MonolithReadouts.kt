@@ -1,5 +1,6 @@
 package io.demonad.monolith.ui
 
+import com.noop.analytics.ReadinessEngine
 import com.noop.data.DailyMetric
 import java.util.Locale
 import kotlin.math.abs
@@ -44,29 +45,23 @@ object MonolithReadouts {
     fun priorWindow(days: List<DailyMetric>, day: String, size: Int = BASELINE_DAYS): List<DailyMetric> =
         newestFirst(days).filter { it.day < day }.take(size)
 
-    /** Fewest days with a load value inside the 7-day acute window for a ratio to be shown. */
-    const val ACWR_MIN_ACUTE = 5
-
-    /** Fewest days with a load value inside the 28-day chronic window for a ratio to be shown. */
-    const val ACWR_MIN_CHRONIC = 21
-
     /**
-     * Acute:chronic load ratio from daily Systemic Load: mean over the 7 CALENDAR days ending on [day]
-     * inclusive, over the mean of the 28 calendar days ending on [day]. Windows are dates, not row counts,
-     * so days without a row never stretch a window backwards. Null without [ACWR_MIN_ACUTE] and
-     * [ACWR_MIN_CHRONIC] values respectively, an unparseable key, or a zero chronic mean.
+     * Acute:chronic load ratio for [day] and the band it falls in, both taken from [ReadinessEngine]'s
+     * evaluation of that day: the engine is the one ACWR resolver (it also feeds the readiness signals
+     * and Coach), so the ratio and its status word cannot disagree with the full dashboard. Null while
+     * the engine has too little load history to compute a ratio.
      */
-    fun acwr(days: List<DailyMetric>, day: String): Double? {
-        val end = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return null
-        val acuteFrom = end.minusDays(6).toString()
-        val chronicFrom = end.minusDays(27).toString()
-        val window = newestFirst(days).filter { it.day <= day && it.day >= chronicFrom }
-        val chronic = window.mapNotNull { it.strain }
-        val acute = window.filter { it.day >= acuteFrom }.mapNotNull { it.strain }
-        if (acute.size < ACWR_MIN_ACUTE || chronic.size < ACWR_MIN_CHRONIC) return null
-        val c = chronic.average()
-        if (c <= 0.0) return null
-        return acute.average() / c
+    fun loadFor(days: List<DailyMetric>, day: String): LoadReading? {
+        val r = ReadinessEngine.evaluate(days, today = day)
+        val ratio = r.acwr ?: return null
+        val band = when (r.signals.firstOrNull { it.key == "acwr" }?.detailRes) {
+            ReadinessEngine.Copy.TODAY_READINESS_LOAD_RAMPING_DOWN -> LoadBand.RAMPING_DOWN
+            ReadinessEngine.Copy.TODAY_READINESS_LOAD_SWEET_SPOT -> LoadBand.SWEET_SPOT
+            ReadinessEngine.Copy.TODAY_READINESS_LOAD_BUILDING_FAST -> LoadBand.BUILDING_FAST
+            ReadinessEngine.Copy.TODAY_READINESS_LOAD_SPIKING -> LoadBand.SPIKING
+            else -> return null
+        }
+        return LoadReading(ratio, band)
     }
 
     /** The calendar days of the acute window ending on [day] inclusive, newest first. */
@@ -134,3 +129,9 @@ object MonolithReadouts {
     /** Fraction of a 0..100 score for a ring. */
     fun ring(score: Double?): Float? = score?.takeIf { it.isFinite() }?.let { (it / 100.0).coerceIn(0.0, 1.0).toFloat() }
 }
+
+/** The readiness engine's training-load band for an ACWR value. */
+enum class LoadBand { RAMPING_DOWN, SWEET_SPOT, BUILDING_FAST, SPIKING }
+
+/** One day's ACWR and its band, resolved together by [MonolithReadouts.loadFor]. */
+data class LoadReading(val acwr: Double, val band: LoadBand)

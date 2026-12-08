@@ -72,6 +72,7 @@
     <string name="m_load_7d">7-DAY MEAN LOAD</string>
     <string name="m_load_status">LOAD STATUS</string>
     <string name="m_load_spike">SPIKE</string>
+    <string name="m_load_building">BUILDING FAST</string>
     <string name="m_load_productive">PRODUCTIVE</string>
     <string name="m_load_detraining">TAPERING</string>
     <string name="m_acwr_note">Acute:chronic ratio of daily Systemic Load. Bands are a convention, not a validated injury model.</string>
