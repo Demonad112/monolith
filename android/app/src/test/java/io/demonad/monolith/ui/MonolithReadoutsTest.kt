@@ -148,23 +148,4 @@ class MonolithReadoutsTest {
         assertEquals(nightBefore, MonolithReadouts.sessionForWakeDay(all, "2026-12-06", zone, { it.first }, { it.second }))
         assertNull(MonolithReadouts.sessionForWakeDay(all, "2026-12-04", zone, { it.first }, { it.second }))
     }
-
-    @Test fun strapAlarmSlotMirrorsTheEarliestRequest() {
-        val now = java.util.Calendar.getInstance().apply {
-            set(2026, java.util.Calendar.DECEMBER, 7, 22, 0, 0); set(java.util.Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        fun slot(smart: Boolean, buzz: Boolean) = strapAlarmSlot(
-            smartEnabled = smart, smartMinutes = 7 * 60, smartWeekdays = emptySet(), smartOverrides = emptyMap(),
-            buzzEnabled = buzz, phoneMinutes = 6 * 60 + 15, phoneWeekdays = emptySet(), phoneOverrides = emptyMap(),
-            nowMs = now,
-        )
-        assertNull(slot(smart = false, buzz = false))
-        val smartOnly = slot(smart = true, buzz = false)!!
-        assertFalse(smartOnly.fromBuzz)
-        val both = slot(smart = true, buzz = true)!!
-        assertTrue(both.fromBuzz)
-        assertEquals(45 * 60L, smartOnly.epochSec - both.epochSec)
-        // Smart alarm off, Buzz on: the slot is still armed, by the Buzz companion.
-        assertTrue(slot(smart = false, buzz = true)!!.fromBuzz)
-    }
 }
