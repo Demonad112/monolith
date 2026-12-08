@@ -167,7 +167,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
             }
         }
         item { MetricsGrid(day, prior, nav) }
-        item { LoadCard(days, day, loadReading, effortScale) }
+        item { LoadCard(loadReading, effortScale) }
         item {
             MetalButton(stringResource(R.string.m_full_dashboard), onClick = { nav.push(MonolithRoutes.TODAY_FULL) },
                 modifier = Modifier.fillMaxWidth())
@@ -338,15 +338,14 @@ private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, nav: Monoli
 }
 
 @Composable
-private fun LoadCard(all: List<DailyMetric>, day: DailyMetric?, reading: LoadReading?, scale: EffortScale) {
+private fun LoadCard(reading: LoadReading?, scale: EffortScale) {
     val acwr = reading?.acwr
-    val week = day?.let { d -> MonolithReadouts.acuteWindow(all, d.day).mapNotNull { it.strain } }.orEmpty()
     MPlate {
         Kicker(stringResource(R.string.m_load_card), acwr?.let { stringResource(R.string.m_acwr, MonolithReadouts.fmt(it, 2)) })
         EvenRow(gap = 10.dp) {
             MInset(Modifier.weight(1f)) {
                 Text(stringResource(R.string.m_load_7d), style = MonolithText.monoSmall, color = ObsidianPalette.ash)
-                Text(if (week.isEmpty()) "--" else UnitFormatter.effortDisplay(week.average(), scale), style = MonolithText.readoutSmall,
+                Text(reading?.let { UnitFormatter.effortDisplay(it.acute, scale) } ?: "--", style = MonolithText.readoutSmall,
                     color = ObsidianPalette.bone, modifier = Modifier.padding(top = 3.dp))
             }
             MInset(Modifier.weight(1f)) {

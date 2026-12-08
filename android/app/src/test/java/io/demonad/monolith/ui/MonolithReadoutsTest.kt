@@ -39,7 +39,12 @@ class MonolithReadoutsTest {
         // the MONOLITH readout must equal the engine's figure, not compute its own.
         val gappy = (0L until 28L).filter { it != 2L }.map { day(it, strain = if (it < 7) 40.0 else 20.0) }
         val engine = ReadinessEngine.evaluate(gappy, today = "2026-12-07").acwr!!
-        assertEquals(engine, MonolithReadouts.loadFor(gappy, "2026-12-07")!!.acwr, 0.0)
+        val reading = MonolithReadouts.loadFor(gappy, "2026-12-07")!!
+        assertEquals(engine, reading.acwr, 0.0)
+        // The 7-day tile is the ratio's numerator: the engine's last 7 rows, not 7 calendar days.
+        // Rows: days 0,1,3..7 at 40 except day 7 at 20, so acute = (6*40 + 20)/7, not the calendar 40.
+        assertEquals((6 * 40.0 + 20.0) / 7.0, reading.acute, 1e-9)
+        assertEquals(reading.acute / reading.chronic, reading.acwr, 1e-9)
         // Too little history: the engine has no ratio, so neither does the card.
         assertNull(MonolithReadouts.loadFor(gappy.take(5), "2026-12-07"))
     }
@@ -130,12 +135,6 @@ class MonolithReadoutsTest {
         assertFalse(MonolithTab.visible(coachEnabled = false).contains(MonolithTab.COACH))
         assertEquals(MonolithTab.SLEEP, MonolithTab.forRoute("m_sleep"))
         assertNull(MonolithTab.forRoute("sleep"))
-    }
-
-    @Test fun acuteWindowIsCalendarDays() {
-        val sparse = (0L until 3L).map { day(it, strain = 40.0) } + (17L until 40L).map { day(it, strain = 20.0) }
-        assertEquals(listOf("2026-12-07", "2026-12-06", "2026-12-05"),
-            MonolithReadouts.acuteWindow(sparse, "2026-12-07").map { it.day })
     }
 
     @Test fun sessionForWakeDayPairsByEndDate() {

@@ -47,28 +47,24 @@ object MonolithReadouts {
 
     /**
      * Acute:chronic load ratio for [day] and the band it falls in, both taken from [ReadinessEngine]'s
-     * evaluation of that day: the engine is the one ACWR resolver (it also feeds the readiness signals
+     * evaluation of that day, with the acute and chronic mean loads behind the ratio: the engine is the
+     * one ACWR resolver (it also feeds the readiness signals
      * and Coach), so the ratio and its status word cannot disagree with the full dashboard. Null while
      * the engine has too little load history to compute a ratio.
      */
     fun loadFor(days: List<DailyMetric>, day: String): LoadReading? {
         val r = ReadinessEngine.evaluate(days, today = day)
         val ratio = r.acwr ?: return null
-        val band = when (r.signals.firstOrNull { it.key == "acwr" }?.detailRes) {
+        val signal = r.signals.firstOrNull { it.key == "acwr" } ?: return null
+        val means = signal.evidence as? ReadinessEngine.Evidence.TrainingLoad ?: return null
+        val band = when (signal.detailRes) {
             ReadinessEngine.Copy.TODAY_READINESS_LOAD_RAMPING_DOWN -> LoadBand.RAMPING_DOWN
             ReadinessEngine.Copy.TODAY_READINESS_LOAD_SWEET_SPOT -> LoadBand.SWEET_SPOT
             ReadinessEngine.Copy.TODAY_READINESS_LOAD_BUILDING_FAST -> LoadBand.BUILDING_FAST
             ReadinessEngine.Copy.TODAY_READINESS_LOAD_SPIKING -> LoadBand.SPIKING
             else -> return null
         }
-        return LoadReading(ratio, band)
-    }
-
-    /** The calendar days of the acute window ending on [day] inclusive, newest first. */
-    fun acuteWindow(days: List<DailyMetric>, day: String): List<DailyMetric> {
-        val end = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return emptyList()
-        val from = end.minusDays(6).toString()
-        return newestFirst(days).filter { it.day <= day && it.day >= from }
+        return LoadReading(ratio, band, acute = means.acute, chronic = means.chronic)
     }
 
     /**
@@ -133,5 +129,8 @@ object MonolithReadouts {
 /** The readiness engine's training-load band for an ACWR value. */
 enum class LoadBand { RAMPING_DOWN, SWEET_SPOT, BUILDING_FAST, SPIKING }
 
-/** One day's ACWR and its band, resolved together by [MonolithReadouts.loadFor]. */
-data class LoadReading(val acwr: Double, val band: LoadBand)
+/**
+ * One day's ACWR, its band, and the engine's [acute] (7-row) and [chronic] (28-row) mean loads it is
+ * the ratio of, resolved together by [MonolithReadouts.loadFor].
+ */
+data class LoadReading(val acwr: Double, val band: LoadBand, val acute: Double, val chronic: Double)
