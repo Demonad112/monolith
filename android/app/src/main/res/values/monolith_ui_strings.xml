@@ -72,6 +72,7 @@
     <string name="m_load_7d">7-DAY MEAN LOAD</string>
     <string name="m_load_status">LOAD STATUS</string>
     <string name="m_load_spike">SPIKE</string>
+    <string name="m_load_building">BUILDING FAST</string>
     <string name="m_load_productive">PRODUCTIVE</string>
     <string name="m_load_detraining">TAPERING</string>
     <string name="m_acwr_note">Acute:chronic ratio of daily Systemic Load. Bands are a convention, not a validated injury model.</string>
@@ -91,6 +92,7 @@
     <string name="m_disarmed">DISARMED</string>
     <string name="m_alarm_detail">Next fire. The strap buzzes at the set time.</string>
     <string name="m_alarm_detail_buzz">Next fire, set by the Buzz companion: the phone alarm\'s earliest wake time.</string>
+    <string name="m_alarm_toggle_smart">Smart wake alarm</string>
     <string name="m_all_alarms">All alarms</string>
     <string name="m_full_sleep">Full sleep view</string>
     <string name="m_hrv_trend">// Nightly HRV, 14 nights</string>

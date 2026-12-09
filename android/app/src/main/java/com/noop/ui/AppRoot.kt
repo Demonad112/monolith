@@ -532,16 +532,15 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // Not remembered: the shell can be toggled live from Settings, and navigateTopLevel pops to the graph's
     // start. A new start makes NavHost build a graph that differs, so the back stack resets onto the new
     // home instead of keeping the old shell's root under the new bar.
-    val monolithStart = if (monolith) io.demonad.monolith.ui.MonolithTab.TODAY.route else Destination.Today.route
+    val monolithStart = shellStartRoute(monolith)
     var showMonolithDevices by remember { mutableStateOf(false) }
     var showMonolithBreathe by remember { mutableStateOf(false) }
     // Saveable: once per launch, not again on every rotation or configuration change.
     var showMonolithSplash by rememberSaveable { mutableStateOf(io.demonad.monolith.theme.MonolithSkin.splashEnabled) }
     // The Coach tab leaves the bar when the AI Coach master switch goes off; leave its screen with it.
-    LaunchedEffect(BottomBarStyleStore.coachEnabled, currentRoute) {
-        if (!BottomBarStyleStore.coachEnabled && currentRoute == io.demonad.monolith.ui.MonolithTab.COACH.route) {
-            nav.navigateTopLevel(io.demonad.monolith.ui.MonolithTab.TODAY.route)
-        }
+    // Covers every Coach conversation route in either shell, however it was reached.
+    LaunchedEffect(BottomBarStyleStore.coachEnabled, currentRoute, monolith) {
+        coachRedirect(BottomBarStyleStore.coachEnabled, currentRoute, monolith)?.let { nav.navigateTopLevel(it) }
     }
     LaunchedEffect(monolith) { if (monolith) BottomBarStyleStore.barHeight = 0.dp }
     val monolithNav = remember(nav) {
@@ -1206,6 +1205,20 @@ internal val barTrailingTabs = listOf(
     // keeps its face when it moves up.
     BarTab(Destination.Coach, Icons.Filled.AutoAwesome, R.string.nav_coach),
 )
+
+/** The NavHost root for the active shell: MONOLITH Today with the MONOLITH layout on, else Today. */
+internal fun shellStartRoute(monolith: Boolean): String =
+    if (monolith) io.demonad.monolith.ui.MonolithTab.TODAY.route else Destination.Today.route
+
+/** The Coach conversation routes: the MONOLITH Coach tab and the full Coach screen both shells use. */
+internal val coachRoutes: Set<String> = setOf(io.demonad.monolith.ui.MonolithTab.COACH.route, Destination.Coach.route)
+
+/**
+ * Where to send the user when [route] is a Coach screen and the AI Coach master switch is off, or null
+ * to stay. Coach settings stay reachable, since that is where the user configures it.
+ */
+internal fun coachRedirect(coachEnabled: Boolean, route: String?, monolith: Boolean): String? =
+    if (!coachEnabled && route in coachRoutes) shellStartRoute(monolith) else null
 
 /**
  * The trailing tabs to draw for a given Coach setting.

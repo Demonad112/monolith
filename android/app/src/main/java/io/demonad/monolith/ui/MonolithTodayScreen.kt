@@ -84,6 +84,10 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
     if (offset > maxBack) offset = maxBack
     val day: DailyMetric? = days.getOrNull(offset)
     val prior = remember(days, day) { day?.let { MonolithReadouts.priorWindow(days, it.day) }.orEmpty() }
+    // ACWR has ONE resolver: the readiness engine's, which also feeds the readiness signals and Coach.
+    // Both the Load pillar and the Load card read this value, so they cannot disagree with each other
+    // or with the full dashboard for the same day.
+    val loadReading = remember(days, day) { day?.let { MonolithReadouts.loadFor(days, it.day) } }
 
     // Systemic Load for today follows upstream's live-Effort rule (#402/#1001): today's raw HR integrated
     // over the active day window, never below the stored daily value. Same funnel as the Today ring.
@@ -151,7 +155,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
                 )
             }
         }
-        item { PillarBrief(pillar, day, prior, days, load, effortScale, restoration, nav) }
+        item { PillarBrief(pillar, day, prior, loadReading?.acwr, load, effortScale, restoration, nav) }
         item { LiveStrip(vm) }
         item {
             EvenRow(gap = 6.dp) {
@@ -163,7 +167,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
             }
         }
         item { MetricsGrid(day, prior, nav) }
-        item { LoadCard(days, day, effortScale) }
+        item { LoadCard(loadReading, effortScale) }
         item {
             MetalButton(stringResource(R.string.m_full_dashboard), onClick = { nav.push(MonolithRoutes.TODAY_FULL) },
                 modifier = Modifier.fillMaxWidth())
@@ -200,7 +204,7 @@ private fun PillarBrief(
     pillar: Pillar,
     day: DailyMetric?,
     prior: List<DailyMetric>,
-    all: List<DailyMetric>,
+    acwr: Double?,
     load: Double?,
     scale: EffortScale,
     restoration: Double?,
@@ -227,7 +231,6 @@ private fun PillarBrief(
             )
         }
         Pillar.LOAD -> {
-            val acwr = day?.let { MonolithReadouts.acwr(all, it.day) }
             Triple(
                 stringResource(R.string.m_brief_load),
                 acwr?.let { stringResource(R.string.m_acwr, MonolithReadouts.fmt(it, 2)) } ?: stringResource(R.string.m_acwr_pending),
@@ -335,24 +338,24 @@ private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, nav: Monoli
 }
 
 @Composable
-private fun LoadCard(all: List<DailyMetric>, day: DailyMetric?, scale: EffortScale) {
-    val acwr = day?.let { MonolithReadouts.acwr(all, it.day) }
-    val week = day?.let { d -> MonolithReadouts.acuteWindow(all, d.day).mapNotNull { it.strain } }.orEmpty()
+private fun LoadCard(reading: LoadReading?, scale: EffortScale) {
+    val acwr = reading?.acwr
     MPlate {
         Kicker(stringResource(R.string.m_load_card), acwr?.let { stringResource(R.string.m_acwr, MonolithReadouts.fmt(it, 2)) })
         EvenRow(gap = 10.dp) {
             MInset(Modifier.weight(1f)) {
                 Text(stringResource(R.string.m_load_7d), style = MonolithText.monoSmall, color = ObsidianPalette.ash)
-                Text(if (week.isEmpty()) "--" else UnitFormatter.effortDisplay(week.average(), scale), style = MonolithText.readoutSmall,
+                Text(reading?.let { UnitFormatter.effortDisplay(it.acute, scale) } ?: "--", style = MonolithText.readoutSmall,
                     color = ObsidianPalette.bone, modifier = Modifier.padding(top = 3.dp))
             }
             MInset(Modifier.weight(1f)) {
                 Text(stringResource(R.string.m_load_status), style = MonolithText.monoSmall, color = ObsidianPalette.ash)
-                val (word, color) = when {
-                    acwr == null -> stringResource(R.string.m_acwr_pending) to ObsidianPalette.ash
-                    acwr > 1.5 -> stringResource(R.string.m_load_spike) to MonolithSkin.critical
-                    acwr >= 0.8 -> stringResource(R.string.m_load_productive) to MonolithSkin.optimal
-                    else -> stringResource(R.string.m_load_detraining) to MonolithSkin.warn
+                val (word, color) = when (reading?.band) {
+                    null -> stringResource(R.string.m_acwr_pending) to ObsidianPalette.ash
+                    LoadBand.SPIKING -> stringResource(R.string.m_load_spike) to MonolithSkin.critical
+                    LoadBand.BUILDING_FAST -> stringResource(R.string.m_load_building) to MonolithSkin.warn
+                    LoadBand.SWEET_SPOT -> stringResource(R.string.m_load_productive) to MonolithSkin.optimal
+                    LoadBand.RAMPING_DOWN -> stringResource(R.string.m_load_detraining) to MonolithSkin.warn
                 }
                 Text(word, style = MonolithText.readoutSmall, color = color, modifier = Modifier.padding(top = 3.dp))
             }
