@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,21 +41,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.R
 import com.noop.analytics.RestScorer
-import com.noop.analytics.StrainScorer
 import com.noop.data.DailyMetric
 import com.noop.ui.AppViewModel
 import com.noop.ui.EffortScale
-import com.noop.ui.NoopPrefs
 import com.noop.ui.Palette
-import com.noop.ui.ProfileStore
 import com.noop.ui.UnitFormatter
 import com.noop.ui.UnitPrefs
-import com.noop.ui.activeDayCycleStart
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.MonolithText
 import io.demonad.monolith.theme.ObsidianPalette
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -75,7 +69,6 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
     val context = LocalContext.current
     val today by vm.today.collectAsStateWithLifecycle()
     val recent by vm.recentDays.collectAsStateWithLifecycle()
-    val activeDayCycle by vm.activeDayCycle.collectAsStateWithLifecycle()
 
     // Day strip: the newest row is "today"; step back through up to six earlier days that have a row.
     val days = remember(today, recent) { MonolithReadouts.newestFirst(listOfNotNull(today) + recent) }
@@ -89,31 +82,8 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
     // or with the full dashboard for the same day.
     val loadReading = remember(days, day) { day?.let { MonolithReadouts.loadFor(days, it.day) } }
 
-    // Systemic Load for today follows upstream's live-Effort rule (#402/#1001): today's raw HR integrated
-    // over the active day window, never below the stored daily value. Same funnel as the Today ring.
-    val profile = remember { ProfileStore.from(context) }
-    val dayCycleMode = NoopPrefs.dayCycleMode(context)
-    var liveLoad by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(day?.day, offset, activeDayCycle, dayCycleMode) {
-        liveLoad = if (offset == 0 && day != null) {
-            val zone = ZoneId.systemDefault()
-            val now = System.currentTimeMillis() / 1000
-            val start = activeDayCycleStart(
-                mode = dayCycleMode,
-                confirmedOrSyntheticOnset = activeDayCycle?.onsetTs,
-                calendarStart = LocalDate.now().atStartOfDay(zone).toEpochSecond(),
-            )
-            val hr = runCatching { vm.repo.hrSamplesUnion(vm.activeStrapId, start, now) }.getOrDefault(emptyList())
-            val maxHr = profile.hrMaxOverride.takeIf { it > 0 }?.toDouble()
-                ?: if (profile.age > 0) StrainScorer.tanakaHRmax(profile.age.toDouble()) else null
-            StrainScorer.strain(
-                hr = hr, maxHR = maxHr,
-                restingHR = day.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR,
-                method = NoopPrefs.effortMethod(context), sex = profile.sex,
-            )
-        } else null
-    }
-    val load = StrainScorer.effectiveEffort(live = if (offset == 0) liveLoad else null, stored = day?.strain)
+    // Systemic Load: the one MONOLITH resolver, shared with the Live tab (see rememberSystemicLoad).
+    val load = rememberSystemicLoad(vm, day, isToday = offset == 0)
     val effortScale = UnitPrefs.effortScale(context)
     val readiness = day?.recovery
     val restoration = day?.let { RestScorer.restFromDaily(it) }
