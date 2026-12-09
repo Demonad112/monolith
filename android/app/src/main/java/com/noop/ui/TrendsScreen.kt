@@ -63,6 +63,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Trends
 //
@@ -1089,9 +1090,9 @@ private fun RecoveryHistoryCard(days: List<DailyMetric>, range: TrendsRange) {
         days.takeLast(span).mapNotNull { it.recovery }
     }
     val title = if (range == TrendsRange.All && days.size > 365) {
-        "Charge , all history"
+        MonolithVocab.label("Charge , all history")
     } else {
-        "Charge , past year"
+        MonolithVocab.label("Charge , past year")
     }
 
     NoopCard {

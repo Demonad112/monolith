@@ -16,6 +16,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,7 +34,7 @@ import io.demonad.monolith.instruments.InstrumentPanel
 import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class TraceTab { READINESS, RESTORATION }
+enum class TraceTab { READINESS, LOAD, RESTORATION, HRV }
 
 /**
  * The FormulaTrace drawer: Readiness and Restoration worked out step by step from upstream's trace
@@ -41,6 +42,10 @@ enum class TraceTab { READINESS, RESTORATION }
  * Charge-baseline funnel; [shownReadiness] and [shownRestoration] are the numbers Today's rings show,
  * so a day whose score came from elsewhere (an import) says so rather than showing a second number
  * silently.
+ *
+ * Load and HRV (see [LoadHrvTrace]): [days] is the history Today holds; [shownEffort] is the Effort the
+ * hero shows; [liveEffort] is today's live-funnel (value, upstream `effort score` line) when there is one;
+ * [recomputeEffort] re-runs the scorer over the calendar day for any other case.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +57,10 @@ fun FormulaTraceDrawer(
     initialTab: TraceTab = TraceTab.READINESS,
     onDismiss: () -> Unit,
     onOpenContributors: (() -> Unit)? = null,
+    days: List<DailyMetric> = emptyList(),
+    shownEffort: Double? = null,
+    liveEffort: Pair<Double?, String?>? = null,
+    recomputeEffort: (suspend () -> Pair<Double?, String?>)? = null,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var tab by rememberSaveable { mutableStateOf(initialTab) }
@@ -59,6 +68,14 @@ fun FormulaTraceDrawer(
         FormulaTrace.readiness(day, baselines?.hrv, baselines?.restingHR, baselines?.resp)
     }
     val restoration = remember(day) { FormulaTrace.restoration(day) }
+    val hrv = remember(days, day.day) { LoadHrvTrace.hrv(days, day.day) }
+    // The recompute reads the day's raw HR, so it runs only once the Load tab is opened.
+    val load by produceState<LoadTrace?>(null, tab == TraceTab.LOAD, days, day.day, shownEffort, liveEffort) {
+        if (tab != TraceTab.LOAD) return@produceState
+        val useLive = liveEffort?.first != null && liveEffort?.first == shownEffort
+        val recomputed = if (useLive) null else recomputeEffort?.invoke()
+        value = LoadHrvTrace.load(days, day.day, shownEffort, liveEffort, recomputed)
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Palette.surfaceBase) {
         Column(
             Modifier
@@ -69,17 +86,23 @@ fun FormulaTraceDrawer(
             verticalArrangement = Arrangement.spacedBy(Metrics.space12),
         ) {
             Text(stringResource(R.string.monolith_trace_title, day.day), style = NoopType.title2, color = Palette.textPrimary)
-            val readinessLabel = stringResource(R.string.monolith_trace_readiness)
-            val restorationLabel = stringResource(R.string.monolith_trace_restoration)
+            val labels = mapOf(
+                TraceTab.READINESS to stringResource(R.string.monolith_trace_readiness),
+                TraceTab.LOAD to stringResource(R.string.monolith_trace_load),
+                TraceTab.RESTORATION to stringResource(R.string.monolith_trace_restoration),
+                TraceTab.HRV to stringResource(R.string.monolith_trace_hrv),
+            )
             SegmentedPillControl(
                 items = TraceTab.entries.toList(),
                 selection = tab,
-                label = { if (it == TraceTab.READINESS) readinessLabel else restorationLabel },
+                label = { labels.getValue(it) },
                 onSelect = { tab = it },
             )
             when (tab) {
                 TraceTab.READINESS -> ReadinessSection(readiness, shownReadiness)
                 TraceTab.RESTORATION -> RestorationSection(restoration, shownRestoration)
+                TraceTab.LOAD -> LoadSection(load)
+                TraceTab.HRV -> HrvSection(hrv)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 if (onOpenContributors != null && tab == TraceTab.READINESS) {
@@ -195,4 +218,108 @@ private fun RawLines(lines: List<String>) {
     InstrumentPanel(title = stringResource(R.string.monolith_trace_raw)) {
         for (l in lines) Text(l, style = NoopType.mono, color = Palette.textTertiary)
     }
+}
+
+private fun f1(x: Double): String = String.format(Locale.US, "%.1f", x)
+
+@Composable
+private fun LoadSection(t: LoadTrace?) {
+    if (t == null) {
+        Note(stringResource(R.string.monolith_trace_load_working))
+        return
+    }
+    val f = t.funnel
+    if (t.source == null || f == null) {
+        Note(stringResource(R.string.monolith_trace_load_none))
+    } else {
+        if (disagrees(t.effort, t.shown)) {
+            Note(stringResource(R.string.monolith_trace_load_mismatch, t.shown!!.roundToInt().toString()), critical = true)
+        }
+        Note(stringResource(
+            if (t.source == EffortSource.LIVE_TODAY) R.string.monolith_trace_load_source_live
+            else R.string.monolith_trace_load_source_day,
+        ))
+        InstrumentPanel(title = stringResource(R.string.monolith_trace_load_inputs)) {
+            TraceRow(stringResource(R.string.monolith_trace_load_samples), f.hrSamples.toString())
+            TraceRow(
+                stringResource(R.string.monolith_trace_load_hrmax),
+                stringResource(
+                    if (f.hrMaxProvided) R.string.monolith_trace_load_hrmax_provided else R.string.monolith_trace_load_hrmax_default,
+                    f1(f.hrMax),
+                ),
+            )
+            TraceRow(stringResource(R.string.monolith_trace_load_rhr), f1(f.restingHr))
+            TraceRow(stringResource(R.string.monolith_trace_load_reserve), f1(f.reserve))
+            TraceRow(stringResource(R.string.monolith_trace_load_method), f.method)
+        }
+        f.zoneMinutes?.let { z ->
+            InstrumentPanel(title = stringResource(R.string.monolith_trace_load_zones)) {
+                for (i in z.indices) {
+                    TraceRow(
+                        if (i == 0) stringResource(R.string.monolith_trace_load_zone_below)
+                        else stringResource(R.string.monolith_trace_load_zone, i),
+                        stringResource(R.string.monolith_trace_load_zone_row, f1(z[i]), i),
+                    )
+                }
+            }
+        }
+        InstrumentPanel(title = stringResource(R.string.monolith_trace_load_effort)) {
+            if (!f.enough || f.effort == null) {
+                Note(stringResource(R.string.monolith_trace_load_refused))
+            } else {
+                Text(stringResource(R.string.monolith_trace_load_trimp, f.trimp?.let(::f1) ?: "-"), style = NoopType.mono, color = Palette.textPrimary)
+                Text(stringResource(R.string.monolith_trace_load_effort_row, f1(f.effort)), style = NoopType.mono, color = Palette.accent)
+            }
+        }
+    }
+    InstrumentPanel(title = stringResource(R.string.monolith_trace_load_acwr)) {
+        if (t.acwr == null || t.acute == null || t.chronic == null) {
+            Note(stringResource(R.string.monolith_trace_load_acwr_none))
+        } else {
+            TraceRow(stringResource(R.string.monolith_trace_load_acute), f2(t.acute))
+            TraceRow(stringResource(R.string.monolith_trace_load_chronic), f2(t.chronic))
+            Text(stringResource(R.string.monolith_trace_load_ratio, f2(t.acwr), bandLabel(t.acwrBand)), style = NoopType.mono, color = Palette.accent)
+        }
+    }
+    t.line?.let { RawLines(listOf(it)) }
+}
+
+@Composable
+private fun bandLabel(c: com.noop.analytics.ReadinessEngine.Copy?): String = when (c) {
+    com.noop.analytics.ReadinessEngine.Copy.TODAY_READINESS_LOAD_RAMPING_DOWN -> stringResource(R.string.monolith_trace_band_ramping_down)
+    com.noop.analytics.ReadinessEngine.Copy.TODAY_READINESS_LOAD_SWEET_SPOT -> stringResource(R.string.monolith_trace_band_sweet_spot)
+    com.noop.analytics.ReadinessEngine.Copy.TODAY_READINESS_LOAD_BUILDING_FAST -> stringResource(R.string.monolith_trace_band_building_fast)
+    com.noop.analytics.ReadinessEngine.Copy.TODAY_READINESS_LOAD_SPIKING -> stringResource(R.string.monolith_trace_band_spiking)
+    else -> "-"
+}
+
+@Composable
+private fun HrvSection(t: HrvTrace) {
+    if (t.value == null) {
+        Note(stringResource(R.string.monolith_trace_hrv_none))
+        return
+    }
+    if (t.z == null) {
+        Note(stringResource(R.string.monolith_trace_hrv_calibrating, t.baselineNights, HRV_MIN_BASELINE))
+        return
+    }
+    InstrumentPanel(title = stringResource(R.string.monolith_trace_hrv_inputs)) {
+        TraceRow(stringResource(R.string.monolith_trace_hrv_tonight), stringResource(R.string.monolith_trace_hrv_ln_row, f1(t.value), f2(t.lnValue!!)))
+        TraceRow(stringResource(R.string.monolith_trace_hrv_baseline), stringResource(R.string.monolith_trace_hrv_baseline_row, f2(t.center!!), f1(t.baselineMs!!), t.baselineNights))
+        TraceRow(stringResource(R.string.monolith_trace_hrv_sigma), stringResource(R.string.monolith_trace_hrv_sigma_row, f2(t.spread!!), f2(t.sigma!!)))
+    }
+    InstrumentPanel(title = stringResource(R.string.monolith_trace_hrv_result)) {
+        Text(stringResource(R.string.monolith_trace_hrv_z, f2(t.z)), style = NoopType.mono, color = Palette.textPrimary)
+        Text(stringResource(R.string.monolith_trace_hrv_flag, flagLabel(t.flag)), style = NoopType.mono, color = Palette.accent)
+    }
+    Note(stringResource(R.string.monolith_trace_hrv_source))
+}
+
+@Composable
+private fun flagLabel(f: com.noop.analytics.ReadinessEngine.Flag?): String = when (f) {
+    com.noop.analytics.ReadinessEngine.Flag.GOOD -> stringResource(R.string.monolith_trace_flag_good)
+    com.noop.analytics.ReadinessEngine.Flag.NEUTRAL -> stringResource(R.string.monolith_trace_flag_neutral)
+    com.noop.analytics.ReadinessEngine.Flag.WATCH -> stringResource(R.string.monolith_trace_flag_watch)
+    com.noop.analytics.ReadinessEngine.Flag.BAD -> stringResource(R.string.monolith_trace_flag_bad)
+    null -> "-"
 }

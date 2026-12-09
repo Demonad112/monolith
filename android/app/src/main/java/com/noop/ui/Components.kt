@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Locked component system (ported from StrandDesign/Components.swift + StrandCard.swift)
 //
@@ -1136,7 +1137,7 @@ fun RecoveryRing(
         startDeg = -90f,
         spanDeg = 288f,
         coreDot = Palette.gold,
-        wordmark = "NOOP",
+        wordmark = MonolithVocab.label("NOOP"),
         modifier = modifier,
     )
 }

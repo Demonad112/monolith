@@ -61,6 +61,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Insights Hub (v5)
 //
@@ -147,13 +148,13 @@ private fun MoversSection(
         // Header then the outcome selector on its own row below it — on a ~360dp phone the pill
         // control can't share a row with the weighted header without compressing (matches macOS).
         SectionHeader(
-            "What moves your ${outcome.outcomeName.lowercase(Locale.US)}",
+            "What moves your ${MonolithVocab.label(outcome.outcomeName).lowercase(Locale.US)}",
             overline = "Ranked · your data",
         )
         SegmentedPillControl(
             items = InsightsOutcome.entries.toList(),
             selection = outcome,
-            label = { it.label },
+            label = { MonolithVocab.label(it.label) },
             onSelect = onOutcome,
         )
 
@@ -377,7 +378,7 @@ private fun DamageForecast(
             )
             StatTile(
                 modifier = Modifier.weight(1f),
-                label = uiString(R.string.l10n_insights_hub_screen_tomorrow_s_card_outcomename_ad70b7f9, card.outcomeName),
+                label = uiString(R.string.l10n_insights_hub_screen_tomorrow_s_card_outcomename_ad70b7f9, MonolithVocab.label(card.outcomeName)),
                 value = projected?.let { "${it.roundToInt()}${card.outcomeSuffix}" } ?: "—",
                 caption = if (projected != null) "projected · $stepLabel" else "needs a recent day",
                 accent = domain.color,

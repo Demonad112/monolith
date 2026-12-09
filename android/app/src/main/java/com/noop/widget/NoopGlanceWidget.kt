@@ -36,6 +36,7 @@ import java.text.DateFormat
 import java.util.Date
 import com.noop.analytics.ClockFormat
 import com.noop.ui.ClockPrefs
+import io.demonad.monolith.MonolithVocab
 
 /**
  * Home-screen widget: today's three top scores (Rest · Charge · Effort, Charge centred), with live HR
@@ -194,7 +195,7 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
                         java.util.Locale.getDefault(),
                     ).format(Date(snap.updatedAtMs))
-                else -> "Open NOOP to connect"
+                else -> MonolithVocab.label("Open NOOP to connect")
             },
             style = TextStyle(color = textSecondary, fontSize = 11.sp),
         )

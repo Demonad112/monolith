@@ -195,6 +195,7 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import io.demonad.monolith.MonolithVocab
 
 @Composable
 private fun DisplayText.localized(): String = when (this) {
@@ -1022,7 +1023,11 @@ fun TodayScreen(
     // fabricated number. Any past day → null (the gauge uses the stored strain). Keyed on the same inputs
     // as the day-scoped loads so it reloads as the selector moves and as a sync/import grows the HR window.
     var liveTodayStrain by remember { mutableStateOf<Double?>(null) }
+    // MONOLITH FormulaTrace: upstream's `effort score` line from this same call, so the Load trace shows
+    // the working of the number on the ring rather than a second computation of it.
+    var liveTodayStrainLine by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(days, selectedDayKey, selectedDayOffset, activeDayCycle, dayCycleMode) {
+        liveTodayStrainLine = null
         liveTodayStrain = if (selectedDayOffset == 0) {
             val zone = ZoneId.systemDefault()
             val now = System.currentTimeMillis() / 1000
@@ -1047,6 +1052,8 @@ fun TodayScreen(
                 restingHR = restingHr,
                 method = NoopPrefs.effortMethod(context),
                 sex = profileStore.sex,
+                diag = { liveTodayStrainLine = it },
+                day = selectedDayKey,
             )
         } else {
             null
@@ -1715,6 +1722,8 @@ fun TodayScreen(
                                     restoration = restScoreForDay,
                                     onOpenContributors = { showChargeBreakdown = true },
                                     loadWorkouts = { from, to -> viewModel.repo.workouts(com.noop.ingest.LiftingImporter.SOURCE_ID, from, to) },
+                                    liveEffort = if (selectedDayOffset == 0) liveTodayStrain to liveTodayStrainLine else null,
+                                    loadHr = { from, to -> viewModel.repo.hrSamplesUnion(viewModel.activeStrapId, from, to) },
                                 )
                             } else Box(
                                 modifier = Modifier
@@ -1745,6 +1754,23 @@ fun TodayScreen(
                                         isTodaySelected = selectedDayOffset == 0,
                                     ),
                                     onOpenMetric = onOpenMetric,
+                                )
+                            }
+                            // MONOLITH: FormulaTrace link under the Rings hero (the Instruments hero opens
+                            // the drawer from its matrix). Same values as the rings.
+                            if (io.demonad.monolith.instruments.TodayHeroPrefs.style !=
+                                io.demonad.monolith.instruments.TodayHeroStyle.INSTRUMENTS
+                            ) {
+                                io.demonad.monolith.trace.FormulaTraceLink(
+                                    day = displayMetric,
+                                    days = days,
+                                    baselines = chargeBaselines,
+                                    shownReadiness = displayMetric?.recovery,
+                                    shownEffort = effortForDay,
+                                    shownRestoration = restScoreForDay,
+                                    liveEffort = if (selectedDayOffset == 0) liveTodayStrain to liveTodayStrainLine else null,
+                                    loadHr = { from, to -> viewModel.repo.hrSamplesUnion(viewModel.activeStrapId, from, to) },
+                                    onOpenContributors = { showChargeBreakdown = true },
                                 )
                             }
                             // Honest "why is Effort 0?" caption — only when today's Effort is a real
@@ -2983,7 +3009,7 @@ private fun LiquidWordmark() {
         horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        "NOOP".forEach { ch ->
+        MonolithVocab.label("NOOP").forEach { ch ->
             Text(
                 ch.toString(),
                 style = NoopType.number(16f, weight = FontWeight.Bold)

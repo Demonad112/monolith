@@ -96,6 +96,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Health Monitor (ported from Strand/Screens/HealthView.swift)
 //
@@ -551,7 +552,7 @@ private fun HealthContributorsSection(day: DailyMetric?) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.weight(1f)) {
-                SectionHeader("Contributors", overline = "Recovery")
+                SectionHeader("Contributors", overline = MonolithVocab.label("Recovery"))
             }
             StatePill(
                 title = if (solid) "SOLID" else "CALIBRATING",

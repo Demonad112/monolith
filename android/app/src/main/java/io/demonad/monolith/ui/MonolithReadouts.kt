@@ -1,7 +1,6 @@
 package io.demonad.monolith.ui
 
 import com.noop.analytics.ReadinessEngine
-import io.demonad.monolith.ReadinessAsOf
 import com.noop.data.DailyMetric
 import java.util.Locale
 import kotlin.math.abs
@@ -50,12 +49,12 @@ object MonolithReadouts {
      * Acute:chronic load ratio for [day] and the band it falls in, both taken from [ReadinessEngine]'s
      * evaluation of that day, with the acute and chronic mean loads behind the ratio: the engine is the
      * one ACWR resolver (it also feeds the readiness signals and Coach), so the ratio and its status word
-     * cannot disagree with the full dashboard. Evaluated as of [day] through [ReadinessAsOf], so a past
-     * day in the day strip shows that day's load, not today's. Null while the engine has too little
+     * cannot disagree with the full dashboard. The engine reads load as of [day], so a past day in the day
+     * strip shows that day's load, not today's. Null while the engine has too little
      * load history to compute a ratio.
      */
     fun loadFor(days: List<DailyMetric>, day: String): LoadReading? {
-        val r = ReadinessAsOf.evaluate(days, day)
+        val r = ReadinessEngine.evaluate(days, today = day)
         val ratio = r.acwr ?: return null
         val signal = r.signals.firstOrNull { it.key == "acwr" } ?: return null
         val means = signal.evidence as? ReadinessEngine.Evidence.TrainingLoad ?: return null
