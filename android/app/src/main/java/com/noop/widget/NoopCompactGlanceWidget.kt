@@ -39,6 +39,7 @@ import java.text.DateFormat
 import java.util.Date
 import com.noop.analytics.ClockFormat
 import com.noop.ui.ClockPrefs
+import io.demonad.monolith.MonolithVocab
 
 /** Compact home-screen widget: Rest, Charge and Effort icon cells plus live HR and strap battery. */
 class NoopCompactGlanceWidget : GlanceAppWidget() {
@@ -163,7 +164,7 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
                         java.util.Locale.getDefault(),
                     ).format(Date(snap.updatedAtMs))
-                else -> "Open NOOP to connect"
+                else -> MonolithVocab.label("Open NOOP to connect")
             },
             style = TextStyle(color = textSecondary, fontSize = 11.sp),
         )

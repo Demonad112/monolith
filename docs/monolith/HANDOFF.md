@@ -32,23 +32,25 @@ Read with `docs/monolith/MONOLITH_V2_PLAN.md` (the approved plan) and `UPSTREAM.
   (`MonolithLocale.LANGUAGE_PICKER = false`) so it can't offer languages that render in English.
   `GermanLocalizationTest` reads source files, so it is unaffected.
 
-### Phase 4 gap (carry forward)
+### Phase 4 gap: hardcoded Kotlin labels (labels done, prose left)
 
-**Hardcoded Kotlin labels are not covered.** About 40 upstream UI files contain literal "Effort",
-"Charge", "Rest", "Recovery", "Strain", "Journal" or "NOOP" strings. Many are also used as keys
-(`InsightsScreen.outcomeName`, `CompareScreen` categories, `InsightsHubScreen` enum labels,
-`LabBookScreen` signals, `WeeklyDigest`), so a blind replace would break behaviour. The most visible
-display-only ones:
-- `WorkoutsScreen.kt:1900` `SectionHeader("Effort", …)`
-- `SleepScreen.kt:1244` `"Sleep performance"` / `"Rest"`
-- `IntelligenceScreen.kt:391-403` Charge/Effort/Rest labels
-- `SleepMetricCardsUi.kt:73`, `:867`
-- `HealthScreen.kt:554` overline `"Recovery"`
-- `NoopLimitationsScreen.kt` (whole table)
-- `DomainTheme.label` is unused; `Palette.recoveryState` words (DEPLETED…PEAK) are fine as is.
+`io.demonad.monolith.MonolithVocab.label(…)` is a Kotlin port of `ci/monolith_vocab.py`'s rules.
+`MonolithVocabTest` applies it to every upstream string the overlay overrides and requires the overlay's
+exact text, so the two can't drift. Wrapped (display call sites only, see `UPSTREAM.md` row 4b): section
+headers, overlines, tile and stat labels, Compare / Lab Book / InsightsHub titles at draw time, Coupled and
+Live-session status lines, widget "Open … to connect", the onboarding / settings / Today / gauge / PDF
+wordmarks. Key uses are untouched.
 
-The fix is a small `MonolithVocab.label(…)` display mapper at each display-only call site, one row in
-`UPSTREAM.md` per file. Don't touch the key uses.
+**Still upstream wording (deliberately left):**
+- Long explainer prose: `SettingsScreen` blurbs, `HowNoopWorksScreen`, `NotificationsSettingsScreen`,
+  `DataSourcesScreen`, `AutomationsScreen`, `SmartAlarmScreen`, `ConnectionHelp`, `LabBookScreen`
+  disclaimers, `TrendsReport` methods paragraph, `WhoopModelComparisonScreen`. Wrapping is mechanical
+  (same mapper) but each is a multi-line concatenation; do it per file when a screen is restyled.
+- Non-WHOOP device copy (`AddDeviceWizard`, `DevicesScreen` capability rows): gated off by `DeviceScope`.
+- Diagnostics and shares: `LogExport`, `TestCentreScreen`, `TestCentreLiveReadouts`, email subjects and
+  file names (`NOOP-trends-….pdf`). Upstream bug reports should keep upstream's names.
+- `AppChangelog.kt`: upstream history, like `l10n_app_changelog_*`.
+- Physiology / other meanings: interval "Rest", HR zone 1 "Recovery", "Day Strain" (WHOOP comparison).
 
 ## Phase 5: features (shipped)
 
@@ -112,7 +114,7 @@ combinations; Restoration pinned to `RestScorer.restFromDaily`), `ProtocolLogTes
 ## Open questions for the user
 
 1. Light mode under Obsidian: keep it or go dark-only? (from Handoff 5)
-2. The Kotlin-literal sweep above: do it as its own PR?
+2. ~~The Kotlin-literal sweep~~: labels done as their own PR; prose left (see Phase 4 gap).
 
 ## Known issues / gotchas (carried)
 

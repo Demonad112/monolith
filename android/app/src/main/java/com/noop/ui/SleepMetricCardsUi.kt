@@ -49,6 +49,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import io.demonad.monolith.MonolithVocab
 
 // Sleep metric grid, debt ledger, stage comparison, trend cards + shared chart helpers.
 // Extracted from SleepScreen.kt (behavioral no-op; pure UI code-motion).
@@ -70,7 +71,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
     val tiles = listOf<@Composable (Modifier) -> Unit>(
         { mod ->
             SparkTile(
-                mod, "Rest",
+                mod, MonolithVocab.label("Rest"),
                 value = pctValue(m.performance.latest),
                 caption = tileCaption(m.performance.latestDay, m.performance.latest, m.performance.typical, "%"),
                 accent = m.performance.latest?.let { Palette.recoveryColor(it) } ?: Palette.textPrimary,
@@ -864,7 +865,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space14)) {
                 SleepLegendDot("Healthy Min", Palette.metricPurple)
-                SleepLegendDot("Strain", Palette.strain066)
+                SleepLegendDot(MonolithVocab.label("Strain"), Palette.strain066)
                 SleepLegendDot("Debt", Palette.statusCritical)
             }
 

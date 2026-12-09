@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.sqrt
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Mind (mood check-in + mood ↔ body correlations)
 //
@@ -287,7 +288,7 @@ private fun buildMindCorrelations(
     }
     return listOfNotNull(
         line("Mood ↔ HRV", days.mapNotNull { d -> d.avgHrv?.let { d.day to it } }),
-        line("Mood ↔ Recovery", days.mapNotNull { d -> d.recovery?.let { d.day to it } }),
+        line(MonolithVocab.label("Mood ↔ Recovery"), days.mapNotNull { d -> d.recovery?.let { d.day to it } }),
         line("Mood ↔ Sleep duration", days.mapNotNull { d -> d.totalSleepMin?.let { d.day to it } }),
     )
 }

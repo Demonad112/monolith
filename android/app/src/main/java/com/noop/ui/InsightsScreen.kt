@@ -62,6 +62,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import com.noop.analytics.BehaviorEffect
 import com.noop.analytics.EffectRanker
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Insights
 //
@@ -695,7 +696,7 @@ private fun ActivityCostCard(cost: com.noop.analytics.ActivityCost) {
                     modifier = Modifier.weight(1f),
                     label = uiString(R.string.l10n_insights_screen_next_morning_61d1ea83),
                     value = "${cost.meanNextMorning.roundToInt()}",
-                    caption = "Charge · $pointsLabel pts",
+                    caption = MonolithVocab.label("Charge · $pointsLabel pts"),
                     accent = accent,
                 )
                 StatTile(
@@ -1609,32 +1610,32 @@ private fun computeRelationships(model: InsightModel): List<Relationship> {
     pearsonAligned(series(Outcome.Hrv), series(Outcome.Recovery))?.let { (r, n) ->
         out.add(
             Relationship(
-                "hrv-rec", "HRV ↔ Charge",
-                "Heart-rate variability as the engine behind your charge score.", r, n,
+                "hrv-rec", MonolithVocab.label("HRV ↔ Charge"),
+                "Heart-rate variability as the engine behind your readiness score.", r, n,
             ),
         )
     }
     pearsonAligned(series(Outcome.Sleep), series(Outcome.Recovery))?.let { (r, n) ->
         out.add(
             Relationship(
-                "sleep-rec", "Rest ↔ Charge",
-                "How closely a good night tracks next-morning charge.", r, n,
+                "sleep-rec", MonolithVocab.label("Rest ↔ Charge"),
+                "How closely a good night tracks next-morning readiness.", r, n,
             ),
         )
     }
     pearsonAligned(series(Outcome.Rhr), series(Outcome.Recovery))?.let { (r, n) ->
         out.add(
             Relationship(
-                "rhr-rec", "Resting HR ↔ Charge",
-                "A lower resting heart rate usually means a higher charge.", r, n,
+                "rhr-rec", MonolithVocab.label("Resting HR ↔ Charge"),
+                "A lower resting heart rate usually means a higher readiness.", r, n,
             ),
         )
     }
     pearsonLagged(series(Outcome.Recovery), lagDays = 1)?.let { (r, n) ->
         out.add(
             Relationship(
-                "rec-lag", "Charge → Next-day charge",
-                "How much one day's charge carries into the next.", r, n,
+                "rec-lag", "Readiness → Next-day readiness",
+                "How much one day's readiness carries into the next.", r, n,
             ),
         )
     }
