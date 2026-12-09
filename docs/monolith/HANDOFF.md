@@ -68,12 +68,16 @@ NOOP. It sits beside the score instead. Android has no lift-log reader (the `lif
 tables are unused), so volume comes from the note `LiftingImporter` writes. `HypertrophyLoadTest`
 round-trips the importer's own formatter to catch drift. Revisit with session-RPE once a lift log exists.
 
-**Not done in Phase 5 (carry forward):**
-1. FormulaTrace for Systemic Load and HRV. Effort has no upstream trace type. HRV has
-   `HrvAnalyzerTrace`, but it needs raw R-R, which the Today hero doesn't hold.
-2. FormulaTrace on the Rings hero (only the Instruments hero opens it).
-3. Instruments on Live (Handoff 5 item 1, unchanged: needs the #1001 Effort resolver moved into
-   `AppViewModel` first).
+**Phase 5 follow-ups:**
+1. **Done: FormulaTrace for Systemic Load and HRV.** Load shows upstream's own `effort score` funnel
+   (`StrainScorer.scoreFunnelLine`): for today, the exact line from the live recompute that fed the ring;
+   otherwise a recompute over the calendar day with the daily pass's parameters, flagged when it disagrees
+   with the shown number. Plus the ACWR evidence from `ReadinessEngine` as of the day. HRV traces the
+   Readiness HRV signal (ln value, Winsorized-EWMA baseline, sigma, z, flag), pinned to the engine's flag and
+   evidence. The nightly RMSSD's own cleaning trace still needs raw R-R; the drawer points to Test Centre.
+2. **Done: FormulaTrace on the Rings hero** via a "Formula trace" link under it (rings keep their taps).
+3. Instruments on Live (Handoff 5 item 1): still needs the #1001 Effort resolver moved into
+   `AppViewModel` first, or Live becomes a second resolver of today's Effort.
 
 ## UI redesign: MONOLITH five-tab shell (2026-12-07)
 

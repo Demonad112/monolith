@@ -17,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import com.noop.R
 import com.noop.analytics.ChargeBaselines
 import com.noop.data.DailyMetric
+import com.noop.data.HrSample
+import io.demonad.monolith.trace.EffortRecompute
 import com.noop.data.WorkoutRow
 import com.noop.ui.Metrics
 import com.noop.ui.NoopType
@@ -80,6 +82,8 @@ fun InstrumentHero(
     restoration: Double? = null,
     onOpenContributors: (() -> Unit)? = null,
     loadWorkouts: (suspend (fromSec: Long, toSec: Long) -> List<WorkoutRow>)? = null,
+    liveEffort: Pair<Double?, String?>? = null,
+    loadHr: (suspend (fromSec: Long, toSec: Long) -> List<HrSample>)? = null,
 ) {
     val context = LocalContext.current
     val reading = remember(days, day) { PhaseSpace.reading(days, day) }
@@ -105,6 +109,10 @@ fun InstrumentHero(
             shownRestoration = restoration,
             onDismiss = { showTrace = false },
             onOpenContributors = onOpenContributors?.let { open -> { showTrace = false; open() } },
+            days = days,
+            shownEffort = effort,
+            liveEffort = liveEffort,
+            recomputeEffort = loadHr?.let { read -> { EffortRecompute.forDay(context, displayDay, read) } },
         )
     }
 }
