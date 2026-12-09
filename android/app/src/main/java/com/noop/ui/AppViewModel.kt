@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flatMapLatest
@@ -1023,10 +1024,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // iOS's foreground re-arm). [reconcileStrapAlarm] re-evaluates BOTH features and only ever arms a
         // FUTURE instant (today's wake, or tomorrow's if already passed), so the daily tick can only move
         // the armed time equal-or-later (and harmlessly re-asserts a disarm when neither feature is on).
+        //
+        // MONOLITH: the tick also lands [STRAP_ALARM_REFIRE_GRACE_MS] after the armed slot fires, so the
+        // strap is re-armed to the next occurrence and [strapAlarmSlot] stops showing a fire time that has
+        // passed. A settings change publishes a new slot, and collectLatest restarts the wait from it.
         viewModelScope.launch {
-            while (isActive) {
-                delay(STRAP_ALARM_REARM_INTERVAL_MS) // daily
-                reconcileStrapAlarm()  // #5/#59/#536: one reconcile covers both strap-alarm features
+            _strapAlarmSlot.collectLatest { slot ->
+                while (isActive) {
+                    delay(strapAlarmRearmDelayMs(slot?.epochSec, System.currentTimeMillis()))
+                    reconcileStrapAlarm()  // #5/#59/#536: one reconcile covers both strap-alarm features
+                }
             }
         }
         // Recompute the illness banner + today's row whenever cached days change.
@@ -3240,8 +3247,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
          * follow-up.
          */
         const val ANALYZE_INTERVAL_MS = 30 * 60 * 1_000L
-        /** Daily re-arm cadence for the single-instant strap firmware alarm (secondary buzz cue). */
-        const val STRAP_ALARM_REARM_INTERVAL_MS = 24 * 60 * 60 * 1_000L
         /** SharedPreferences key for the persisted double-tap action (stored as the enum NAME). */
         const val DOUBLE_TAP_ACTION_KEY = "noop.doubleTapAction"
     }
@@ -3345,6 +3350,22 @@ internal fun nextSmartAlarmEpochSec(
         return cal.timeInMillis / 1000
     }
     return null
+}
+
+/** Daily re-arm cadence for the single-instant strap firmware alarm (secondary buzz cue). */
+internal const val STRAP_ALARM_REARM_INTERVAL_MS = 24 * 60 * 60 * 1_000L
+
+/** How long after the armed slot fires the strap is re-armed, kept clear of the buzz it may still be playing. */
+internal const val STRAP_ALARM_REFIRE_GRACE_MS = 5 * 60 * 1_000L
+
+/**
+ * How long the strap-alarm re-arm loop waits from [nowMs]: until [STRAP_ALARM_REFIRE_GRACE_MS]
+ * after the armed slot [slotEpochSec] fires, never longer than the daily cadence, never less than a second
+ * (so a slot that cannot move forward cannot spin the loop). Disarmed waits the daily cadence.
+ */
+internal fun strapAlarmRearmDelayMs(slotEpochSec: Long?, nowMs: Long): Long {
+    if (slotEpochSec == null) return STRAP_ALARM_REARM_INTERVAL_MS
+    return (slotEpochSec * 1_000L + STRAP_ALARM_REFIRE_GRACE_MS - nowMs).coerceIn(1_000L, STRAP_ALARM_REARM_INTERVAL_MS)
 }
 
 /** What the strap's single firmware alarm slot will do: the fire time and whether the Buzz companion set it. */

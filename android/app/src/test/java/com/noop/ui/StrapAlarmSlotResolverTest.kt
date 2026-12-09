@@ -33,6 +33,21 @@ class StrapAlarmSlotResolverTest {
         assertTrue(slot(smart = false, buzz = true)!!.fromBuzz)
     }
 
+    @Test fun rearmLandsJustAfterTheSlotFiresAndNeverLaterThanDaily() {
+        val now = 1_800_000_000_000L
+        val grace = STRAP_ALARM_REFIRE_GRACE_MS
+        val daily = STRAP_ALARM_REARM_INTERVAL_MS
+        // Armed for an hour from now: wait the hour plus the grace, then re-arm to the next occurrence.
+        assertEquals(3_600_000L + grace, strapAlarmRearmDelayMs(now / 1000 + 3600, now))
+        // Fired a minute ago: re-arm once the grace has run out.
+        assertEquals(grace - 60_000L, strapAlarmRearmDelayMs(now / 1000 - 60, now))
+        // Long past (the slot could not move forward): a short floor, not a tight loop or a negative delay.
+        assertEquals(1_000L, strapAlarmRearmDelayMs(now / 1000 - 3600, now))
+        // A slot days away, or no slot at all, keeps the daily cadence.
+        assertEquals(daily, strapAlarmRearmDelayMs(now / 1000 + 3 * 86_400, now))
+        assertEquals(daily, strapAlarmRearmDelayMs(null, now))
+    }
+
     @Test fun noOtherCodeResolvesTheSlot() {
         val sources = mainSources()
         // Every call that turns alarm settings into a strap fire time must sit inside the one resolver.
