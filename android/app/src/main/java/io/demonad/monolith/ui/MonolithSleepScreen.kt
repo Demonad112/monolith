@@ -206,9 +206,11 @@ private fun stageWord(stage: String): String = when (stage) {
 }
 
 /**
- * The strap's firmware wake alarm. The time shown is the NEXT fire, resolved by upstream's own
- * `nextSmartAlarmEpochSec` with the weekday set and per-day overrides, so it cannot disagree with the
- * Alarms screen (#2353). Disarmed shows no time at all: an alarm that will not fire makes no promise.
+ * The strap's firmware wake alarm. The time shown is the NEXT fire: `AppViewModel.strapAlarmSlot`, the
+ * value `reconcileStrapAlarm` armed the strap with (smart alarm or Buzz companion, weekdays and per-day
+ * overrides), so it cannot disagree with the strap or the Alarms screen (#2353). The VM re-arms shortly
+ * after each fire, which moves the card on to the next occurrence. Disarmed shows no time at all: an
+ * alarm that will not fire makes no promise.
  */
 @Composable
 private fun StrapAlarmCard(vm: AppViewModel, nav: MonolithNav) {

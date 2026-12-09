@@ -49,6 +49,19 @@ class MonolithReadoutsTest {
         assertNull(MonolithReadouts.loadFor(gappy.take(5), "2026-12-07"))
     }
 
+    @Test fun loadReadingOnAPastDayIsThatDaysLoad() {
+        // 28 easy days, then a hard week. Looking back at the last easy day must show its own ratio:
+        // the engine handed the full list would take the hard week as that day's acute window.
+        val days = (0L until 35L).map { day(it, strain = if (it < 7) 60.0 else 20.0) }
+        val past = LocalDate.of(2026, 12, 7).minusDays(7).toString()
+        val reading = MonolithReadouts.loadFor(days, past)!!
+        assertEquals(1.0, reading.acwr, 1e-9)
+        assertEquals(LoadBand.SWEET_SPOT, reading.band)
+        assertEquals(20.0, reading.acute, 1e-9)
+        // The newest day still reads the spike.
+        assertEquals(LoadBand.SPIKING, MonolithReadouts.loadFor(days, "2026-12-07")!!.band)
+    }
+
     @Test fun loadBandFollowsTheEnginesSignal() {
         fun band(acute: Double) =
             MonolithReadouts.loadFor((0L until 28L).map { day(it, strain = if (it < 7) acute else 20.0) }, "2026-12-07")!!.band

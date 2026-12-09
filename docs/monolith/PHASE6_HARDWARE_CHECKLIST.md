@@ -49,6 +49,7 @@ Record each item as **PASS**, **FAIL** (attach a Test Centre bundle) or **N/A** 
 | 3.1 | Firmware smart alarm | Fires inside the wake window with MONOLITH force-stopped | | 5/MG: experimental, note result |
 | 3.2 | Backup alarm | Phone alarm fires if the strap alarm doesn't | | |
 | 3.3 | Re-armed after reboot | Alarm still set after a reboot | | |
+| 3.4 | Re-armed after firing | Strap stays bonded overnight; the alarm buzzes in full, about 5 min later the log shows one arm for the next occurrence, and the Sleep tab card moves to that time. The next morning it fires again | | |
 
 ## 4. Bridges, widgets, data
 

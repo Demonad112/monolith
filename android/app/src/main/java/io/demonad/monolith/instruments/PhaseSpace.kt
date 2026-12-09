@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.noop.analytics.Baselines
 import com.noop.analytics.ReadinessEngine
 import com.noop.data.DailyMetric
+import io.demonad.monolith.ReadinessAsOf
 import java.time.LocalDate
 import kotlin.math.ln
 
@@ -74,7 +75,8 @@ data class InstrumentReading(
 
 /**
  * Builds [InstrumentReading]s from upstream's daily rows with upstream's own math. No new physiology:
- * - ACWR comes straight from [ReadinessEngine.evaluate] (7-day vs 28-day mean strain).
+ * - ACWR comes from [ReadinessEngine.evaluate] as of each day, through [ReadinessAsOf] (7-day vs 28-day
+ *   mean strain), so each trajectory point carries its own day's load.
  * - The HRV z-score repeats `ReadinessEngine.zSignal` for HRV step for step: ln domain, trailing 30
  *   nights before the day, Winsorized-EWMA fold with [Baselines.readinessHRVLnCfg] and hard-outlier
  *   rejection off, sigma = 1.253 x spread. A unit test pins it against the engine's HRV flag.
@@ -99,11 +101,11 @@ object PhaseSpace {
 
     fun reading(days: List<DailyMetric>, day: String): InstrumentReading {
         val row = days.firstOrNull { it.day == day }
-        val readiness = ReadinessEngine.evaluate(days, today = day)
+        val readiness = ReadinessAsOf.evaluate(days, day)
         val anchor = LocalDate.parse(day)
         val trajectory = (TRAJECTORY_DAYS - 1 downTo 0).mapNotNull { back ->
             val d = anchor.minusDays(back.toLong()).toString()
-            val acwr = if (d == day) readiness.acwr else ReadinessEngine.evaluate(days, today = d).acwr
+            val acwr = if (d == day) readiness.acwr else ReadinessAsOf.evaluate(days, d).acwr
             val z = hrvZ(days, d)
             if (acwr != null && z != null) PhaseSpacePoint(d, acwr, z) else null
         }

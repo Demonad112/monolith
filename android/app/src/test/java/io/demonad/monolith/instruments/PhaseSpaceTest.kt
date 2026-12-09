@@ -65,6 +65,24 @@ class PhaseSpaceTest {
     }
 
     @Test
+    fun `each trajectory point carries its own day's ACWR, not today's`() {
+        // Strain ramps over the last two weeks, so the ratio moves day to day. Evaluating a past day on
+        // the full list would hand every point the newest rows' ratio.
+        val days = fixture()
+        val r = PhaseSpace.reading(days, days.last().day)
+        for (p in r.trajectory) {
+            val asOf = ReadinessEngine.evaluate(days.filter { it.day <= p.day }, today = p.day).acwr!!
+            assertEquals(p.day, asOf, p.acwr, 0.0)
+        }
+        assertTrue("trajectory must move with the ramp", r.trajectory.map { it.acwr }.distinct().size > 1)
+        // A past day's reading matches the engine as of that day, not today.
+        val past = days[days.size - 8].day
+        val pastReading = PhaseSpace.reading(days, past)
+        assertEquals(ReadinessEngine.evaluate(days.filter { it.day <= past }, today = past).acwr!!, pastReading.acwr!!, 0.0)
+        assertTrue(pastReading.acwr != ReadinessEngine.evaluate(days, today = past).acwr)
+    }
+
+    @Test
     fun `too little history is calibrating, not a guess`() {
         val days = fixture().take(5)
         val r = PhaseSpace.reading(days, days.last().day)
