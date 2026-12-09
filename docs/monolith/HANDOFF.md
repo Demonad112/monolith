@@ -78,8 +78,12 @@ round-trips the importer's own formatter to catch drift. Revisit with session-RP
    Readiness HRV signal (ln value, Winsorized-EWMA baseline, sigma, z, flag), pinned to the engine's flag and
    evidence. The nightly RMSSD's own cleaning trace still needs raw R-R; the drawer points to Test Centre.
 2. **Done: FormulaTrace on the Rings hero** via a "Formula trace" link under it (rings keep their taps).
-3. Instruments on Live (Handoff 5 item 1): still needs the #1001 Effort resolver moved into
-   `AppViewModel` first, or Live becomes a second resolver of today's Effort.
+3. **Done: Instruments on Live.** `MonolithLiveScreen` shows the Autonomic phase-space matrix and the
+   dual-rail tension bars for the newest day, tapping through to Today. Both MONOLITH screens read today's
+   Effort from one resolver, `ui/SystemicLoad.kt` (`rememberSystemicLoad`, the #402/#1001 live recompute
+   moved unchanged out of `MonolithTodayScreen`), pinned by `SystemicLoadSingleResolverTest`. Upstream
+   `TodayScreen` still runs its own copy of that recompute; lifting both into `AppViewModel` is optional
+   cleanup, not a parity gap, since they share inputs and `StrainScorer.effectiveEffort`.
 
 ## UI redesign: MONOLITH five-tab shell (2026-12-07)
 
