@@ -34,6 +34,10 @@ import com.noop.ui.AppViewModel
 import com.noop.ui.ProfileStore
 import com.noop.ui.UnitFormatter
 import com.noop.ui.UnitPrefs
+import io.demonad.monolith.instruments.AutonomicPhaseSpaceMatrix
+import io.demonad.monolith.instruments.DualRailTensionBars
+import io.demonad.monolith.instruments.PhaseSpace
+import io.demonad.monolith.instruments.TrainingPhasePrefs
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.MonolithText
 import io.demonad.monolith.theme.ObsidianPalette
@@ -62,6 +66,15 @@ fun MonolithLiveScreen(vm: AppViewModel, nav: MonolithNav) {
     val workouts by vm.workouts.collectAsStateWithLifecycle()
     val effortScale = UnitPrefs.effortScale(context)
     val zoneSet = remember { ProfileStore.from(context).hrZoneSet }
+
+    // Instruments for the newest day, read from the same funnels as the Today tab: the row's Readiness,
+    // Systemic Load from the shared MONOLITH resolver, ACWR and the HRV z from PhaseSpace.
+    val today by vm.today.collectAsStateWithLifecycle()
+    val recent by vm.recentDays.collectAsStateWithLifecycle()
+    val days = remember(today, recent) { MonolithReadouts.newestFirst(listOfNotNull(today) + recent) }
+    val newest = days.firstOrNull()
+    val load = rememberSystemicLoad(vm, newest, isToday = true)
+    val reading = remember(days, newest?.day) { newest?.let { PhaseSpace.reading(days, it.day) } }
 
     // Ask the strap for realtime HR while this console is on screen, as upstream's Live screen does.
     DisposableEffect(Unit) {
@@ -146,6 +159,19 @@ fun MonolithLiveScreen(vm: AppViewModel, nav: MonolithNav) {
                     }
                 }
                 Text(stringResource(R.string.m_pulse_note), style = MonolithText.monoSmall, color = ObsidianPalette.slate, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        if (reading != null) {
+            item {
+                val phase = TrainingPhasePrefs.phase
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AutonomicPhaseSpaceMatrix(
+                        reading = reading.copy(readiness = newest?.recovery, strain = load),
+                        phase = phase,
+                        onClick = { nav.toTab(MonolithTab.TODAY) },
+                    )
+                    DualRailTensionBars(readiness = newest?.recovery, strain = load, acwr = reading.acwr, phase = phase)
+                }
             }
         }
         item {
