@@ -82,9 +82,7 @@ public enum ReadinessEngine {
 
     private static let baselineWindow = 30   // days for HRV / RHR / RR baselines
     private static let minBaseline    = 7    // need at least this many baseline nights
-    private static let acuteWindow    = 7
-    private static let chronicWindow  = 28
-    private static let minChronic     = 14   // need at least this much strain history for ACWR
+    // ACWR / monotony windows (7 / 28 / 14) live in ReadinessLoadWindow.
 
     // MARK: Entry point
 
@@ -201,29 +199,20 @@ public enum ReadinessEngine {
         }
 
         // Training Stress Balance (ACWR) + monotony --------------------------
-        let strainSeries = sorted.compactMap { $0.strain }
-        var acwr: Double? = nil
-        var monotony: Double? = nil
-        if strainSeries.count >= minChronic {
-            let acute = mean(Array(strainSeries.suffix(acuteWindow)))!
-            let chronic = mean(Array(strainSeries.suffix(chronicWindow)))!
-            if chronic > 0 {
-                let ratio = acute / chronic
-                acwr = ratio
-                signals.append(acwrSignal(ratio, acute: acute, chronic: chronic))
-            }
-            // Foster monotony over the last week of strain.
-            let week = Array(strainSeries.suffix(acuteWindow))
-            if week.count >= 4, let sd = sampleSD(week), sd > 0, let m = mean(week) {
-                let mono = m / sd
-                monotony = mono
-                if mono >= 2.0 {
-                    signals.append(Signal(key: "monotony", label: "Training variety",
-                        evidence: "monotony \(String(format: "%.1f", mono))",
-                        evidenceData: .monotony(mono),
-                        detail: "low - similar strain every day raises strain/illness risk", flag: .watch))
-                }
-            }
+        // As of `latest.day`: rows after it never count (ReadinessLoadWindow), so a past-day read is
+        // that day's load, not the load of the days that followed it.
+        let load = ReadinessLoadWindow.evaluate(days: sorted.map { ($0.day, $0.strain) },
+                                                through: latest.day)
+        let acwr = load.acwr
+        let monotony = load.monotony
+        if let ratio = load.acwr, let acute = load.acute, let chronic = load.chronic {
+            signals.append(acwrSignal(ratio, acute: acute, chronic: chronic))
+        }
+        if let mono = load.monotony, mono >= 2.0 {
+            signals.append(Signal(key: "monotony", label: "Training variety",
+                evidence: "monotony \(String(format: "%.1f", mono))",
+                evidenceData: .monotony(mono),
+                detail: "low - similar strain every day raises strain/illness risk", flag: .watch))
         }
 
         let (level, headline, summary) = synthesize(signals: signals,

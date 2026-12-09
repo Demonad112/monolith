@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - NoopLimitationsScreen — "what NOOP can (and can't) read off each strap"
 //
@@ -46,7 +47,7 @@ private val LIMIT_ROWS: List<LimitRow> = listOf(
     LimitRow("Live heart rate", LimitState.FULL, LimitState.FULL),
     LimitRow("HRV (rMSSD)", LimitState.FULL, LimitState.FULL),
     LimitRow("Sleep staging", LimitState.FULL, LimitState.FULL),
-    LimitRow("Recovery & strain", LimitState.FULL, LimitState.FULL),
+    LimitRow(MonolithVocab.label("Recovery & strain"), LimitState.FULL, LimitState.FULL),
     // PARTIAL on BOTH generations: the displayed respiratory rate is always SleepStager.respRateFromRR
     // — an on-device RSA estimate off the R-R stream, which is what PARTIAL means — computed with NO
     // family branch (AnalyticsEngine respRateDaily). The 5.0/MG v18 wire carries no respiratory channel
@@ -79,7 +80,7 @@ fun NoopLimitationsScreen() {
 private fun LimitTableCard() {
     NoopCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Overline("What NOOP reads")
+            Overline(MonolithVocab.label("What NOOP reads"))
             // Column header.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Feature", style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.weight(1f))

@@ -8,6 +8,7 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
+import io.demonad.monolith.MonolithVocab
 
 internal enum class SleepMetricRange(val label: String, val days: Long?) {
     WEEK("W", 7), MONTH("M", 30), THREE_MONTH("3M", 90),
@@ -22,7 +23,7 @@ internal data class SleepMetricSpec(
 )
 
 internal fun sleepMetricSpec(key: String): SleepMetricSpec = when (key) {
-    "performance"     -> SleepMetricSpec("Rest", "%", Palette.restColor) { "${it.roundToInt()}" }
+    "performance"     -> SleepMetricSpec(MonolithVocab.label("Rest"), "%", Palette.restColor) { "${it.roundToInt()}" }
     "efficiency"      -> SleepMetricSpec("Sleep Efficiency", "%", Palette.statusPositive) { "${it.roundToInt()}" }
     "consistency"     -> SleepMetricSpec("Consistency", "%", Palette.metricCyan) { "${it.roundToInt()}" }
     "hours_vs_needed" -> SleepMetricSpec("Hours vs Needed", "%", Palette.restColor) { "${it.roundToInt()}" }

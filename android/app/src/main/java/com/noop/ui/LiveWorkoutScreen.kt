@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.HrZones
 import com.noop.ble.StandardHrSource
 import kotlinx.coroutines.delay
+import io.demonad.monolith.MonolithVocab
 
 /**
  * Live workout mode (#238) — the in-exercise screen: a big live heart rate, the current HR zone,
@@ -336,7 +337,7 @@ private fun EffortGauge(liveStrain: Double, effortScale: EffortScale) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Overline("Effort building", color = Palette.effortColor)
+        Overline(MonolithVocab.label("Effort building"), color = Palette.effortColor)
         CountUpText(
             value = value,
             format = { v ->
