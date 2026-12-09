@@ -79,7 +79,10 @@ class PhaseSpaceTest {
         val past = days[days.size - 8].day
         val pastReading = PhaseSpace.reading(days, past)
         assertEquals(ReadinessEngine.evaluate(days.filter { it.day <= past }, today = past).acwr!!, pastReading.acwr!!, 0.0)
-        assertTrue(pastReading.acwr != ReadinessEngine.evaluate(days, today = past).acwr)
+        // The engine itself is as-of: handing it the full list gives the same past-day ratio (this used to
+        // differ, which is why a MONOLITH-side truncation existed). It still differs from today's ratio.
+        assertEquals(ReadinessEngine.evaluate(days, today = past).acwr!!, pastReading.acwr!!, 0.0)
+        assertTrue(pastReading.acwr != r.acwr)
     }
 
     @Test
