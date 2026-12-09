@@ -40,6 +40,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Trends Report (#436)
 //
@@ -302,7 +303,7 @@ object TrendsReportRenderer {
 
         val left = MARGIN + 16f
         var ty = cardTop + 26f
-        text(canvas, "NOOP", left, ty, 11f, sansBold, ACCENT, letterSpacing = 0.12f)
+        text(canvas, MonolithVocab.label("NOOP"), left, ty, 11f, sansBold, ACCENT, letterSpacing = 0.12f)
         textRight(canvas, range.longName.uppercase(), PAGE_W - MARGIN - 16f, ty, 10f, sansBold, TEXT_TERTIARY)
         ty += 30f
         text(canvas, "Trends report", left, ty, 26f, sansBold, TEXT_PRIMARY)

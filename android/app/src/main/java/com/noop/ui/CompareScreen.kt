@@ -64,6 +64,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.sqrt
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Compare
 //
@@ -161,21 +162,21 @@ private object CompareCatalog {
         CompareMetric("vitality", "Vitality", "Heart", "", "my-whoop", 0),
         CompareMetric("body_age", "Body Age", "Heart", "yrs", "my-whoop", 0),
         // Charge (was Recovery)
-        CompareMetric("recovery", "Charge", "Charge", "%", "my-whoop", 0),
+        CompareMetric("recovery", MonolithVocab.label("Charge"), "Charge", "%", "my-whoop", 0),
         CompareMetric("hrv", "Heart Rate Variability", "Charge", "ms", "my-whoop", 0),
         CompareMetric("rhr", "Resting Heart Rate", "Charge", "bpm", "my-whoop", 0),
         CompareMetric("resp_rate", "Respiratory Rate", "Charge", "rpm", "my-whoop", 1),
         CompareMetric("spo2", "Blood Oxygen", "Charge", "%", "my-whoop", 0),
         CompareMetric("skin_temp", "Skin Temperature", "Charge", "°C", "my-whoop", 1),
         // Rest (was Sleep)
-        CompareMetric("sleep_performance", "Rest", "Rest", "%", "my-whoop", 0),
+        CompareMetric("sleep_performance", MonolithVocab.label("Rest"), "Rest", "%", "my-whoop", 0),
         CompareMetric("sleep_total_min", "Asleep Time", "Rest", "min", "my-whoop", 0),
         CompareMetric("sleep_efficiency", "Sleep Efficiency", "Rest", "%", "my-whoop", 0),
         CompareMetric("sleep_deep_min", "Deep (SWS) Sleep", "Rest", "min", "my-whoop", 0),
         CompareMetric("sleep_rem_min", "REM Sleep", "Rest", "min", "my-whoop", 0),
         CompareMetric("sleep_light_min", "Light Sleep", "Rest", "min", "my-whoop", 0),
         // Effort (was Strain)
-        CompareMetric("strain", "Effort", "Effort", "/100", "my-whoop", 1),
+        CompareMetric("strain", MonolithVocab.label("Effort"), "Effort", "/100", "my-whoop", 1),
         CompareMetric("steps", "Steps", "Effort", "", "apple-health", 0),
         // On-device steps ESTIMATE for a WHOOP 4.0 (no real step count over BLE): the strap's daily
         // motion volume scaled by a personal calibration, stored under the computed "-noop" source.
@@ -661,7 +662,7 @@ private fun AddMetricMenu(
                 val metrics = CompareCatalog.inCategory(category)
                 if (metrics.isNotEmpty()) {
                     Text(
-                        category.uppercase(),
+                        MonolithVocab.label(category).uppercase(),
                         style = NoopType.overline,
                         color = Palette.textTertiary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

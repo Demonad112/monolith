@@ -26,6 +26,7 @@ import com.noop.data.AppleDaily
 import com.noop.data.MetricSeriesRow
 import java.util.Locale
 import kotlin.math.roundToInt
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Apple Health (per-source page)
 //
@@ -403,7 +404,7 @@ private fun BodySection(data: AppleData, range: AppleRange) {
 
 @Composable
 private fun SleepSection(data: AppleData, range: AppleRange) {
-    ChartSection("Sleep", "Rest", range) {
+    ChartSection("Sleep", MonolithVocab.label("Rest"), range) {
         MetricChartCard(data, range, "asleep_min", "Asleep", Palette.metricPurple) { durationString(it) }
     }
 }

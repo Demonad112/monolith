@@ -55,6 +55,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 import com.noop.analytics.ClockFormat
+import io.demonad.monolith.MonolithVocab
 
 // MARK: - Coupled view (task #43) — Kotlin twin of CoupledView.swift
 //
@@ -245,7 +246,7 @@ fun CoupledScreen(
             // The brief quotes the footer with the brand word, but the hard legal / anonymity rule wins over
             // the illustrative copy: this keeps the exact intent without the branding word. Byte-identical to
             // the Swift footer caption.
-            "A classic one-glance read of NOOP's own scores. Same data, different lens.",
+            MonolithVocab.label("A classic one-glance read of NOOP's own scores. Same data, different lens."),
             style = NoopType.footnote,
             color = Palette.textTertiary,
             modifier = Modifier.padding(top = 4.dp),
@@ -304,10 +305,10 @@ private fun HeroCard(
     onTap: () -> Unit,
 ) {
     val a11y = when {
-        recovery != null -> "Recovery ${recovery.roundToInt()} percent. See what shaped your Charge"
+        recovery != null -> MonolithVocab.label("Recovery ${recovery.roundToInt()} percent. See what shaped your Charge")
         calibrationNights != null ->
-            "Recovery calibrating, $calibrationNights of ${Baselines.minNightsSeed} nights"
-        else -> "Recovery, no data yet"
+            MonolithVocab.label("Recovery calibrating, $calibrationNights of ${Baselines.minNightsSeed} nights")
+        else -> MonolithVocab.label("Recovery, no data yet")
     }
     // The vessel runs LIVE (per-frame slosh + tilt) once there's a real value to show; an empty/calibrating
     // hero poses it static so a brand-new user's launch churn isn't fighting a live canvas (the Today
@@ -329,7 +330,7 @@ private fun HeroCard(
             .clickable(
                 interactionSource = interaction,
                 indication = null,
-                onClickLabel = "See what shaped your Charge",
+                onClickLabel = MonolithVocab.label("See what shaped your Charge"),
                 onClick = onTap,
             )
             .semantics { contentDescription = a11y },
