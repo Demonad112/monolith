@@ -70,6 +70,56 @@
     <string name="monolith_trace_part_eff">Efficiency</string>
     <string name="monolith_trace_part_restor">Restorative share</string>
     <string name="monolith_trace_part_consist">Consistency</string>
+    <string name="monolith_trace_load">Load</string>
+    <string name="monolith_trace_hrv">HRV</string>
+    <string name="monolith_trace_load_working">Reading this day\'s heart rate…</string>
+    <string name="monolith_trace_load_none">No Systemic Load source for this day: no heart rate to score and no live reading.</string>
+    <string name="monolith_trace_load_mismatch">The hero shows %1$s. That number came from an import or an earlier daily pass, not from this day\'s heart rate as stored now.</string>
+    <string name="monolith_trace_load_source_live">Today\'s live reading: the same call that fed the ring, over heart rate from the start of today to now.</string>
+    <string name="monolith_trace_load_source_day">Recomputed for this trace over the calendar day, with the daily pass\'s inputs (HR max override or age formula, the day\'s resting HR, your load method).</string>
+    <string name="monolith_trace_load_inputs">Inputs</string>
+    <string name="monolith_trace_load_samples">Heart-rate samples</string>
+    <string name="monolith_trace_load_hrmax">HR max</string>
+    <string name="monolith_trace_load_hrmax_provided">%1$s (set or age formula)</string>
+    <string name="monolith_trace_load_hrmax_default">%1$s (default, no age)</string>
+    <string name="monolith_trace_load_rhr">Resting HR</string>
+    <string name="monolith_trace_load_reserve">HR reserve</string>
+    <string name="monolith_trace_load_method">Method</string>
+    <string name="monolith_trace_load_zones">Minutes by zone (credited time)</string>
+    <string name="monolith_trace_load_zone_below">Below zone 1</string>
+    <string name="monolith_trace_load_zone">Zone %1$d</string>
+    <string name="monolith_trace_load_zone_row">%1$s min × weight %2$d</string>
+    <string name="monolith_trace_load_effort">Score</string>
+    <string name="monolith_trace_load_refused">Not enough heart rate to score this day, so the scorer returns no number rather than 0.</string>
+    <string name="monolith_trace_load_trimp">TRIMP = %1$s</string>
+    <string name="monolith_trace_load_effort_row">Load = 100 × ln(TRIMP + 1) / ln(D) = %1$s</string>
+    <string name="monolith_trace_load_acwr">Acute : chronic</string>
+    <string name="monolith_trace_load_acwr_none">Fewer than 14 days of load up to this day, so there is no ratio yet.</string>
+    <string name="monolith_trace_load_acute">7-day mean load</string>
+    <string name="monolith_trace_load_chronic">28-day mean load</string>
+    <string name="monolith_trace_load_ratio">Ratio %1$s · %2$s</string>
+    <string name="monolith_trace_band_ramping_down">ramping down (below 0.8)</string>
+    <string name="monolith_trace_band_sweet_spot">sweet spot (0.8 to 1.3)</string>
+    <string name="monolith_trace_band_building_fast">building fast (1.3 to 1.5)</string>
+    <string name="monolith_trace_band_spiking">spiking (1.5 and up)</string>
+    <string name="monolith_trace_hrv_none">No HRV stored for this night.</string>
+    <string name="monolith_trace_hrv_calibrating">Baseline has %1$d nights with HRV; the score signal needs %2$d.</string>
+    <string name="monolith_trace_hrv_inputs">Inputs (log domain)</string>
+    <string name="monolith_trace_hrv_tonight">Tonight</string>
+    <string name="monolith_trace_hrv_ln_row">%1$s ms · ln %2$s</string>
+    <string name="monolith_trace_hrv_baseline">Baseline</string>
+    <string name="monolith_trace_hrv_baseline_row">ln %1$s (%2$s ms) · %3$d nights</string>
+    <string name="monolith_trace_hrv_sigma">Spread → σ</string>
+    <string name="monolith_trace_hrv_sigma_row">%1$s × 1.253 = %2$s</string>
+    <string name="monolith_trace_hrv_result">Signal</string>
+    <string name="monolith_trace_hrv_z">z = (ln tonight − baseline) / σ = %1$s</string>
+    <string name="monolith_trace_hrv_flag">Flag: %1$s</string>
+    <string name="monolith_trace_hrv_source">The Readiness HRV signal: a recency-weighted, outlier-damped baseline over the 30 nights before this one. The nightly HRV value itself is measured from the night\'s R-R intervals; its cleaning trace is in Test Centre (HRV).</string>
+    <string name="monolith_trace_flag_good">above baseline (z ≥ 0.5)</string>
+    <string name="monolith_trace_flag_neutral">normal range (−0.5 to 0.5)</string>
+    <string name="monolith_trace_flag_watch">a touch low (−1 to −0.5)</string>
+    <string name="monolith_trace_flag_bad">suppressed (below −1)</string>
+    <string name="monolith_trace_open">Formula trace</string>
     <string name="monolith_trace_hint">Tap for the formula trace</string>
     <!-- Hypertrophy load (Phase 5, experimental) -->
     <string name="monolith_mech_title">Mechanical load · experimental</string>
