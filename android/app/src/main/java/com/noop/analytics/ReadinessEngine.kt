@@ -106,9 +106,7 @@ object ReadinessEngine {
 
     private const val baselineWindow = 30   // days for HRV / RHR / RR baselines
     private const val minBaseline = 7       // need at least this many baseline nights
-    private const val acuteWindow = 7
-    private const val chronicWindow = 28
-    private const val minChronic = 14       // need at least this much strain history for ACWR
+    // ACWR / monotony windows (7 / 28 / 14) live in ReadinessLoadWindow.
 
     // Resp-rate signal is sourced from either clean cloud RR or a higher-variance on-device RSA
     // estimate (no source flag on the field), so it uses wider z thresholds than HRV/RHR and a
@@ -265,34 +263,22 @@ object ReadinessEngine {
         }
 
         // Training Stress Balance (ACWR) + monotony --------------------------
-        val strainSeries = sorted.mapNotNull { it.strain }
-        var acwr: Double? = null
-        var monotony: Double? = null
-        if (strainSeries.size >= minChronic) {
-            val acute = mean(strainSeries.takeLast(acuteWindow))!!
-            val chronic = mean(strainSeries.takeLast(chronicWindow))!!
-            if (chronic > 0) {
-                val ratio = acute / chronic
-                acwr = ratio
-                signals.add(acwrSignal(ratio, acute = acute, chronic = chronic))
-            }
-            // Foster monotony over the last week of strain.
-            val week = strainSeries.takeLast(acuteWindow)
-            val sd = sampleSD(week)
-            val m = mean(week)
-            if (week.size >= 4 && sd != null && sd > 0 && m != null) {
-                val mono = m / sd
-                monotony = mono
-                if (mono >= 2.0) {
-                    signals.add(
-                        Signal(
-                            key = "monotony", labelRes = Copy.TODAY_READINESS_SIGNAL_TRAINING_VARIETY,
-                            detailRes = Copy.TODAY_READINESS_MONOTONY_WATCH, flag = Flag.WATCH,
-                            evidence = Evidence.Monotony(mono),
-                        )
-                    )
-                }
-            }
+        // As of `latest.day`: rows after it never count (ReadinessLoadWindow), so a past-day read is
+        // that day's load, not the load of the days that followed it. Twin of the Swift engine.
+        val load = ReadinessLoadWindow.evaluate(sorted.map { it.day to it.strain }, through = latest.day)
+        val acwr = load.acwr
+        val monotony = load.monotony
+        if (load.acwr != null && load.acute != null && load.chronic != null) {
+            signals.add(acwrSignal(load.acwr, acute = load.acute, chronic = load.chronic))
+        }
+        if (monotony != null && monotony >= 2.0) {
+            signals.add(
+                Signal(
+                    key = "monotony", labelRes = Copy.TODAY_READINESS_SIGNAL_TRAINING_VARIETY,
+                    detailRes = Copy.TODAY_READINESS_MONOTONY_WATCH, flag = Flag.WATCH,
+                    evidence = Evidence.Monotony(monotony),
+                )
+            )
         }
 
         val (level, headlineRes, summaryRes) = synthesize(
