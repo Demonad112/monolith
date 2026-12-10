@@ -186,4 +186,7 @@
     <string name="m_cusum_clear">No sustained drift. RHR %1$s, HRV %2$s (flags at %3$s)</string>
     <string name="m_cusum_flag">Sustained drift. RHR %1$s, HRV %2$s (flags at %3$s)</string>
     <string name="m_cusum_note">Page CUSUM over the last 14 days against days 14 to 41 back: small daily rises in resting HR or drops in HRV add up. A pattern in your own numbers, not a diagnosis.</string>
+    <string name="m_prsa_title">Deceleration capacity</string>
+    <string name="m_prsa_line">DC %1$s ms, AC %2$s ms (%3$d anchors)</string>
+    <string name="m_prsa_note">Phase-rectified signal averaging (Bauer 2006) over last night\'s cleaned R-R. The published cut-offs come from 24-hour ECG Holters after a heart attack, not from a strap overnight, so compare this only with your own earlier nights.</string>
 </resources>

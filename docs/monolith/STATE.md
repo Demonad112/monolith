@@ -21,10 +21,13 @@ Spec: `docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md`. Detail: `docs/monolith/HANDOF
 | B3 causal smart-alarm detector | #24 |
 | C1 alertness forecast (Shift-Work Mode) | #25 |
 | C2 illness CUSUM (Drift Audit) | #26 |
+| C3 PRSA deceleration capacity (Vitals) | this PR |
 
 ## Open, in order
 
-1. C3 PRSA deceleration capacity, C4 SRI + IS/IV/L5/M10, C5 CVHR apnea screen (default off). Drafted engines + tests in `docs/monolith/phase-c-drafts/`.
+1. C4 SRI + IS/IV/L5/M10, C5 CVHR apnea screen (default off). Drafted engines + tests in `docs/monolith/phase-c-drafts/`.
+   The C3 draft's hand-worked test was wrong (3 anchors, not 2) and its sine fixture relied on float ties:
+   re-check the C4/C5 draft expectations by running them, not by the Python twin alone.
 2. Phase D, then Phase E, then the always-row (plan §5).
 
 ## Addy to-dos
