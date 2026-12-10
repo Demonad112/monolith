@@ -1,4 +1,29 @@
-# MONOLITH v2: Handoff 6 (2026-12-07)
+# MONOLITH v2: Handoff 7 (2026-12-10)
+
+Read with `docs/monolith/MONOLITH_V2_PLAN.md`, `UPSTREAM.md` and `docs/monolith/PARITY_POLICY.md`. Replaces
+Handoff 6's header and status table; the Handoff 6 body below is still current for Phases 4 to 5 and the shell.
+
+## Where things stand
+
+| Item | State |
+|---|---|
+| Phases 0 to 5 + five-tab shell | Merged (through PR #14). |
+| Next-steps plan | "MONOLITH: Verified Next-Steps Plan & Spec (v1, 2026-12-10)" supersedes the earlier SPEC_PhaseA/PhaseB and audit documents. Phase A1 (hygiene) is this PR; A2 (DataWithheldDetector) is next. |
+| Upstream | `ryanbr/noop` `main` is still at the pinned `2a1de76` (checked 2026-12-10, including branches and tags). `tools/sync-upstream.sh` now exists. |
+| Phase 6 (hardware) | **Not run.** Hardware: WHOOP 4.0 + Samsung S23 Ultra. Every 5/MG column stays blank. |
+| Tag `legacy-edge-final` | Not on GitHub. Target is **`80b8a80`** (the legacy tip merged in `a086c1f`), not `869ea20`. From a local clone: `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` |
+| Lint | Still off. |
+
+## Standing rules for Phase A/B work
+
+- New code under `io.demonad.monolith.*`, Android-only (parity policy).
+- Scoring upgrades are `monolith.lab.*` toggles, default off, swapping the method at the existing seam.
+- Hooks in `com.noop.*` are additive and get an `UPSTREAM.md` row in the same PR.
+- Copy no OpenStrap (AGPL) code; implement from the cited papers.
+
+---
+
+# Handoff 6 (2026-12-07), carried
 
 Read with `docs/monolith/MONOLITH_V2_PLAN.md` (the approved plan) and `UPSTREAM.md`. Replaces Handoff 5.
 
