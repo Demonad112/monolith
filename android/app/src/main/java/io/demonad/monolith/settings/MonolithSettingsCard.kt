@@ -96,6 +96,12 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
                 checked = io.demonad.monolith.lab.MonolithLab.personalQuietLoad,
                 onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setPersonalQuietLoad(context, it) },
             )
+            SettingsToggleRow(
+                title = stringResource(R.string.m_lab_rr_toggle),
+                detail = stringResource(R.string.m_lab_rr_detail),
+                checked = io.demonad.monolith.lab.MonolithLab.lipponenRr,
+                onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setLipponenRr(context, it) },
+            )
             SettingsRowDivider()
 
             // Shift-work mode

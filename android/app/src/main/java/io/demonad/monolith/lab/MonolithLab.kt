@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.noop.analytics.HrvAnalyzer
 import com.noop.analytics.StrainScorer
+import io.demonad.monolith.analytics.LipponenCleaner
 import com.noop.ui.NoopPrefs
 import io.demonad.monolith.analytics.PersonalQuietHook
 import io.demonad.monolith.analytics.QuietHrrStore
@@ -18,11 +20,27 @@ import java.time.ZoneId
  */
 object MonolithLab {
     const val KEY_PERSONAL_QUIET_LOAD = "monolith.lab.personalQuietLoad"
+    const val KEY_LIPPONEN_RR = "monolith.lab.lipponenRr"
     private const val KEY_QUIET_HISTORY = "monolith.lab.quietHrrHistory"
     private const val HISTORY_KEEP_DAYS = 60L
 
     var personalQuietLoad by mutableStateOf(false)
         private set
+
+    var lipponenRr by mutableStateOf(false)
+        private set
+
+    /** The installed RR window cleaner while [lipponenRr] is on, else null. */
+    @Volatile
+    var lipponenCleaner: LipponenCleaner? = null
+        private set
+
+    fun setLipponenRr(ctx: Context, on: Boolean) {
+        val app = ctx.applicationContext
+        lipponenRr = on
+        NoopPrefs.of(app).edit().putBoolean(KEY_LIPPONEN_RR, on).apply()
+        install(app)
+    }
 
     /** The installed hook while [personalQuietLoad] is on, else null. */
     @Volatile
@@ -32,6 +50,7 @@ object MonolithLab {
     fun load(ctx: Context) {
         val app = ctx.applicationContext
         personalQuietLoad = NoopPrefs.of(app).getBoolean(KEY_PERSONAL_QUIET_LOAD, false)
+        lipponenRr = NoopPrefs.of(app).getBoolean(KEY_LIPPONEN_RR, false)
         install(app)
     }
 
@@ -43,9 +62,12 @@ object MonolithLab {
     }
 
     private fun install(app: Context) {
-        val hook = if (personalQuietLoad) PersonalQuietHook(PrefsQuietStore(app), ZoneId.systemDefault()) else null
+        val hook = if (personalQuietLoad) quietHook ?: PersonalQuietHook(PrefsQuietStore(app), ZoneId.systemDefault()) else null
         quietHook = hook
         StrainScorer.dailyBanisterHook = hook
+        val cleaner = if (lipponenRr) lipponenCleaner ?: LipponenCleaner(ZoneId.systemDefault()) else null
+        lipponenCleaner = cleaner
+        HrvAnalyzer.windowCleaner = cleaner
     }
 
     /** `day=value;day=value`, trimmed to the last [HISTORY_KEEP_DAYS] days on every write. */

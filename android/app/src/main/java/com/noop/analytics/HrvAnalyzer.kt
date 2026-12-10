@@ -35,6 +35,21 @@ import kotlin.math.sqrt
  */
 object HrvAnalyzer {
 
+    /**
+     * MONOLITH seam (UPSTREAM.md row B2): an optional per-window RR cleaner for the sleep-session RMSSD
+     * windows ([SleepStager.sessionHrvWindows]). Null by default, which keeps Malik rejection and every
+     * stored HRV byte-identical. Set only by MONOLITH Lab (`monolith.lab.lipponenRr`). Android-only, no twin.
+     */
+    fun interface RrWindowCleaner {
+        fun window(startTs: Long, rrMs: List<Double>): WindowRmssd
+    }
+
+    /** One window's clean-beat count and RMSSD (null: the window does not count). */
+    data class WindowRmssd(val cleanBeats: Int, val rmssd: Double?)
+
+    @Volatile
+    var windowCleaner: RrWindowCleaner? = null
+
     /** Minimum plausible RR interval (ms) — 300 ms ≈ 200 bpm. */
     const val RR_MIN_MS: Double = 300.0
 

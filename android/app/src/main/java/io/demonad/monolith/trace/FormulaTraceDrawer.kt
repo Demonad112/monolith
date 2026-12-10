@@ -103,7 +103,10 @@ fun FormulaTraceDrawer(
                 TraceTab.READINESS -> ReadinessSection(readiness, shownReadiness)
                 TraceTab.RESTORATION -> RestorationSection(restoration, shownRestoration)
                 TraceTab.LOAD -> LoadSection(load)
-                TraceTab.HRV -> HrvSection(hrv)
+                TraceTab.HRV -> {
+                    HrvMethodSection(io.demonad.monolith.lab.MonolithLab.lipponenCleaner?.night(day.day))
+                    HrvSection(hrv)
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 if (onOpenContributors != null && tab == TraceTab.READINESS) {
@@ -314,6 +317,25 @@ private fun bandLabel(c: com.noop.analytics.ReadinessEngine.Copy?): String = whe
     com.noop.analytics.ReadinessEngine.Copy.TODAY_READINESS_LOAD_BUILDING_FAST -> stringResource(R.string.monolith_trace_band_building_fast)
     com.noop.analytics.ReadinessEngine.Copy.TODAY_READINESS_LOAD_SPIKING -> stringResource(R.string.monolith_trace_band_spiking)
     else -> "-"
+}
+
+/** B2: which RR cleaner produced the stored nightly HRV, and the Lipponen counts when it is active. */
+@Composable
+private fun HrvMethodSection(n: io.demonad.monolith.analytics.LipponenNight?) {
+    InstrumentPanel(title = stringResource(R.string.m_trace_hrv_method)) {
+        if (!io.demonad.monolith.lab.MonolithLab.lipponenRr) {
+            TraceRow(stringResource(R.string.m_trace_hrv_method), stringResource(R.string.m_trace_hrv_malik))
+            return@InstrumentPanel
+        }
+        TraceRow(stringResource(R.string.m_trace_hrv_method), stringResource(R.string.m_trace_hrv_lipponen))
+        if (n == null) {
+            Note(stringResource(R.string.m_trace_hrv_no_windows))
+            return@InstrumentPanel
+        }
+        TraceRow(stringResource(R.string.m_trace_hrv_windows), stringResource(R.string.m_trace_hrv_windows_row, n.windows, n.rejected, n.exempt))
+        TraceRow(stringResource(R.string.m_trace_hrv_beats), stringResource(R.string.m_trace_hrv_beats_row, n.nInput, n.nClean))
+        TraceRow(stringResource(R.string.m_trace_hrv_artifacts), stringResource(R.string.m_trace_hrv_artifacts_row, n.nEctopic, n.nMissed, n.nExtra, n.nRuns))
+    }
 }
 
 @Composable
