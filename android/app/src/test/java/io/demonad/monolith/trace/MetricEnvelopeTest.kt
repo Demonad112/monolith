@@ -1,4 +1,4 @@
-package io.demonad.monolith.analytics
+package io.demonad.monolith.trace
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

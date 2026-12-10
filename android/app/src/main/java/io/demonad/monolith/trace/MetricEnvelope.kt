@@ -1,4 +1,4 @@
-package io.demonad.monolith.analytics
+package io.demonad.monolith.trace
 
 /**
  * The one result shape every Phase B engine returns: either a value with how far to trust it, or an
