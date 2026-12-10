@@ -3070,6 +3070,15 @@ class WhoopBleClient(
      */
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // MONOLITH (A2, Android-only, no twin): offload evidence published once per ended backfill session
+    // (see exitBackfilling) and the one DataWithheldDetector verdict every MONOLITH surface reads. The
+    // monitor logs each state transition into this client's strap log. Additive; no upstream behaviour
+    // reads either flow.
+    private val _withheldSignals = MutableStateFlow(io.demonad.monolith.ble.DataWithheldSignals())
+    val withheldSignals: StateFlow<io.demonad.monolith.ble.DataWithheldSignals> = _withheldSignals.asStateFlow()
+    val dataWithheld: StateFlow<io.demonad.monolith.ble.DataWithheldVerdict> =
+        io.demonad.monolith.ble.DataWithheldMonitor.verdicts(state, withheldSignals, { log(it) }, ioScope)
+
     /**
      * Seed the last-sync display from the ACTIVE strap's own stamp — PR #556's intent, correctly attributed.
      *
@@ -11483,6 +11492,15 @@ class WhoopBleClient(
         val currentTrim = backfiller.lastAckedTrim
         val trimAdvanced = currentTrim != null && currentTrim != lastSessionEndTrim
         lastSessionEndTrim = currentTrim
+        // MONOLITH (A2): publish this session's offload evidence for the DataWithheldDetector. Read-only
+        // copies of values computed above; nothing upstream reads them.
+        _withheldSignals.value = io.demonad.monolith.ble.DataWithheldSignals(
+            family = connectedFamily,
+            emptyOffloadStreak = consecutiveEmptyOffloads,
+            lastCompleteBankedNothing = reason == "HISTORY_COMPLETE" && bankedNothingRaw,
+            cursorStuck = !trimAdvanced,
+            newestRecordStale = staleNewestSeen != null,
+        )
         // #364 / #25: a session that ended on the 60s idle-cap OR on a true HISTORY_COMPLETE, while still
         // connected, with more backlog and the trim advancing, immediately re-kicks instead of waiting the
         // 900s periodic floor — so a deep oldest-first backlog drains in back-to-back ~60s passes. #25:
@@ -12289,6 +12307,9 @@ class WhoopBleClient(
         // fresh budget of back-to-back re-kicks and restarts its trim-advance comparison from scratch.
         consecutiveAutoContinues = 0
         lastSessionEndTrim = null
+        // MONOLITH (A2): a fresh connection must re-earn the per-connection evidence (cursor, family) from
+        // its own first offload; the streak itself follows consecutiveEmptyOffloads, which is not reset here.
+        _withheldSignals.value = _withheldSignals.value.copy(family = null, cursorStuck = false, newestRecordStale = false)
         // A mid-offload link drop must still flush the capture file (summary already logged or not —
         // don't double-log it here).
         closeWhoop5BackfillCapture(flushSummary = false)

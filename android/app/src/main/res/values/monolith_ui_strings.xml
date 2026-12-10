@@ -172,4 +172,11 @@
     <string name="m_batt">BATT %1$d%%</string>
     <string name="m_minutes_short">%1$d MIN</string>
     <string name="m_avg_bpm">AVG %1$d BPM</string>
+    <!-- A2: DataWithheldDetector copy. Hedged: the strap reports no cause. -->
+    <string name="m_withheld_kicker">INFERRED</string>
+    <string name="m_withheld_probable_title">History probably withheld</string>
+    <string name="m_withheld_probable_body">Live heart rate is arriving, but the strap has handed over no stored history for %1$d syncs in a row. The strap firmware is probably holding its history back; the link to this phone works. If this began after a strap update, it is probably a Bluetooth pairing reset rather than a lockout: remove the strap in Android Bluetooth settings, then pair it again.</string>
+    <string name="m_withheld_unknown_title">No stored history</string>
+    <string name="m_withheld_unknown_body">The strap is connected but has handed over no stored history for %1$d syncs in a row. The cause can\'t be identified from this phone.</string>
+    <string name="m_withheld_fw">Strap firmware %1$s.</string>
 </resources>

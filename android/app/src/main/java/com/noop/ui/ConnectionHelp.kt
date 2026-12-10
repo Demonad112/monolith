@@ -72,6 +72,11 @@ fun ConnectionHelp(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                     style = NoopType.footnote,
                     color = Palette.textSecondary,
                 )
+                // MONOLITH (A2): the data-withheld verdict, through its one reader and copy resolver.
+                io.demonad.monolith.ui.dataWithheldCopy(io.demonad.monolith.ui.rememberDataWithheldState(viewModel))?.let { c ->
+                    Text(c.title, style = NoopType.headline, color = Palette.textPrimary)
+                    Text(c.body, style = NoopType.footnote, color = Palette.textSecondary)
+                }
             }
         }
         return
