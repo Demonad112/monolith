@@ -161,4 +161,16 @@
     <string name="m_trace_quiet_living">Living block TRIMP</string>
     <string name="m_trace_quiet_exercise">Exercise block TRIMP</string>
     <string name="m_trace_quiet_net">Net TRIMP</string>
+    <string name="m_lab_rr_toggle">Lipponen RR cleaning + jitter gate</string>
+    <string name="m_lab_rr_detail">Nightly HRV only. Classifies each beat (ectopic, missed, extra, long, short), drops differences that touch an artifact instead of interpolating, and rejects 5-minute windows whose variability looks like timing jitter rather than breathing.</string>
+    <string name="m_trace_hrv_method">RR cleaning</string>
+    <string name="m_trace_hrv_malik">Malik 20% (upstream)</string>
+    <string name="m_trace_hrv_lipponen">Lipponen + jitter gate (Lab)</string>
+    <string name="m_trace_hrv_no_windows">No windows scored with this method for this night yet.</string>
+    <string name="m_trace_hrv_windows">Windows</string>
+    <string name="m_trace_hrv_windows_row">%1$d · %2$d rejected · %3$d breathing-exempt</string>
+    <string name="m_trace_hrv_beats">Beats in / clean</string>
+    <string name="m_trace_hrv_beats_row">%1$d / %2$d</string>
+    <string name="m_trace_hrv_artifacts">Ectopic · missed · extra · runs</string>
+    <string name="m_trace_hrv_artifacts_row">%1$d · %2$d · %3$d · %4$d</string>
 </resources>

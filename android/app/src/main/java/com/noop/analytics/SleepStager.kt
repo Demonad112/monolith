@@ -3340,6 +3340,8 @@ object SleepStager {
      */
     internal fun sessionHrvWindows(
         start: Long, end: Long, rr: List<RrInterval>, stages: List<StageSegment>,
+        // MONOLITH seam (B2): null (the default unless the Lab toggle installed one) is the Malik path.
+        cleaner: HrvAnalyzer.RrWindowCleaner? = HrvAnalyzer.windowCleaner,
     ): List<HrvWindow> {
         // CONTRACT: `rr` MUST already be ts-sorted (RMSSD is built from SUCCESSIVE differences, so a bucket
         // has to be chronological). The value path passes the loop's pre-sorted `rrS`; the trace caller sorts
@@ -3382,16 +3384,19 @@ object SleepStager {
             // Gap-aware: a dropped ectopic/out-of-range beat must not splice its two neighbours into a
             // spurious successive difference, which is the exact spike the rejection above is meant to
             // remove. See HrvAnalyzer.rmssdGapAware.
-            val cleaned = HrvAnalyzer.cleanRRGapAware(bucket)
+            val custom = cleaner?.window(t, bucket)
+            val cleaned = if (custom == null) HrvAnalyzer.cleanRRGapAware(bucket) else null
             // The same MIN_BEATS floor the spot reading and the SDNN index apply. The night is a plain mean
             // over windows, so without it a window left with a handful of clean beats (a dropout, a
             // movement-shredded stretch, a short final window) weighed as much as a full five minutes.
-            val rmssd = if (cleaned.nn.size >= HrvAnalyzer.MIN_BEATS) {
+            val rmssd = if (custom != null) {
+                custom.rmssd?.takeIf { custom.cleanBeats >= HrvAnalyzer.MIN_BEATS }
+            } else if (cleaned!!.nn.size >= HrvAnalyzer.MIN_BEATS) {
                 HrvAnalyzer.rmssdGapAware(cleaned.nn, cleaned.contiguous)
             } else null
             val center = t + windowS / 2
             val stage = stages.firstOrNull { center >= it.start && center < it.end }?.stage ?: "?"
-            out.add(HrvWindow(startTs = t, stage = stage, cleanBeats = cleaned.nn.size, rmssd = rmssd))
+            out.add(HrvWindow(startTs = t, stage = stage, cleanBeats = custom?.cleanBeats ?: cleaned!!.nn.size, rmssd = rmssd))
             t += windowS
         } while (t < end)
         return out
