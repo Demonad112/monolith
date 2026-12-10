@@ -13,7 +13,10 @@ import androidx.compose.ui.unit.dp
 import com.noop.NoopApplication
 import com.noop.R
 import com.noop.data.WhoopRepository
+import com.noop.data.DailyMetric
 import io.demonad.monolith.analytics.AlertnessForecast
+import io.demonad.monolith.analytics.IllnessCusum
+import androidx.compose.runtime.remember
 import io.demonad.monolith.shift.ShiftWork
 import io.demonad.monolith.shift.ShiftWorkPrefs
 import io.demonad.monolith.theme.MonolithText
@@ -77,4 +80,19 @@ fun AlertnessCard() {
         stringResource(R.string.m_alert_line, clock(it.windowStartSec), clock(it.windowEndSec), clock(it.minAtSec))
     }
     EnvelopeCard(stringResource(R.string.m_alert_title), env, line, stringResource(R.string.m_alert_note))
+}
+
+/** C2: Drift Audit slow-creep CUSUM over the same merged daily rows the Vitals tab shows. */
+@Composable
+fun DriftCusumCard(days: List<DailyMetric>, today: String?) {
+    val env = remember(days, today) {
+        today?.let { t -> IllnessCusum.evaluate(days.map { IllnessCusum.Day(it.day, it.restingHr?.toDouble(), it.avgHrv) }, t) }
+    }
+    val line = (env as? MetricEnvelope.Value)?.value?.let {
+        stringResource(
+            if (it.flagged) R.string.m_cusum_flag else R.string.m_cusum_clear,
+            "%.1f".format(it.rhrSum), "%.1f".format(it.hrvSum), "%.0f".format(IllnessCusum.H),
+        )
+    }
+    EnvelopeCard(stringResource(R.string.m_cusum_title), env, line, stringResource(R.string.m_cusum_note))
 }
