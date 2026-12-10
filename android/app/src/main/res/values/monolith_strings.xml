@@ -173,4 +173,7 @@
     <string name="m_trace_hrv_beats_row">%1$d / %2$d</string>
     <string name="m_trace_hrv_artifacts">Ectopic · missed · extra · runs</string>
     <string name="m_trace_hrv_artifacts_row">%1$d · %2$d · %3$d · %4$d</string>
+    <string name="m_bounds_title">Stage minutes, evidence bound</string>
+    <string name="m_bounds_row">%1$s [%2$d–%3$d min]</string>
+    <string name="m_bounds_note">Evidence bound, not a clinical confidence interval.</string>
 </resources>
