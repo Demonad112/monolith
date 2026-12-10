@@ -47,6 +47,7 @@ fun rememberSystemicLoad(vm: AppViewModel, day: DailyMetric?, isToday: Boolean):
                 hr = hr, maxHR = maxHr,
                 restingHR = day.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR,
                 method = NoopPrefs.effortMethod(context), sex = profile.sex,
+                banisterHook = StrainScorer.dailyBanisterHook, // B1 Lab hook; null unless enabled
             )
         } else null
     }

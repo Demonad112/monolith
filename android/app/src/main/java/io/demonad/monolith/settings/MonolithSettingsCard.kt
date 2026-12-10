@@ -87,6 +87,17 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
             )
             SettingsRowDivider()
 
+            // MONOLITH Lab: scoring upgrades, all default off.
+            Text(stringResource(R.string.m_lab_title), style = NoopType.footnote, color = Palette.textTertiary)
+            Text(stringResource(R.string.m_lab_detail), style = NoopType.footnote, color = Palette.textTertiary)
+            SettingsToggleRow(
+                title = stringResource(R.string.m_lab_quiet_toggle),
+                detail = stringResource(R.string.m_lab_quiet_detail),
+                checked = io.demonad.monolith.lab.MonolithLab.personalQuietLoad,
+                onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setPersonalQuietLoad(context, it) },
+            )
+            SettingsRowDivider()
+
             // Shift-work mode
             SettingsToggleRow(
                 title = stringResource(R.string.monolith_shift_toggle),

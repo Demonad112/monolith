@@ -1,0 +1,72 @@
+package io.demonad.monolith.lab
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.noop.analytics.StrainScorer
+import com.noop.ui.NoopPrefs
+import io.demonad.monolith.analytics.PersonalQuietHook
+import io.demonad.monolith.analytics.QuietHrrStore
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * MONOLITH Lab: scoring upgrades behind `monolith.lab.*` keys in `noop_prefs`, every one default OFF.
+ * Not in the `.noopbak` whitelist. Loaded once per process from `NoopApplication.onCreate`, so the daily
+ * pass in the BLE service sees the same switches as the screens.
+ */
+object MonolithLab {
+    const val KEY_PERSONAL_QUIET_LOAD = "monolith.lab.personalQuietLoad"
+    private const val KEY_QUIET_HISTORY = "monolith.lab.quietHrrHistory"
+    private const val HISTORY_KEEP_DAYS = 60L
+
+    var personalQuietLoad by mutableStateOf(false)
+        private set
+
+    /** The installed hook while [personalQuietLoad] is on, else null. */
+    @Volatile
+    var quietHook: PersonalQuietHook? = null
+        private set
+
+    fun load(ctx: Context) {
+        val app = ctx.applicationContext
+        personalQuietLoad = NoopPrefs.of(app).getBoolean(KEY_PERSONAL_QUIET_LOAD, false)
+        install(app)
+    }
+
+    fun setPersonalQuietLoad(ctx: Context, on: Boolean) {
+        val app = ctx.applicationContext
+        personalQuietLoad = on
+        NoopPrefs.of(app).edit().putBoolean(KEY_PERSONAL_QUIET_LOAD, on).apply()
+        install(app)
+    }
+
+    private fun install(app: Context) {
+        val hook = if (personalQuietLoad) PersonalQuietHook(PrefsQuietStore(app), ZoneId.systemDefault()) else null
+        quietHook = hook
+        StrainScorer.dailyBanisterHook = hook
+    }
+
+    /** `day=value;day=value`, trimmed to the last [HISTORY_KEEP_DAYS] days on every write. */
+    private class PrefsQuietStore(private val app: Context) : QuietHrrStore {
+        override fun all(): Map<String, Double> = decode(NoopPrefs.of(app).getString(KEY_QUIET_HISTORY, null))
+
+        @Synchronized
+        override fun put(day: String, value: Double?) {
+            val m = all().toMutableMap()
+            if (value == null) m.remove(day) else m[day] = value
+            val cutoff = LocalDate.now().minusDays(HISTORY_KEEP_DAYS).toString()
+            NoopPrefs.of(app).edit().putString(KEY_QUIET_HISTORY, encode(m.filterKeys { it >= cutoff })).apply()
+        }
+    }
+
+    internal fun encode(m: Map<String, Double>): String =
+        m.toSortedMap().entries.joinToString(";") { "${it.key}=${it.value}" }
+
+    internal fun decode(s: String?): Map<String, Double> =
+        s.orEmpty().split(';').mapNotNull { part ->
+            val eq = part.indexOf('=')
+            if (eq <= 0) null else part.substring(eq + 1).toDoubleOrNull()?.let { part.substring(0, eq) to it }
+        }.toMap()
+}
