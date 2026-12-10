@@ -133,6 +133,7 @@ fun MonolithSleepScreen(vm: AppViewModel, nav: MonolithNav) {
         }
         item { StrapAlarmCard(vm, nav) }
         item { AlertnessCard() }
+        item { SleepRegularityCard() }
         item {
             MetalButton(stringResource(R.string.m_full_sleep), onClick = { nav.push(MonolithRoutes.SLEEP_FULL) }, modifier = Modifier.fillMaxWidth())
         }
