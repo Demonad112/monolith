@@ -1,16 +1,77 @@
-# MONOLITH v2: Handoff 6 (2026-12-07)
+# MONOLITH v2: Handoff 7 (2026-12-10)
 
-Read with `docs/monolith/MONOLITH_V2_PLAN.md` (the approved plan) and `UPSTREAM.md`. Replaces Handoff 5.
+Read with `docs/monolith/MONOLITH_V2_PLAN.md` (the approved plan) and `UPSTREAM.md`. Replaces Handoff 6.
+Handoff 7 adds the close-out plan ("Next" below) and the next two feature batches. Everything after
+"Next" is carried from Handoff 6.
 
 ## Where things stand
 
-| Item | State |
+| Phase | State |
 |---|---|
-| Phases 0–3 | Merged (PRs Demonad112/monolith#2, #3, #4). |
-| Phases 4–5 + Phase 6 run sheet | This PR (branch `claude/serene-johnson-q2mtj8`). |
-| Phase 6 (hardware) | **Not run.** Needs a phone and strap. Run sheet: `docs/monolith/PHASE6_HARDWARE_CHECKLIST.md`. |
-| CI gates | assembleFullDebug, testFullDebugUnitTest, Permission allowlist, Design tokens, **Vocabulary** (new). Lint still off. |
-| Tag `legacy-edge-final` → `80b8a80` | Still not on GitHub (proxy refuses tag pushes). From a local clone: `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` |
+| 0 Re-base on NOOP 12.1 | Done (PR Demonad112/monolith#2). Tag `legacy-edge-final` → `80b8a80` still not on GitHub (proxy refuses tag pushes). From a local clone: `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` |
+| 1 Identity + permission gate | Done |
+| 2 Device scope (WHOOP only) | Done |
+| 3 Obsidian skin, instruments, widgets | Done |
+| 4 Vocabulary | Done for strings + Kotlin labels. **Gap:** long explainer prose (list under "Phase 4 gap"). |
+| 5 FormulaTrace, Protocol Log, Hypertrophy, Shift, five-tab shell | Done (PRs #11–#14) |
+| 6 Hardware validation | **Complete** (user sign-off 2026-12-10: runs well on the user's phone). `PHASE6_HARDWARE_CHECKLIST.md` kept for future regression runs. |
+| 7 Upstream sync process | **Not started.** No `tools/sync-upstream.sh`; still pinned at `ryanbr/noop` `2a1de76`. |
+| 8 Kotlin 2 / module split / delete gated code | Deferred by design: only if syncing stops or Play distribution is needed. |
+| Plan §7–8 leftovers | Lint off in CI; no signed-release pipeline (update check points at Releases that don't exist yet); `MONOLITH_SPEC.md` v2 not written; light-mode question open. |
+| CI gates | assembleFullDebug, testFullDebugUnitTest, Permission allowlist, Design tokens, Vocabulary. Lint off. |
+
+## Next: finish V2 (one PR each, in order)
+
+Each PR is one concern, merge commits, CI green before the next. All are sized for a single Sonnet session.
+
+1. **PR A: Phase 7 sync tooling.** `tools/sync-upstream.sh <newSHA>`: fetch `ryanbr/noop`, diff
+   `android/` from the SHA pinned in `UPSTREAM.md` to `<newSHA>`, apply with a 3-way merge
+   (`git apply -3` or a subtree-style merge), then run `python3 ci/monolith_vocab.py --write`, print the
+   `UPSTREAM.md` touched-file rows as a conflict checklist, and run
+   `./gradlew assembleFullDebug testFullDebugUnitTest`. Update the "Sync procedure" section of
+   `UPSTREAM.md`. Acceptance: a dry run against the pinned SHA is a no-op.
+2. **PR B: first real sync** to current `ryanbr/noop` HEAD using PR A. Read upstream `CHANGELOG.md`
+   first; list BLE changes in the PR body. Resolve hot spots (`app/build.gradle.kts`, `PaletteTokens.kt`,
+   English `strings.xml`, `AddDeviceWizard.kt`, `UpdateCheck.kt`, `AppRoot.kt`, `SettingsScreen.kt`).
+   Bump the pinned SHA. After merge: a short on-phone smoke check (connect, live HR, offload, alarm).
+3. **PR C: CI + release.**
+   - Lint: `./gradlew lintFullDebug --write-locks`, check the lockfile diff is additions only, add
+     `lint-baseline.xml`, re-add the step in `.github/workflows/android.yml`.
+   - `release.yml` (tag-triggered + dispatch): signed release APK from `keystore.properties` built from
+     GitHub secrets, published to `Demonad112/monolith` Releases so `update/UpdateCheck` finds it. Never
+     commit the keystore.
+4. **PR D: docs + vocabulary close-out.**
+   - Write `MONOLITH_SPEC.md` v2 per plan §8.
+   - Phase 4 prose sweep: wrap the screens listed under "Phase 4 gap" with `MonolithVocab.label`
+     (one commit per file; `MonolithVocabTest` must stay green).
+   - Light mode decision. **Recommendation: dark-only under Obsidian, light kept for other presets**
+     (OLED is the identity; other presets remain selectable). Needs the user's yes.
+   - Optional: lift the duplicated Effort recompute (upstream `TodayScreen` + `ui/SystemicLoad.kt`) into
+     `AppViewModel`; keep `SystemicLoadSingleResolverTest` passing.
+
+V2 is complete when PRs A–D are merged.
+
+## Batch 1: improvements to existing features (ranked)
+
+| # | Improvement | Why / guardrail |
+|---|---|---|
+| 1 | **Hypertrophy load → session-RPE** (sRPE × minutes, Foster). Add an Android lift-log reader on the unused `liftSession`/`liftSet` tables, RPE entry per session. | Gives load a validated, published method. Stays display-only; never folded into Systemic Load (#194 / plan §7.4). |
+| 2 | **Protocol Log effect cards on Today**: `EffectRanker` / dose-response result per question (delta, n, interval). | No new math. Hide a card below the engine's minimum n rather than show a weak effect. |
+| 3 | **Per-day stress series**: persist `DaytimeStress` daily so Vitals shows the mock's stress curve from real data. | Additive Room migration + test; parity note if the Swift side lacks it. |
+| 4 | **FormulaTrace Sleep tab**: bind `SleepStagerTrace` (stage evidence) + nightly RMSSD cleaning where raw R-R is stored. | Trace must pin to the scorer output (same pattern as `FormulaTraceTest`). |
+| 5 | **Shift-work mode, active**: per-shift-block baselines and optional auto-switch of Daily cycle at shift start. | Default off; report-only behaviour stays the default. |
+| 6 | **Drift Audit MONOLITH screen**: illness / drift signals as instruments with evidence lines. | A readout may only assert what it can attribute. |
+
+## Batch 2: new features (ranked)
+
+| # | Feature | Notes |
+|---|---|---|
+| 1 | **Physique prep mode**: bodyweight + macro log, cut / bulk / peak-week phases, Readiness and Restoration flags against phase and energy availability. | Local, display-only flags. Pairs with Protocol Log "Macro adherence". |
+| 2 | **Shift roster import (ICS)**: a rotating-shift calendar drives shift mode, smart-alarm window and wind-down timing. | File import only (SAF), no calendar account. |
+| 3 | **Encrypted Vault**: passphrase AES-GCM `.noopbak`, scheduled to a user-owned target (SAF folder / WebDAV / Syncthing dir). | Plain `.noopbak` import stays compatible with NOOP. |
+| 4 | **Self-hosted telemetry export**: Influx line protocol / Prometheus remote-write on the existing one-way push path, plus a Grafana dashboard JSON in `docs/`. | Push-only, user-configured endpoint, default off (#1314 boundary). |
+| 5 | **Automation intents**: opt-in local broadcasts of Readiness / Load / live HR for Tasker or Home Assistant. | Permission-protected broadcast; allowlist gate must stay green. |
+| 6 | **Weekly MONOLITH brief**: PDF + widget with trends, Protocol Log effects, ACWR, and only sourced figures. | Builds on upstream `TrendsReport` / weekly digest. |
 
 ## Phase 4: vocabulary (shipped)
 
