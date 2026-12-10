@@ -2,7 +2,7 @@
 
 **Repos:** `Demonad112/monolith` (target), `Demonad112/noop` (v0.1 snapshot), `ryanbr/noop` (upstream source of the APK), `Demonad112/edge` (reference only)
 **Reference binary:** `NOOP-android-v12.1.0.apk` (`com.noop.whoop.staging`, versionName 12.1.0-staging, versionCode 558)
-**Date:** 2026-12-07 · **Status:** approved; Phase 0 in progress.
+**Date:** 2026-12-07 · **Status:** approved; Phases 0 to 5 merged, Phase 6 (hardware) pending. Next steps: see `docs/monolith/HANDOFF.md`.
 
 ---
 
@@ -153,7 +153,7 @@ Locales: ship English only (`resourceConfigurations += "en"`). The other 8 local
 Each phase is one or more PRs on `claude/admiring-turing-66ue7w`, branched from `origin/main` (`869ea20`). CI must be green before the next phase starts.
 
 ### Phase 0: Re-base the repo (≈0.5 day)
-1. Tag the current state `legacy-edge-final` at `869ea20` so history is preserved.
+1. Tag the legacy state `legacy-edge-final` at `80b8a80` (the legacy tip merged in `a086c1f`) so history is preserved.
 2. Remove the Edge-derived tree: `core/*`, `app/` and `settings.gradle.kts`. Stash `Theme.kt`, `TelemetryComponents.kt` and the FormulaTrace cheatsheet for Phase 3.
 3. Import upstream `android/` at `2a1de76` into the repo root. Record the SHA in `UPSTREAM.md`.
 4. Add `LICENSE` (PolyForm NC, verbatim) and `NOTICE` (upstream notice plus MONOLITH additions). Keep `ATTRIBUTION.md` and `DISCLAIMER.md`.
