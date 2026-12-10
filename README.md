@@ -5,8 +5,8 @@ A personal, offline-first WHOOP 4.0 / 5.0 / MG companion for Android, built on
 the Obsidian OLED theme, its own vocabulary (Readiness, Systemic Load, Restoration, Drift Audit,
 Protocol Log), and formula-trace drawers.
 
-**Status:** v2 Phases 0 to 5 and the five-tab shell are merged. Phase 6 (hardware run) is not done:
-[checklist](docs/monolith/PHASE6_HARDWARE_CHECKLIST.md). The tree is upstream NOOP at the commit pinned
+**Status:** v2 Phases 0 to 5 and the five-tab shell are merged. Phase A (hygiene, data-withheld detector) is merged and the
+Phase 6 hardware run passed on a WHOOP 4.0 ([results](docs/monolith/PHASE6_RESULTS_4.0.md); 5/MG untested). The tree is upstream NOOP at the commit pinned
 in [UPSTREAM.md](UPSTREAM.md) plus MONOLITH code under `io/demonad/monolith/` and a short, tracked list of
 upstream-path edits. Current handoff: [docs/monolith/HANDOFF.md](docs/monolith/HANDOFF.md).
 
