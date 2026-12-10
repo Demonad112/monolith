@@ -25,7 +25,7 @@ class IllnessCusumTest {
     @Test fun pageRecursionFloorsAtZeroAndSkipsGaps() {
         assertEquals(0.0, IllnessCusum.cusum(listOf(-3.0, 0.2, null)), 1e-12)
         assertEquals(1.5, IllnessCusum.cusum(listOf(1.0, null, 1.5)), 1e-12)
-        assertEquals(2.5, IllnessCusum.cusum(listOf(1.5, -0.5, 2.5)), 1e-12)
+        assertEquals(2.0, IllnessCusum.cusum(listOf(1.5, -0.5, 2.5)), 1e-12)
     }
 
     @Test fun steadyBaselineDoesNotFlag() {
