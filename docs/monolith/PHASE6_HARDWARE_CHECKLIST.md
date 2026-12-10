@@ -75,4 +75,26 @@ Record each item as **PASS**, **FAIL** (attach a Test Centre bundle) or **N/A** 
 | 5.7 | Hypertrophy load | Toggle on + Hypertrophy phase + an imported Hevy CSV: 7-day volume equals the sum of the imported sessions' "volume load" notes |
 | 5.8 | Shift-work mode | Toggle on with Daily cycle = Midnight shows the warning; = Sleep shows the OK line; plan days step 1 h/day to the target |
 
+## 6. Data-withheld detector (A2)
+
+On a WHOOP 4.0 the detector can only reach `WITHHELD_UNKNOWN_CAUSE`, and that state draws no MONOLITH
+notice: upstream's EmptySyncTracker / clock-lost (#1683 stale-record) banner already covers it. Every
+state change writes one always-on strap-log line starting `MONOLITH data-withheld:` (no Test Centre domain
+needed). Read the strap log from Settings → Test Centre → export, or the in-app log view.
+
+| # | Check | Pass criterion | 4.0 | 5/MG |
+|---|---|---|---|---|
+| 6.1 | Silent when healthy | Across a day of normal syncs on a healthy 4.0 (each offload banks rows), no line starting `MONOLITH data-withheld:` appears in the strap log | | N/A: no hardware |
+| 6.2 | No MONOLITH notice on the 4.0 | DevicesSheet, the Live tab and ConnectionHelp show no withheld notice, whether or not upstream's banner is showing | | N/A: no hardware |
+| 6.3 | One line, no second banner | Only if upstream's empty-sync / clock-lost banner fires during the run: the log shows exactly one `CLEAR -> WITHHELD_UNKNOWN_CAUSE` line for that connection (with `family=WHOOP4`, `emptyStreak>=3`), no repeat of it while the link stays up, and the UI shows only upstream's banner. A `WITHHELD_UNKNOWN_CAUSE -> CLEAR` line on disconnect or after an offload that banks rows is expected. If the banner never fires, record N/A | | N/A: no hardware |
+
+Edge cases for 6.1 and 6.3:
+- The detector keys on upstream's empty-offload streak (3+ in a row), not on the #1683 stale-record read.
+  A stale-record banner that fires with a streak under 3 correctly logs no detector line; record that as
+  PASS with a note, not FAIL.
+- Upstream does not reset the streak on disconnect, so after a reconnect the first offload that ends
+  empty can log `CLEAR -> WITHHELD_UNKNOWN_CAUSE` again. One line per connection is the bar, not one per day.
+- 5/MG `PROBABLY_WITHHELD` and its notice copy are covered by unit tests only (`DataWithheldDetectorTest`,
+  `DataWithheldSingleResolverTest`).
+
 **Acceptance:** every row PASS, or logged with a Test Centre bundle and an issue.
