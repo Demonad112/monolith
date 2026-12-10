@@ -178,4 +178,8 @@
     <string name="m_bounds_note">Evidence bound, not a clinical confidence interval.</string>
     <string name="m_lab_alarm_toggle">Causal smart-alarm detector</string>
     <string name="m_lab_alarm_detail">Decides the smart-alarm early wake from heart rate held above tonight\'s baseline, with RR and motion as support. 45 minutes before the window it asks for a normal sync to seed the baseline. It can only move the alarm earlier inside the window; the hard alarm is unchanged, and the standard detector takes over whenever this one cannot judge.</string>
+    <string name="m_env_abstain">No reading: %1$s</string>
+    <string name="m_alert_title">Alertness forecast</string>
+    <string name="m_alert_line">Low point %1$s–%2$s (lowest %3$s)</string>
+    <string name="m_alert_note">Model output (Åkerstedt–Folkard three-process), unitless, from your last 3 nights and the Shift-Work Mode target sleep. Not a fatigue or safety assessment; it does not know a shifted body clock.</string>
 </resources>
