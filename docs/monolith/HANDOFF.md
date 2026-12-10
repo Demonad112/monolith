@@ -1,3 +1,39 @@
+# MONOLITH v2: Handoff 8 (2026-12-10)
+
+Project paused by Addy mid-Phase C. Start with `docs/monolith/STATE.md` (one-page status and resume
+prompt), then `docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md` (the working spec; §5 lists phases C to E, §7 the
+per-PR verification). Handoff 7 below is still current for Phase A/B details.
+
+## Where things stand
+
+| Item | State |
+|---|---|
+| Phase A | A1 hygiene #16, A2 DataWithheldDetector #17, A3 skipped (4.0 only), A4 Phase 6 hardware run PASS #18. |
+| Phase B | B0 MetricEnvelope #19, README fix #20 (#15 closed as superseded). B1 personal quiet load #21, B2 Lipponen RR + RMSSD jitter gate #22, B4 stage evidence bounds #23, B3 causal smart-alarm detector #24. All Lab toggles default off. |
+| C1 alertness forecast | **Merged #25.** `analytics/AlertnessForecast.kt` (Åkerstedt–Folkard S+C+W), `ui/AnalyticsCards.kt` (`EnvelopeCard`, `AlertnessCard` on the Sleep tab, only while Shift-Work Mode is on). Abstains `missing_nights` unless each of the last 3 days has a main sleep. |
+| C2 illness CUSUM | **Merged #26.** `analytics/IllnessCusum.kt`, Page CUSUM K=0.5 H=4 on RHR up / ln HRV down, card on Vitals beside the vitals monitor. |
+| C3 PRSA DC, C4 SRI + IS/IV/L5/M10, C5 CVHR screen | **Not started in the app.** Engines and tests are drafted (not compiled, not in the build) in `docs/monolith/phase-c-drafts/`. Move each into `android/app/src/{main,test}/java/io/demonad/monolith/analytics/`, add its card/wiring, one PR each. Arithmetic in the tests was checked by a Python twin, not by Gradle. |
+
+## Next
+
+1. Finish C: C3 (PRSA row on Vitals, from the latest night's RR cleaned by B2), C4 (Sleep-tab card from stored sessions), C5 (default-off Lab toggle `monolith.lab.cvhrScreen`, copy says "screen, not diagnosis").
+2. Phase D: percentile-of-you badges, overreaching conjunction (load ratio x multi-night RHR), non-causal wording.
+3. Phase E: Tasker inbound buzz + outbound DOUBLE_TAP, weather context.
+4. Always-row: lint re-enable, Kotlin 2.0 / AGP bump, only when upstream sync stops.
+
+## Addy's hardware to-dos (WHOOP 4.0 + Galaxy S23 Ultra only)
+
+- B3: 7 mornings with `monolith.lab.causalAlarm` ON. Compare log lines "Smart alarm (causal): detector fired at" vs "legacy watcher fired at" vs actual wake.
+- B2: tune `JITTER_ACF1_FLOOR` (-0.40) from wear.
+- Tag: from a local clone, `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` (the sandbox proxy blocks tag pushes).
+
+## Gotchas found in Phase C
+
+- The sandbox has no Android SDK, so `assembleFullDebug`/`testFullDebugUnitTest`/`check-permissions.sh` only run in CI (`android.yml` runs all §7 checks). `check-design-tokens.sh` and `check-vocabulary.sh` run locally.
+- PRs are created as drafts; mark ready via `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review` before merging. Review requests to Demonad112 fail (PR author).
+
+---
+
 # MONOLITH v2: Handoff 7 (2026-12-10)
 
 Read with `docs/monolith/MONOLITH_V2_PLAN.md`, `UPSTREAM.md` and `docs/monolith/PARITY_POLICY.md`. Replaces
