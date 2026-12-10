@@ -189,4 +189,7 @@
     <string name="m_prsa_title">Deceleration capacity</string>
     <string name="m_prsa_line">DC %1$s ms, AC %2$s ms (%3$d anchors)</string>
     <string name="m_prsa_note">Phase-rectified signal averaging (Bauer 2006) over last night\'s cleaned R-R. The published cut-offs come from 24-hour ECG Holters after a heart attack, not from a strap overnight, so compare this only with your own earlier nights.</string>
+    <string name="m_sri_title">Sleep regularity</string>
+    <string name="m_sri_line">SRI %1$s, IS %2$s, IV %3$s, L5 from %4$s, RA %5$s (%6$d days)</string>
+    <string name="m_sri_note">Sleep Regularity Index (Phillips 2017) and rest-activity rhythm (van Someren 1999) from your stored sleep, not activity counts. SRI 100 means identical days. A day with no stored sleep ends the window, so a night off the wrist shortens it rather than counting as awake.</string>
 </resources>

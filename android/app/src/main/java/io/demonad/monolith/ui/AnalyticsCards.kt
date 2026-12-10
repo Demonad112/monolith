@@ -17,6 +17,7 @@ import com.noop.data.DailyMetric
 import io.demonad.monolith.analytics.AlertnessForecast
 import io.demonad.monolith.analytics.IllnessCusum
 import io.demonad.monolith.analytics.Prsa
+import io.demonad.monolith.analytics.SleepRegularity
 import androidx.compose.runtime.remember
 import io.demonad.monolith.shift.ShiftWork
 import io.demonad.monolith.shift.ShiftWorkPrefs
@@ -132,4 +133,38 @@ fun PrsaCard(dayKey: String?) {
         stringResource(R.string.m_prsa_line, "%.1f".format(it.dc), "%.1f".format(it.ac), it.anchors)
     }
     EnvelopeCard(stringResource(R.string.m_prsa_title), env, line, stringResource(R.string.m_prsa_note))
+}
+
+/** C4 resolver: every stored sleep (naps included, as SRI counts them) over the regularity window. */
+object SleepRegularityResolver {
+    suspend fun now(context: Context): MetricEnvelope<SleepRegularity.Rhythm> = withContext(Dispatchers.Default) {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val from = today.minusDays(SleepRegularity.MAX_DAYS + 2L).atStartOfDay(zone).toEpochSecond()
+        val sessions = runCatching {
+            WhoopRepository.from(context).sleepSessionsMerged(strapOf(context), from, Instant.now().epochSecond)
+        }.getOrDefault(emptyList())
+        val episodes = sessions.mapNotNull { s ->
+            val st = s.startTsAdjusted ?: s.startTs
+            if (s.endTs > st) SleepRegularity.Episode(st, s.endTs) else null
+        }
+        SleepRegularity.evaluate(episodes, today, zone)
+    }
+}
+
+/** C4: sleep regularity (SRI) and rest-activity rhythm on the Sleep tab. */
+@Composable
+fun SleepRegularityCard() {
+    val context = LocalContext.current
+    val env by produceState<MetricEnvelope<SleepRegularity.Rhythm>?>(null) {
+        value = runCatching { SleepRegularityResolver.now(context) }.getOrNull()
+    }
+    val line = (env as? MetricEnvelope.Value)?.value?.let {
+        stringResource(
+            R.string.m_sri_line,
+            "%.0f".format(it.sri), "%.2f".format(it.interdailyStability), "%.2f".format(it.intradailyVariability),
+            "%02d:00".format(it.l5StartHour), "%.2f".format(it.relativeAmplitude), it.days,
+        )
+    }
+    EnvelopeCard(stringResource(R.string.m_sri_title), env, line, stringResource(R.string.m_sri_note))
 }
