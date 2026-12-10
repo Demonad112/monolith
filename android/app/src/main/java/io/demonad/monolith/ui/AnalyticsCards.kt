@@ -1,0 +1,80 @@
+package io.demonad.monolith.ui
+
+import android.content.Context
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.noop.NoopApplication
+import com.noop.R
+import com.noop.data.WhoopRepository
+import io.demonad.monolith.analytics.AlertnessForecast
+import io.demonad.monolith.shift.ShiftWork
+import io.demonad.monolith.shift.ShiftWorkPrefs
+import io.demonad.monolith.theme.MonolithText
+import io.demonad.monolith.theme.ObsidianPalette
+import io.demonad.monolith.trace.MetricEnvelope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+
+/**
+ * Phase C cards: one envelope each. A value shows its line; an abstention shows its wire reason, never a
+ * stand-in number. [note] is the card's fixed caveat and is always shown.
+ */
+@Composable
+fun EnvelopeCard(title: String, env: MetricEnvelope<*>?, valueLine: String?, note: String) {
+    MPlate {
+        Kicker(title, env?.method, ObsidianPalette.slate)
+        val line = when (env) {
+            null -> "--"
+            is MetricEnvelope.Abstain -> stringResource(R.string.m_env_abstain, env.reason.wire)
+            is MetricEnvelope.Value -> valueLine ?: "--"
+        }
+        Text(line, style = MonolithText.mono, color = ObsidianPalette.bone)
+        Text(note, style = MonolithText.monoSmall, color = ObsidianPalette.slate, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+internal fun strapOf(context: Context): String {
+    val app = context.applicationContext as NoopApplication
+    return app.sourceCoordinator.activeDeviceId.value ?: app.activeDeviceId
+}
+
+/** C1 resolver: the last 4 days of stored main sleeps plus the next Shift-Work Mode target sleep. */
+object AlertnessResolver {
+    suspend fun now(context: Context): MetricEnvelope<AlertnessForecast.Trough> = withContext(Dispatchers.Default) {
+        val zone = ZoneId.systemDefault()
+        val now = Instant.now().epochSecond
+        val sessions = runCatching {
+            WhoopRepository.from(context).sleepSessionsMerged(strapOf(context), now - 4 * 86_400L, now)
+        }.getOrDefault(emptyList())
+        val past = sessions.mapNotNull { s ->
+            val st = s.startTsAdjusted ?: s.startTs
+            if (s.endTs > st) AlertnessForecast.Episode(st, s.endTs) else null
+        }
+        val planned = AlertnessForecast.nextPlanned(now, zone, ShiftWorkPrefs.targetSleepHour, ShiftWorkPrefs.sleepLengthHours)
+        AlertnessForecast.forecast(past, listOf(planned), now, zone)
+    }
+}
+
+@Composable
+fun AlertnessCard() {
+    if (!ShiftWorkPrefs.enabled) return
+    val context = LocalContext.current
+    val env by produceState<MetricEnvelope<AlertnessForecast.Trough>?>(null, ShiftWorkPrefs.targetSleepHour, ShiftWorkPrefs.sleepLengthHours) {
+        value = runCatching { AlertnessResolver.now(context) }.getOrNull()
+    }
+    val zone = ZoneId.systemDefault()
+    fun clock(t: Long) = Instant.ofEpochSecond(t).atZone(zone).let { ShiftWork.clock(it.hour + it.minute / 60.0) }
+    val line = (env as? MetricEnvelope.Value)?.value?.let {
+        stringResource(R.string.m_alert_line, clock(it.windowStartSec), clock(it.windowEndSec), clock(it.minAtSec))
+    }
+    EnvelopeCard(stringResource(R.string.m_alert_title), env, line, stringResource(R.string.m_alert_note))
+}
