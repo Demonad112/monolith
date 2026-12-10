@@ -212,6 +212,7 @@ private fun RestorationSection(t: RestorationTrace, shown: Double?) {
         t.deepFactor?.let { Note(stringResource(R.string.monolith_trace_deep_factor, f2(it))) }
         Text(stringResource(R.string.monolith_trace_rest_score, f2(t.composite)), style = NoopType.mono, color = Palette.accent)
     }
+    io.demonad.monolith.ui.StageBoundsRows(io.demonad.monolith.ui.rememberStageBounds(t.day))
     Note(stringResource(R.string.monolith_trace_rest_source))
     t.line?.let { RawLines(listOf(it)) }
 }

@@ -127,6 +127,7 @@ fun MonolithSleepScreen(vm: AppViewModel, nav: MonolithNav) {
                     MBar(stringResource(R.string.m_stage_light), MonolithSkin.stageLight, ((day?.lightMin ?: 0.0) / total).toFloat(), MonolithSkin.stageLight, MonolithReadouts.hm(day?.lightMin))
                     MBar(stringResource(R.string.m_stage_awake), MonolithSkin.stageAwake, ((awakeMin ?: 0.0) / total).toFloat(), MonolithSkin.stageAwake, MonolithReadouts.hm(awakeMin))
                 }
+                StageBoundsRows(rememberStageBounds(day?.day))
                 Text(stringResource(R.string.m_staging_note), style = MonolithText.monoSmall, color = ObsidianPalette.slate, modifier = Modifier.padding(top = 8.dp))
             }
         }

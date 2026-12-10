@@ -589,7 +589,11 @@ object SleepStagerV2 {
      *  extra cost is one Viterbi over an already-built lattice, not a second featurisation, and
      *  [stageSession] memoizes the whole thing anyway. When no sustained run exists the origin falls back to
      *  the window start, which is exactly the origin the shipped `c`-based guard used. */
-    private fun stageEpochs(feats: List<Epoch>): List<String> {
+    private fun stageEpochs(feats: List<Epoch>): List<String> = viterbi(lattice(feats))
+
+    /** The final (pass-2) log-emission lattice [stageEpochs] runs Viterbi over. Extracted unchanged for the
+     *  MONOLITH posteriors seam ([stageSessionPosteriors]); [stageEpochs] is `viterbi(lattice(feats))`. */
+    private fun lattice(feats: List<Epoch>): List<Map<String, Double>> {
         if (feats.isEmpty()) return emptyList()
 
         // Per-night z-score over the present values (population std; 0 std → 1 so a flat channel is neutral).
@@ -651,6 +655,64 @@ object SleepStagerV2 {
         for (i in feats.indices) {
             seq[i]["rem"] = seq[i]["rem"]!! - remLatencyGuard(feats[i].minutesSinceOnset - originMin)
         }
-        return viterbi(seq)
+        return seq
+    }
+
+    // ── MONOLITH seam (UPSTREAM.md row B4): additive, display-only ──────────────────────────────────
+
+    /** Per-epoch result of [stageSessionPosteriors]. [label] is the Viterbi stage ("wake" for awake),
+     *  [posterior] maps the same four names to P(stage | whole night), [covered] is false when the epoch
+     *  had no heart rate. Epochs tile [start, end] exactly like [stageSession]'s segments. */
+    data class EpochPosterior(
+        val start: Long, val end: Long, val label: String,
+        val posterior: Map<String, Double>, val covered: Boolean,
+    )
+
+    /**
+     * Forward-backward over the SAME lattice and transition matrix [stageSession]'s Viterbi uses, so each
+     * epoch carries a marginal posterior beside its Viterbi label. Changes nothing [stageSession] returns
+     * (pinned by `SleepStageBoundsTest`). Not cached: a display-time call. Android-only, no Swift twin
+     * (MONOLITH's parity policy).
+     */
+    fun stageSessionPosteriors(
+        start: Long, end: Long, grav: List<GravitySample>, hr: List<HrSample>, rr: List<RrInterval>,
+    ): List<EpochPosterior> {
+        val gravS = clipSorted(grav.sortedBy { it.ts }, start - PAD_LO, end + PAD_HI) { it.ts }
+        val hrS = clipSorted(hr.sortedBy { it.ts }, start - PAD_LO, end + PAD_HI) { it.ts }
+        val rrS = clipSorted(rr.sortedBy { it.ts }, start - PAD_LO, end + PAD_HI) { it.ts }
+        val feats = features(start, end, gravS, hrS, rrS)
+        if (feats.isEmpty()) return emptyList()
+        val em = lattice(feats)
+        val labels = viterbi(em)
+        val logT = transition.mapValues { (_, row) -> row.mapValues { (_, v) -> ln(maxOf(v, 1e-9)) } }
+        val n = em.size
+        val k = stageNames.size
+        fun lse(xs: DoubleArray): Double {
+            val m = xs.max()
+            if (m == Double.NEGATIVE_INFINITY) return m
+            var s = 0.0; for (x in xs) s += kotlin.math.exp(x - m); return m + ln(s)
+        }
+        val fwd = Array(n) { DoubleArray(k) }
+        val bwd = Array(n) { DoubleArray(k) }
+        for (j in 0 until k) fwd[0][j] = em[0][stageNames[j]]!!
+        for (t in 1 until n) for (j in 0 until k) {
+            fwd[t][j] = lse(DoubleArray(k) { i -> fwd[t - 1][i] + logT[stageNames[i]]!![stageNames[j]]!! }) + em[t][stageNames[j]]!!
+        }
+        for (t in n - 2 downTo 0) for (i in 0 until k) {
+            bwd[t][i] = lse(DoubleArray(k) { j -> logT[stageNames[i]]!![stageNames[j]]!! + em[t + 1][stageNames[j]]!! + bwd[t + 1][j] })
+        }
+        return feats.indices.map { t ->
+            val joint = DoubleArray(k) { fwd[t][it] + bwd[t][it] }
+            val z = lse(joint)
+            val post = stageNames.indices.associate { j ->
+                (if (stageNames[j] == "awake") "wake" else stageNames[j]) to kotlin.math.exp(joint[j] - z)
+            }
+            EpochPosterior(
+                start = if (t == 0) start else feats[t].start,
+                end = if (t == feats.size - 1) end else feats[t + 1].start,
+                label = if (labels[t] == "awake") "wake" else labels[t],
+                posterior = post, covered = feats[t].hr != null,
+            )
+        }
     }
 }
