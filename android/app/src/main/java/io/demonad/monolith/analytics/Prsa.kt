@@ -15,13 +15,17 @@ import kotlin.math.abs
  * - DC = (X(0) + X(1) - X(-1) - X(-2)) / 4. AC (acceleration capacity) mirrors it on shortening beats.
  *
  * Input is the B2 cleaned NN series ([RrArtifactClassifier.clean]): an anchor counts only when all four
- * beats of its window are clean and adjacent, so no window spans a dropped beat. Pure Kotlin.
+ * beats of its window are clean and adjacent, so no window spans a dropped beat. [fromBeats] also breaks
+ * the series where the stored beats have a time gap, which the cleaner cannot see. Pure Kotlin.
  */
 object Prsa {
     const val METHOD = "bauer-prsa-dc/v1"
     const val MAX_CHANGE = 0.05
     const val NEED_ANCHORS = 200
     const val TRUSTED_ANCHORS = 1000
+
+    /** Two stored beats further apart than this (seconds) are not adjacent: RR tops out near 2 s. */
+    const val GAP_SEC = 3L
 
     data class Capacity(val dc: Double, val ac: Double, val anchors: Int)
 
@@ -36,6 +40,27 @@ object Prsa {
             n++
         }
         return if (n == 0) null else sum / n to n
+    }
+
+    /**
+     * Stored beats ([tsSec] ascending, [rrMs] aligned) split at time gaps over [GAP_SEC], each segment
+     * cleaned by B2 on its own, then joined with the joins marked non-contiguous.
+     */
+    fun fromBeats(tsSec: List<Long>, rrMs: List<Double>): MetricEnvelope<Capacity> {
+        require(tsSec.size == rrMs.size) { "ts and rr must align" }
+        val nn = ArrayList<Double>(rrMs.size)
+        val contiguous = ArrayList<Boolean>(rrMs.size)
+        var start = 0
+        for (i in 1..rrMs.size) {
+            if (i == rrMs.size || tsSec[i] - tsSec[i - 1] > GAP_SEC) {
+                val c = RrArtifactClassifier.clean(rrMs.subList(start, i))
+                nn.addAll(c.nn)
+                // A segment's first beat already carries contiguous = false from the cleaner.
+                contiguous.addAll(c.contiguous)
+                start = i
+            }
+        }
+        return evaluate(nn, contiguous)
     }
 
     fun evaluate(cleaned: RrArtifactClassifier.Cleaned): MetricEnvelope<Capacity> = evaluate(cleaned.nn, cleaned.contiguous)
