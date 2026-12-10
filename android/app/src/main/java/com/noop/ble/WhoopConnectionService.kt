@@ -228,6 +228,8 @@ class WhoopConnectionService : Service() {
 
     /** The smart-alarm HR collector, alive for the life of the service. */
     private var alarmJob: Job? = null
+    /** MONOLITH (UPSTREAM.md row B3): the opt-in causal wake detector; inert while its Lab toggle is off. */
+    private var causalAlarm: io.demonad.monolith.alarm.CausalAlarmRunner? = null
 
     private val ble get() = (application as NoopApplication).ble
     private val repo get() = (application as NoopApplication).repository
@@ -610,6 +612,11 @@ class WhoopConnectionService : Service() {
         // app closed. If the service isn't running (user opted out of background) the hard deadline
         // still fires — that's the point of the fallback.
         alarmJob?.cancel()
+        causalAlarm?.stop()
+        causalAlarm = io.demonad.monolith.alarm.CausalAlarmRunner(
+            this, ble, repo, { (application as NoopApplication).let { it.sourceCoordinator.activeDeviceId.value ?: it.activeDeviceId } },
+            { ble.externalLog(it) },
+        ).also { it.start(scope) }
         alarmJob = scope.launch {
             val store = SmartAlarmStore.from(this@WhoopConnectionService)
             ble.state
@@ -670,7 +677,7 @@ class WhoopConnectionService : Service() {
                         val mins = (store.scheduledDeadlineMs - now) / 60_000L
                         ble.externalLog("Smart alarm: in wake window with live HR $hr bpm, deadline in $mins min")
                     }
-                    if (sleepWatcher.shouldWake(hr)) {
+                    if (sleepWatcher.shouldWake(hr) && causalAlarm?.suppressLegacy() != true) {
                         // advanceTo() returns silently when the OS will not honour an exact alarm (the
                         // API 31+ permission can be revoked AFTER the alarm was armed, leaving a
                         // deadline that can never be moved). Claiming "advancing" would then assert

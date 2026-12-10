@@ -176,4 +176,6 @@
     <string name="m_bounds_title">Stage minutes, evidence bound</string>
     <string name="m_bounds_row">%1$s [%2$d–%3$d min]</string>
     <string name="m_bounds_note">Evidence bound, not a clinical confidence interval.</string>
+    <string name="m_lab_alarm_toggle">Causal smart-alarm detector</string>
+    <string name="m_lab_alarm_detail">Decides the smart-alarm early wake from heart rate held above tonight\'s baseline, with RR and motion as support. 45 minutes before the window it asks for a normal sync to seed the baseline. It can only move the alarm earlier inside the window; the hard alarm is unchanged, and the standard detector takes over whenever this one cannot judge.</string>
 </resources>

@@ -21,6 +21,7 @@ import java.time.ZoneId
 object MonolithLab {
     const val KEY_PERSONAL_QUIET_LOAD = "monolith.lab.personalQuietLoad"
     const val KEY_LIPPONEN_RR = "monolith.lab.lipponenRr"
+    const val KEY_CAUSAL_ALARM = "monolith.lab.causalAlarm"
     private const val KEY_QUIET_HISTORY = "monolith.lab.quietHrrHistory"
     private const val HISTORY_KEEP_DAYS = 60L
 
@@ -29,6 +30,15 @@ object MonolithLab {
 
     var lipponenRr by mutableStateOf(false)
         private set
+
+    /** Read live by `alarm/CausalAlarmRunner` each 30 s tick, so no reinstall is needed. */
+    var causalAlarm by mutableStateOf(false)
+        private set
+
+    fun setCausalAlarm(ctx: Context, on: Boolean) {
+        causalAlarm = on
+        NoopPrefs.of(ctx.applicationContext).edit().putBoolean(KEY_CAUSAL_ALARM, on).apply()
+    }
 
     /** The installed RR window cleaner while [lipponenRr] is on, else null. */
     @Volatile
@@ -51,6 +61,7 @@ object MonolithLab {
         val app = ctx.applicationContext
         personalQuietLoad = NoopPrefs.of(app).getBoolean(KEY_PERSONAL_QUIET_LOAD, false)
         lipponenRr = NoopPrefs.of(app).getBoolean(KEY_LIPPONEN_RR, false)
+        causalAlarm = NoopPrefs.of(app).getBoolean(KEY_CAUSAL_ALARM, false)
         install(app)
     }
 
