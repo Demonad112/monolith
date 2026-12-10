@@ -1,0 +1,46 @@
+package io.demonad.monolith.analytics
+
+import io.demonad.monolith.trace.MetricEnvelope
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.sin
+
+class PrsaTest {
+    private fun wave(amp: Double, n: Int = 3000) = List(n) { 1000.0 + amp * sin(2 * PI * it / 6.0) }
+    private fun dc(nn: List<Double>, contiguous: List<Boolean> = List(nn.size) { it > 0 }) =
+        (Prsa.evaluate(nn, contiguous) as MetricEnvelope.Value).value
+
+    @Test fun definitionOnAHandWorkedSeries() {
+        // One anchor at i=3 (1010 > 1000): (1010 + 1020 - 1000 - 990) / 4 = 10. i=4 is also an anchor:
+        // (1020 + 1000 - 1010 - 1000) / 4 = 2.5. Mean 6.25.
+        val nn = listOf(1000.0, 990.0, 1000.0, 1010.0, 1020.0, 1000.0)
+        val env = Prsa.evaluate(nn, List(nn.size) { it > 0 })
+        assertTrue(env is MetricEnvelope.Abstain) // 2 anchors < NEED_ANCHORS
+        assertEquals(2.0, env.evidence.first { it.name == "dc_anchors" }.value!!, 0.0)
+    }
+
+    @Test fun tracksTheInjectedModulationNotAConstant() {
+        val small = dc(wave(10.0)); val large = dc(wave(30.0))
+        assertTrue(small.dc > 0 && small.ac < 0)
+        assertEquals(3.0, large.dc / small.dc, 0.1)
+        assertTrue(large.anchors >= Prsa.TRUSTED_ANCHORS)
+    }
+
+    @Test fun beatsChangingMoreThanFivePercentAreNotAnchors() {
+        val jumpy = List(3000) { if (it % 2 == 0) 900.0 else 1000.0 } // 11 % steps
+        assertTrue(Prsa.evaluate(jumpy, List(jumpy.size) { it > 0 }) is MetricEnvelope.Abstain)
+    }
+
+    @Test fun windowsNeverSpanABrokenSegment() {
+        val nn = wave(20.0)
+        val all = dc(nn)
+        val broken = dc(nn, List(nn.size) { it > 0 && it % 6 != 2 })
+        assertTrue(broken.anchors < all.anchors)
+    }
+
+    @Test fun flatSeriesAbstains() {
+        assertEquals("thin_coverage", (Prsa.evaluate(List(3000) { 1000.0 }, List(3000) { it > 0 }) as MetricEnvelope.Abstain).reason.wire)
+    }
+}
