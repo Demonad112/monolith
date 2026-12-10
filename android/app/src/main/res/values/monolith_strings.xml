@@ -182,4 +182,8 @@
     <string name="m_alert_title">Alertness forecast</string>
     <string name="m_alert_line">Low point %1$s–%2$s (lowest %3$s)</string>
     <string name="m_alert_note">Model output (Åkerstedt–Folkard three-process), unitless, from your last 3 nights and the Shift-Work Mode target sleep. Not a fatigue or safety assessment; it does not know a shifted body clock.</string>
+    <string name="m_cusum_title">Drift Audit: slow creep</string>
+    <string name="m_cusum_clear">No sustained drift. RHR %1$s, HRV %2$s (flags at %3$s)</string>
+    <string name="m_cusum_flag">Sustained drift. RHR %1$s, HRV %2$s (flags at %3$s)</string>
+    <string name="m_cusum_note">Page CUSUM over the last 14 days against days 14 to 41 back: small daily rises in resting HR or drops in HRV add up. A pattern in your own numbers, not a diagnosis.</string>
 </resources>

@@ -62,6 +62,7 @@ fun MonolithVitalsScreen(vm: AppViewModel, nav: MonolithNav) {
     ) {
         item { HrvTrend(days.take(14).reversed(), prior) }
         item { VitalsMonitor(day, prior, nav) }
+        item { DriftCusumCard(days, day?.day) }
         item { IntakeCard(vm, nav) }
         item {
             EvenRow {
