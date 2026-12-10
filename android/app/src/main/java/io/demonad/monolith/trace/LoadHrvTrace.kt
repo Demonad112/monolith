@@ -50,6 +50,8 @@ data class LoadTrace(
     val chronic: Double?,
     val acwr: Double?,
     val acwrBand: ReadinessEngine.Copy?,
+    /** B1: the personal quiet load behind [effort], when the Lab toggle scored this day. */
+    val quiet: io.demonad.monolith.analytics.PersonalQuietTrace? = null,
 )
 
 data class HrvTrace(
@@ -89,7 +91,7 @@ object LoadHrvTrace {
     ): Pair<Double?, String?> {
         var line: String? = null
         val value = StrainScorer.strain(hr, maxHR = maxHR, restingHR = restingHR, method = method, sex = sex,
-            diag = { line = it }, day = day)
+            diag = { line = it }, day = day, banisterHook = StrainScorer.dailyBanisterHook)
         return value to line
     }
 
@@ -125,6 +127,7 @@ object LoadHrvTrace {
         shown: Double?,
         live: Pair<Double?, String?>?,
         recomputed: Pair<Double?, String?>?,
+        quiet: io.demonad.monolith.analytics.PersonalQuietTrace? = null,
     ): LoadTrace {
         val useLive = live?.first != null && shown != null && live.first == shown && live.second != null
         val (value, line, source) = when {
@@ -139,6 +142,7 @@ object LoadHrvTrace {
             day = day, shown = shown, effort = value, source = source,
             funnel = line?.let(::parseFunnel), line = line,
             acute = evidence?.acute, chronic = evidence?.chronic, acwr = r.acwr, acwrBand = signal?.detailRes,
+            quiet = quiet?.takeIf { line?.let(::parseFunnel)?.method == "banister" },
         )
     }
 

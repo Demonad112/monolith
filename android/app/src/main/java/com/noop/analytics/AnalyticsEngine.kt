@@ -871,6 +871,10 @@ object AnalyticsEngine {
         val effMaxHR: Double? = maxHROverride
             ?: if (profile.age > 0) StrainScorer.tanakaHRmax(profile.age) else null
         val restForStrain = restingHRDaily?.toDouble() ?: StrainScorer.defaultRestingHR
+        // MONOLITH seam (B1): null unless the Lab toggle installed a hook, and only under BANISTER.
+        val banisterHook = StrainScorer.dailyBanisterHook?.takeIf { effortMethod == StrainScorer.Method.BANISTER }
+        banisterHook?.observeDay(day, dayHr ?: hr, allSessions.map { it.start..it.end }, restForStrain,
+            effMaxHR ?: StrainScorer.defaultMaxHR().toDouble())
         val strain = StrainScorer.strain(
             hr = dayHr ?: hr,
             maxHR = effMaxHR,
@@ -882,6 +886,7 @@ object AnalyticsEngine {
             // `workout detect` and `sleep-detect` lines beside it already use.
             diag = strainDiag,
             day = day,
+            banisterHook = banisterHook,
         )
         // #2438 step 0 asks two things of a contributed log: whether the day was scored against the
         // user's own setting or against the age formula, and how far the day's own heart rate ran above

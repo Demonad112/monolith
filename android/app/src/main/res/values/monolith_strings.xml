@@ -147,4 +147,18 @@
     <string name="monolith_shift_minus">Earlier</string>
     <string name="monolith_shift_plus">Later</string>
     <string name="monolith_shift_day">Day %1$d · sleep %2$s–%3$s · light %4$s–%5$s · dim from %6$s</string>
+    <string name="m_lab_title">MONOLITH Lab</string>
+    <string name="m_lab_detail">Scoring upgrades under test. Each replaces one method while on. Turning one on or off does not rewrite days already stored; the next analysis pass rescores the days it covers.</string>
+    <string name="m_lab_quiet_toggle">Personal quiet load</string>
+    <string name="m_lab_quiet_detail">Banister Systemic Load only. Replaces the fixed 10% HRR resting cost with your own quiet waking level (median of the last 28 days, needs 3). Exercise minutes are never offset by quiet minutes.</string>
+    <string name="m_trace_quiet">Personal quiet load</string>
+    <string name="m_trace_quiet_q">Quiet level q</string>
+    <string name="m_trace_quiet_q_row">%1$s %% HRR</string>
+    <string name="m_trace_quiet_days">Baseline days</string>
+    <string name="m_trace_quiet_status_trusted">trusted</string>
+    <string name="m_trace_quiet_status_calibrating">calibrating</string>
+    <string name="m_trace_quiet_abstain">Personal q abstains (%1$s), so this day uses the fixed 10%% HRR recipe.</string>
+    <string name="m_trace_quiet_living">Living block TRIMP</string>
+    <string name="m_trace_quiet_exercise">Exercise block TRIMP</string>
+    <string name="m_trace_quiet_net">Net TRIMP</string>
 </resources>

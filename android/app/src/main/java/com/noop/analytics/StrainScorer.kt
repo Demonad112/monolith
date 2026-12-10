@@ -156,6 +156,26 @@ object StrainScorer {
     }
     val lnStrainDenominator: Double get() = ln(strainDenominator)
 
+    /**
+     * MONOLITH seam (UPSTREAM.md row B1): an optional replacement for the Banister DAILY TRIMP. Null
+     * everywhere by default, and [strain] only consults a hook its caller passes in, so every upstream
+     * caller and test is byte-identical. [trimp] returning null keeps upstream's floored recipe for that
+     * call (the personal baseline abstains). Android-only, no Swift twin: nothing here crosses `.noopbak`.
+     */
+    interface BanisterDailyHook {
+        fun trimp(
+            hr: List<HrSample>, restingHR: Double, hrReserve: Double, durations: List<Double>,
+            c: BanisterCoefficients,
+        ): Double?
+
+        /** Called by the daily pass, before Effort is scored, with the day's HR and sleep windows. */
+        fun observeDay(day: String, dayHr: List<HrSample>, sleepWindows: List<LongRange>, restingHR: Double, maxHR: Double) {}
+    }
+
+    /** The installed daily hook; set only by MONOLITH Lab (`monolith.lab.personalQuietLoad`). */
+    @Volatile
+    var dailyBanisterHook: BanisterDailyHook? = null
+
     /** Fallback per-sample duration (minutes) — 1 s at 1 Hz. */
     const val fallbackSampleMin: Double = 1.0 / 60.0
 
@@ -700,6 +720,8 @@ object StrainScorer {
         // days. Callers hand this in for the day worth explaining, not for all of them.
         diag: ((String) -> Unit)? = null,
         day: String = "",
+        // MONOLITH seam (B1): consulted only under BANISTER, only when the caller passes one.
+        banisterHook: BanisterDailyHook? = null,
     ): Double? {
         val resolvedDenominator = denominator ?: logMapDenominator(method, sex)
         val effMax = maxHR ?: defaultMaxHR().toDouble()
@@ -731,8 +753,9 @@ object StrainScorer {
                 val c = banisterCoefficients(sex.lowercase().startsWith("f"))
                 // Excess over the sedentary baseline for the SAME span, floored at zero. Without this a
                 // desk day scores ~45 on a 0-100 axis whose bottom is supposed to be no exertion (#1624).
-                banisterTRIMP(hr, restingHR, hrReserve, durations, c,
-                    floorRatePerMinute = banisterBaselineRatePerMinute(c))
+                banisterHook?.trimp(hr, restingHR, hrReserve, durations, c)
+                    ?: banisterTRIMP(hr, restingHR, hrReserve, durations, c,
+                        floorRatePerMinute = banisterBaselineRatePerMinute(c))
             }
             Method.EDWARDS -> {
                 edwardsTRIMP(hr, restingHR, hrReserve, durations)

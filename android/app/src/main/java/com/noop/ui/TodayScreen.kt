@@ -1054,6 +1054,7 @@ fun TodayScreen(
                 sex = profileStore.sex,
                 diag = { liveTodayStrainLine = it },
                 day = selectedDayKey,
+                banisterHook = StrainScorer.dailyBanisterHook, // MONOLITH seam (B1); null unless Lab-enabled
             )
         } else {
             null

@@ -74,7 +74,8 @@ fun FormulaTraceDrawer(
         if (tab != TraceTab.LOAD) return@produceState
         val useLive = liveEffort?.first != null && liveEffort?.first == shownEffort
         val recomputed = if (useLive) null else recomputeEffort?.invoke()
-        value = LoadHrvTrace.load(days, day.day, shownEffort, liveEffort, recomputed)
+        value = LoadHrvTrace.load(days, day.day, shownEffort, liveEffort, recomputed,
+            quiet = io.demonad.monolith.lab.MonolithLab.quietHook?.traceFor(day.day))
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Palette.surfaceBase) {
         Column(
@@ -272,6 +273,7 @@ private fun LoadSection(t: LoadTrace?) {
             }
         }
     }
+    t.quiet?.let { QuietSection(it) }
     InstrumentPanel(title = stringResource(R.string.monolith_trace_load_acwr)) {
         if (t.acwr == null || t.acute == null || t.chronic == null) {
             Note(stringResource(R.string.monolith_trace_load_acwr_none))
@@ -282,6 +284,27 @@ private fun LoadSection(t: LoadTrace?) {
         }
     }
     t.line?.let { RawLines(listOf(it)) }
+}
+
+@Composable
+private fun QuietSection(t: io.demonad.monolith.analytics.PersonalQuietTrace) {
+    InstrumentPanel(title = stringResource(R.string.m_trace_quiet)) {
+        when (val q = t.q) {
+            is MetricEnvelope.Value -> {
+                TraceRow(stringResource(R.string.m_trace_quiet_q), stringResource(R.string.m_trace_quiet_q_row, f1(q.value * 100.0)))
+                TraceRow(stringResource(R.string.m_trace_quiet_days),
+                    "${q.evidence.firstOrNull()?.value?.toInt() ?: 0} · " + stringResource(
+                        if (q.status == MetricEnvelope.Status.TRUSTED) R.string.m_trace_quiet_status_trusted
+                        else R.string.m_trace_quiet_status_calibrating))
+            }
+            is MetricEnvelope.Abstain -> Note(stringResource(R.string.m_trace_quiet_abstain, q.reason.wire))
+        }
+        t.net?.let { n ->
+            TraceRow(stringResource(R.string.m_trace_quiet_living), f1(n.living))
+            TraceRow(stringResource(R.string.m_trace_quiet_exercise), f1(n.exercise))
+            TraceRow(stringResource(R.string.m_trace_quiet_net), f1(n.net))
+        }
+    }
 }
 
 @Composable
