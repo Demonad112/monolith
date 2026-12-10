@@ -105,6 +105,7 @@ fun DevicesSheet(vm: AppViewModel, onDismiss: () -> Unit, onManage: () -> Unit) 
                 }
             }
         }
+        DataWithheldNotice(vm)
         EvenRow {
             MetalButton(stringResource(if (live.connected) R.string.m_sync_now else R.string.m_connect),
                 onClick = { if (live.connected) vm.syncNow() else vm.connect() }, cta = true, modifier = Modifier.weight(1f))

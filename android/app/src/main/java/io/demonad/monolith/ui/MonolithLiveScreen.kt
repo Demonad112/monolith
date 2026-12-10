@@ -88,6 +88,7 @@ fun MonolithLiveScreen(vm: AppViewModel, nav: MonolithNav) {
     }
 
     val bpm = live.heartRate?.takeIf { live.connected && it > 0 }
+    val withheld = dataWithheldCopy(rememberDataWithheldState(vm))
     val tiz = remember(workout?.samples?.size) { workout?.samples?.takeIf { it.size > 1 }?.let { HrZones.timeInZone(it, zoneSet) } }
     val zoneTotal = tiz?.seconds?.sum()?.takeIf { it > 0 }
     val currentZone = bpm?.let { zoneSet.zoneNumber(it.toDouble()) }
@@ -161,6 +162,7 @@ fun MonolithLiveScreen(vm: AppViewModel, nav: MonolithNav) {
                 Text(stringResource(R.string.m_pulse_note), style = MonolithText.monoSmall, color = ObsidianPalette.slate, modifier = Modifier.padding(top = 8.dp))
             }
         }
+        if (withheld != null) item { DataWithheldPlate(withheld) }
         if (reading != null) {
             item {
                 val phase = TrainingPhasePrefs.phase
