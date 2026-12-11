@@ -97,6 +97,6 @@ class HrvSwsTest {
     }
 
     private companion object {
-        const val PINNED_DEFAULT_BITS = 0L
+        const val PINNED_DEFAULT_BITS = 4629888066921343659L
     }
 }
