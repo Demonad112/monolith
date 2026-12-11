@@ -221,4 +221,19 @@
     <string name="m_pct_strain">Load</string>
     <string name="m_pct_abstain">%1$s: no reading (%2$s)</string>
     <string name="m_pct_note">P82 means today is higher than 82% of your own last 90 days (ties count half). Position, not a grade: a high resting-HR or load percentile is not good or bad by itself, and it says nothing about why.</string>
+    <string name="m_wx_title">Weather</string>
+    <string name="m_wx_line">%1$s °C, feels %2$s °C · %3$s · humidity %4$s%% · wind %5$s km/h</string>
+    <string name="m_wx_note">Current conditions from Open-Meteo for your approximate location, rounded to a 0.1° grid (about 11 km) before it leaves the phone. Context only: no score uses it and nothing is stored.</string>
+    <string name="m_wx_clear">Clear</string>
+    <string name="m_wx_partly">Partly cloudy</string>
+    <string name="m_wx_overcast">Overcast</string>
+    <string name="m_wx_fog">Fog</string>
+    <string name="m_wx_drizzle">Drizzle</string>
+    <string name="m_wx_rain">Rain</string>
+    <string name="m_wx_snow">Snow</string>
+    <string name="m_wx_showers">Showers</string>
+    <string name="m_wx_thunder">Thunderstorm</string>
+    <string name="m_wx_unknown">Unknown sky</string>
+    <string name="m_set_weather">Weather context</string>
+    <string name="m_set_weather_detail">Shows current weather on the Vitals tab. Asks for approximate location only and sends Open-Meteo a 0.1° grid cell (about 11 km), never your exact position. Display only; off by default.</string>
 </resources>

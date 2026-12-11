@@ -7,6 +7,7 @@ import io.demonad.monolith.load.HypertrophyLoadPrefs
 import io.demonad.monolith.protocol.ProtocolLog
 import io.demonad.monolith.shift.ShiftWorkPrefs
 import io.demonad.monolith.theme.MonolithSkin
+import io.demonad.monolith.weather.WeatherPrefs
 
 /** The one MONOLITH start-up hook, called from MainActivity.onCreate. Cheap: prefs reads only. */
 object MonolithBoot {
@@ -17,5 +18,6 @@ object MonolithBoot {
         ProtocolLog.installOnce(ctx)
         MonolithSkin.load(ctx)            // palette mode, five-tab shell, splash
         TaskerBridge.load(ctx)            // E1 automation toggles + token
+        WeatherPrefs.load(ctx)            // E2 weather card switch (default off)
     }
 }
