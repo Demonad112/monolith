@@ -633,7 +633,7 @@ object AnalyticsEngine {
             ?.let { p -> providedSleep.firstOrNull { it.start == p.start && it.end == p.end }?.restingHR }
         val restingHRDaily: Int? = providedPrimaryRHR ?: primarySession?.restingHR
         // Daily avg HRV = in-bed-weighted mean of per-session avg HRV.
-        val avgHRVDaily: Double? = if (deepHrvWindow) {
+        val avgHRVDefault: Double? = if (deepHrvWindow) {
             // #141: WHOOP-style HRV — pool RMSSD over DEEP-stage 5-min windows only (slow-wave sleep),
             // instead of the whole-night mean below. Reuses the SAME sessionHrvWindows the HRV trace is
             // built from, so the displayed value equals the `deepOnly` figure the trace logs. rr is sorted
@@ -673,6 +673,16 @@ object AnalyticsEngine {
                 if (weight > 0) total / weight else null
             }
         }
+
+        // MONOLITH seam (F1): with the Lab hook installed, a night that has an upstream HRV (so the #1118
+        // refusal still wins) and no deep-window preference may take the hook's value instead; null from the
+        // hook keeps upstream. Hook null (default) is `avgHRVDefault` unchanged.
+        val avgHRVDaily: Double? = HrvAnalyzer.nightlyHook
+            ?.takeIf { !deepHrvWindow && avgHRVDefault != null }
+            ?.let { hook ->
+                val rrSorted = rr.sortedBy { it.ts }
+                hook.night(physiologySessions.flatMap { s -> SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, s.stages) })
+            } ?: avgHRVDefault
 
         // Five-minute SDNN index over R-R intervals inside the matched sleep sessions. This preserves the
         // timestamps needed for segmentation and stays distinct from avgHrv (RMSSD). The half-open sleep

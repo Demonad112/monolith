@@ -153,7 +153,7 @@ Build order: B0 → B1 → B2 → B4 → B3. B3 last because it touches live ala
 | C5 | CVHR apnea screen (Hayano 2011) | Default-off. Labelled "screen, not diagnosis". Needs B2. | Done #30 (Lab, off) |
 | D | Percentile-of-you badges, overreaching conjunction (load ratio × multi-night RHR) | Uses the envelope. Non-causal wording. | Done #31, #34 |
 | E | Tasker inbound buzz (per-install token, explicit package, 1.5 s rate limit) + outbound DOUBLE_TAP; weather context (network is allowed per V2 Decision 1) | Power-user value. BLE write goes through the existing curated buzz command only. | E1 #34, E2 #37; hardware evidence open (V2, V3) |
-| F1 | Lab toggle `monolith.lab.hrvSws`: nightly RMSSD from SWS-staged 5-min windows, fallback to pooled whole-night, abstain on thin coverage | Method cited to papers (Herzig et al. 2017), not to the my-whoop audit. | Open (STATE) |
+| F1 | Lab toggle `monolith.lab.hrvSws`: nightly RMSSD from SWS-staged 5-min windows, fallback to pooled whole-night, abstain on thin coverage | Method cited to papers (Herzig et al. 2017), not to the my-whoop audit. | Done (Lab, off) |
 | F2 | Running VO2max (Lab, off): ACSM running equation + HR-VO2 fit from GPS running workouts | Replaces the earlier "D-defer" row; beside upstream's non-exercise estimate, not replacing it. Depends on V3. | Open (STATE) |
 | F3 | 100 Hz pedometer: spike first, report only | Needs a raw IMU stream (battery cost). Drop if it needs a new BLE command. | Open (STATE), may be dropped |
 | Always | Lint re-enable (L1), Kotlin 2.0 / AGP bump (L2) | Phase 8, only when upstream sync stops. | Open (STATE) |
