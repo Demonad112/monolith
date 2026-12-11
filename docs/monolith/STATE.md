@@ -21,7 +21,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | Monolith-only CLAUDE.md, single state file, `.claude/settings.json` | #33 |
 | D2 overreaching conjunction (Vitals); `tools/verify.sh`; Robolectric jars offline | #34 |
 | E1 Tasker bridge: inbound buzz (token, 1.5 s, curated buzz only) + outbound DOUBLE_TAP | #34 |
-| E2 weather card (Open-Meteo, 0.1° grid, Vitals, off) + COARSE location fix | this PR (draft) |
+| E2 weather card (Open-Meteo, 0.1° grid, Vitals, off) + COARSE location fix | #37 (draft) |
 
 ## Open, in order
 
