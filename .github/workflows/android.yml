@@ -41,7 +41,8 @@ jobs:
         run: ./gradlew assembleFullDebug
 
       - name: Run unit tests
-        run: ./gradlew testFullDebugUnitTest
+        # --no-build-cache: tests must execute, never come FROM-CACHE (a doc-only PR cannot pass on a cached result).
+        run: ./gradlew --no-build-cache testFullDebugUnitTest
 
       - name: Permission allowlist
         working-directory: .
