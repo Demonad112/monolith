@@ -17,8 +17,7 @@
       "Bash(git push * -f*)",
       "Bash(git push * +*)",
       "Bash(git push origin main*)",
-      "Bash(git push * *:main*)",
-      "Edit(**/.github/workflows/**)"
+      "Bash(git push * *:main*)"
     ]
   }
 }
