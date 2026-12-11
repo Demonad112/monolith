@@ -4,10 +4,11 @@
     "allow": [
       "Bash(./gradlew *)",
       "Bash(bash ci/check-*.sh)",
-      "Bash(gh pr create *)",
-      "Bash(gh pr view *)",
-      "Bash(gh pr checks *)",
-      "Bash(gh api -X POST repos/Demonad112/monolith/pulls/*/ccr/ready_for_review)"
+      "Bash(gh api -X POST repos/Demonad112/monolith/pulls/*/ccr/ready_for_review)",
+      "Bash(tools/verify.sh*)",
+      "Bash(bash tools/verify.sh*)",
+      "Bash(gh api repos/Demonad112/monolith/*)",
+      "Bash(git push -u origin claude/*)"
     ],
     "deny": [
       "Bash(git push --force*)",
