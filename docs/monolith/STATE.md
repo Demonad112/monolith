@@ -33,7 +33,6 @@ latest `origin/main`, draft first, merge commits, STATE updated in the same PR, 
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| H2 | CI: run the `android.yml` test step with `--no-build-cache` so doc-only PRs can't pass from cache. Lift the `.github/workflows/**` deny for that session only | `claude/h2-ci-nocache` | H1 | CI log shows tests executed, not FROM-CACHE |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel from day one | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F2 | Running VO2max (Lab, off): GPS running workouts only; per-segment speed to VO2 via the ACSM running equation, linear HR-VO2 fit extrapolated to HRmax; abstain on non-running, < 10 min steady pace, no route, poor fit (R² gate) | `claude/f2-run-vo2max` | V3 | engine + test + card; sits beside upstream's non-exercise `FitnessAgeEngine.estimateVO2max`, does not replace it |
@@ -43,7 +42,7 @@ latest `origin/main`, draft first, merge commits, STATE updated in the same PR, 
 | L2 | Kotlin 2.0 + AGP bump (now Kotlin 1.9.24, AGP 8.5.2, KSP 1.9.24-1.0.20, Compose compiler 1.5.14): Compose compiler Gradle plugin, KSP 2, regen `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: H1 -> (H2, F1, P1 in any order); V1-V5 in parallel; B2t and F2 when their V data lands; F3 spike after V;
+Order: H1 -> (F1, P1 in any order); V1-V5 in parallel; B2t and F2 when their V data lands; F3 spike after V;
 L1 -> L2 -> R1.
 
 Decisions (recommended, not yet confirmed by Addy):
