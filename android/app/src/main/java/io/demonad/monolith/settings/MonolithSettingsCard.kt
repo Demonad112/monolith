@@ -108,6 +108,12 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
                 checked = io.demonad.monolith.lab.MonolithLab.causalAlarm,
                 onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setCausalAlarm(context, it) },
             )
+            SettingsToggleRow(
+                title = stringResource(R.string.m_lab_cvhr_toggle),
+                detail = stringResource(R.string.m_lab_cvhr_detail),
+                checked = io.demonad.monolith.lab.MonolithLab.cvhrScreen,
+                onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setCvhrScreen(context, it) },
+            )
             SettingsRowDivider()
 
             // Shift-work mode

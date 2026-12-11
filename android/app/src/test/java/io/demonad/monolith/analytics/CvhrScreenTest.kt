@@ -45,4 +45,23 @@ class CvhrScreenTest {
         val x = CvhrScreen.resample(listOf(1000.0, 2000.0, 1000.0))
         assertEquals(listOf(1000.0, 2000.0, 2000.0, 1000.0), x.toList())
     }
+
+    /** Stored timestamps for [nn], with a [gapS]-second hole inserted before every [every]-th beat. */
+    private fun stamps(nn: List<Double>, every: Int, gapS: Long): List<Long> {
+        var t = 0.0; var shift = 0L
+        return nn.mapIndexed { i, r -> if (i > 0 && i % every == 0) shift += gapS; t += r / 1000; t.toLong() + shift }
+    }
+
+    @Test fun fromBeatsMatchesEvaluateWithoutGaps() {
+        val nn = series(60)
+        val viaBeats = (CvhrScreen.fromBeats(stamps(nn, Int.MAX_VALUE, 0), nn) as MetricEnvelope.Value).value
+        assertEquals(perHour(nn), viaBeats.perHour, 1e-9)
+    }
+
+    @Test fun fromBeatsBreaksAtStoredGaps() {
+        // A 10-minute hole every 200 beats: every gap-free piece is under 5 min, so nothing is analysed,
+        // even though the beat sums alone would close the holes into one long segment.
+        val nn = series(60)
+        assertTrue(CvhrScreen.fromBeats(stamps(nn, 200, 600), nn) is MetricEnvelope.Abstain)
+    }
 }

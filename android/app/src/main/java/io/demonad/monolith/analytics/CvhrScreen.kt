@@ -11,7 +11,8 @@ import io.demonad.monolith.trace.MetricEnvelope
  * this is NOT the paper's ACAT implementation and has not been validated against polysomnography:
  *
  * 1. Each clean segment of the B2 NN series ([RrArtifactClassifier.clean]) is resampled to 1 Hz by
- *    step-hold; segments shorter than [MIN_SEGMENT_S] are skipped.
+ *    step-hold; segments shorter than [MIN_SEGMENT_S] are skipped. [fromBeats] also breaks the series at
+ *    stored time gaps ([Prsa.cleanAcrossGaps]), which the beat-sum resample would otherwise close up.
  * 2. Trend = centred moving average over [TREND_S] seconds.
  * 3. A dip is a run of seconds with RR below trend by at least [DEPTH_FRAC], lasting [MIN_DIP_S] to
  *    [MAX_DIP_S] seconds.
@@ -80,6 +81,10 @@ object CvhrScreen {
         }
         return counted
     }
+
+    /** Stored beats ([tsSec] ascending, [rrMs] aligned), split at time gaps and B2-cleaned per segment. */
+    fun fromBeats(tsSec: List<Long>, rrMs: List<Double>): MetricEnvelope<Screen> =
+        Prsa.cleanAcrossGaps(tsSec, rrMs).let { (nn, contiguous) -> evaluate(nn, contiguous) }
 
     fun evaluate(cleaned: RrArtifactClassifier.Cleaned): MetricEnvelope<Screen> = evaluate(cleaned.nn, cleaned.contiguous)
 

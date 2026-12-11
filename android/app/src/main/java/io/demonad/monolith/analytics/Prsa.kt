@@ -46,7 +46,11 @@ object Prsa {
      * Stored beats ([tsSec] ascending, [rrMs] aligned) split at time gaps over [GAP_SEC], each segment
      * cleaned by B2 on its own, then joined with the joins marked non-contiguous.
      */
-    fun fromBeats(tsSec: List<Long>, rrMs: List<Double>): MetricEnvelope<Capacity> {
+    fun fromBeats(tsSec: List<Long>, rrMs: List<Double>): MetricEnvelope<Capacity> =
+        cleanAcrossGaps(tsSec, rrMs).let { (nn, contiguous) -> evaluate(nn, contiguous) }
+
+    /** The gap split [fromBeats] uses, as (nn, contiguous); shared with C5 ([CvhrScreen.fromBeats]). */
+    fun cleanAcrossGaps(tsSec: List<Long>, rrMs: List<Double>): Pair<List<Double>, List<Boolean>> {
         require(tsSec.size == rrMs.size) { "ts and rr must align" }
         val nn = ArrayList<Double>(rrMs.size)
         val contiguous = ArrayList<Boolean>(rrMs.size)
@@ -60,7 +64,7 @@ object Prsa {
                 start = i
             }
         }
-        return evaluate(nn, contiguous)
+        return nn to contiguous
     }
 
     fun evaluate(cleaned: RrArtifactClassifier.Cleaned): MetricEnvelope<Capacity> = evaluate(cleaned.nn, cleaned.contiguous)
