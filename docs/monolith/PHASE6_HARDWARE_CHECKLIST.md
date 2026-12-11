@@ -67,7 +67,7 @@ Record each item as **PASS**, **FAIL** (attach a Test Centre bundle) or **N/A** 
 | # | Check | Pass criterion |
 |---|---|---|
 | 5.1 | Screenshots | Today, Live, Sleep, Strain/Workouts on Obsidian (dark). Save to `docs/monolith/screenshots/` |
-| 5.2 | Vocabulary | No "Charge", "Effort", "Rest" (as a score), "Recovery", "Strain", "Journal" or "NOOP" in the UI outside WHOOP comparisons and release notes. Hardcoded Kotlin labels are a known gap (see HANDOFF.md); note each one you see with its screen |
+| 5.2 | Vocabulary | No "Charge", "Effort", "Rest" (as a score), "Recovery", "Strain", "Journal" or "NOOP" in the UI outside WHOOP comparisons and release notes. Hardcoded Kotlin labels are a known gap (see archive/HANDOFF.md); note each one you see with its screen |
 | 5.3 | Language picker | Not shown in Settings → Appearance |
 | 5.4 | FormulaTrace | Settings → Today hero → Instruments. Tap the matrix: Readiness score in the drawer rounds to the ring's number; Restoration tab rounds to the Rest ring for a night scored on the phone. An imported day shows the mismatch note instead of a silent second number |
 | 5.5 | Contributors link | Drawer → Open contributors opens upstream's Charge breakdown |

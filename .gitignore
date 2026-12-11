@@ -119,3 +119,7 @@ tools/linux-capture/*.db-wal
 tools/linux-capture/*.db-shm
 tools/linux-capture/captures/
 /up.patch
+
+# ── Claude Code ─────────────────────────────────────────────────
+# Personal overrides stay local; the shared .claude/settings.json is committed.
+.claude/settings.local.json

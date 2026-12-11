@@ -1,3 +1,5 @@
+> Archived 2026-12-11; STATE.md is the only state file.
+
 # MONOLITH v2: Handoff 8 (2026-12-10)
 
 Project paused by Addy mid-Phase C. Start with `docs/monolith/STATE.md` (one-page status and resume

@@ -47,7 +47,7 @@ One PR per item, merged with merge commits.
 - README: update status and remove the false "preserved at tag" wording until the tag exists.
 - `UPSTREAM.md`: delete line 47 (keep 45, the fuller row).
 - `MONOLITH_V2_PLAN.md`: status header; fix `:156` to `80b8a80`.
-- `HANDOFF.md`: write Handoff 7.
+- `HANDOFF.md`: write Handoff 7 (now `archive/HANDOFF.md`; `STATE.md` is the state file).
 - New `docs/monolith/PARITY_POLICY.md`: decision 10 above.
 - Create `tools/sync-upstream.sh` (Phase 7 promised it).
 - The tag must be pushed by you locally: `git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final`.
@@ -199,7 +199,7 @@ Build order: B0 → B1 → B2 → B4 → B3. B3 last because it touches live ala
 ```
 Repo: Demonad112/monolith (main @ a902e47). Working spec: the "MONOLITH: Verified Next-Steps Plan & Spec (v1, 2026-12-10)" pasted below. It supersedes the earlier SPEC_PhaseA/PhaseB and audit docs.
 
-Rules: read AGENTS.md + docs/monolith/HANDOFF.md + UPSTREAM.md first. New code goes under io.demonad.monolith.* (Android-only, no Swift twin). Edits to com.noop.* are minimal, additive hooks, each logged in UPSTREAM.md. Copy no OpenStrap AGPL code: implement from the cited papers. Every scoring change sits behind a monolith.lab.* toggle (default OFF) that swaps the method at the existing seam (no shadow/dual compute). Upstream default scores must stay byte-identical with the toggle OFF. One concern per PR, merge commits, draft PRs. Run assembleFullDebug + testFullDebugUnitTest + ci/check-*.sh before marking ready.
+Rules: read CLAUDE.md + docs/monolith/STATE.md + UPSTREAM.md first. New code goes under io.demonad.monolith.* (Android-only, no Swift twin). Edits to com.noop.* are minimal, additive hooks, each logged in UPSTREAM.md. Copy no OpenStrap AGPL code: implement from the cited papers. Every scoring change sits behind a monolith.lab.* toggle (default OFF) that swaps the method at the existing seam (no shadow/dual compute). Upstream default scores must stay byte-identical with the toggle OFF. One concern per PR, merge commits, draft PRs. Run assembleFullDebug + testFullDebugUnitTest + ci/check-*.sh before marking ready.
 
 Task now: Phase A1 (hygiene) then A2 (DataWithheldDetector) exactly as specified in §3. Before A2, check whether upstream ryanbr/noop has shipped a lockout/withheld-data fix after 2a1de76, and report the result. For A2, first locate where the offload "nothing-banked" outcome and EmptySyncTracker live, then propose the hook points before coding.
 
