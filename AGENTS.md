@@ -89,11 +89,19 @@ Swift. So:
 
 ### Prerequisites (toolchain & packages)
 Versions are pinned by the repo — install these before the loops below:
-- **JDK 17** — Android + Gradle (`sourceCompatibility`/`jvmTarget` are 17 in `android/app/build.gradle.kts`).
+- **JDK 17** — Android + Gradle (`sourceCompatibility`/`jvmTarget` are 17 in `android/app/build.gradle.kts`;
+  `android.yml` uses Temurin 17). A newer JDK (e.g. 21) also runs Gradle 8.7 and still emits 17 bytecode.
   Gradle **8.7** is provisioned by `android/gradlew`; don't install a system Gradle.
-- **Android SDK** — `platform-tools`, `platforms;android-34`, `build-tools;34.0.0` (match `compileSdk` /
-  build-tools in `android/app/build.gradle.kts`). Point Gradle at it via `android/local.properties`
-  (`sdk.dir=…`, gitignored) or `$ANDROID_HOME`.
+- **Android SDK** — `platform-tools`, `platforms;android-35`, `build-tools;35.0.0` (`compileSdk = 35` in
+  `android/app/build.gradle.kts`; AGP picks its default build-tools, 35.0.0 is what is installed and
+  verified). Point Gradle at it via `android/local.properties` (`sdk.dir=…`, gitignored) or `$ANDROID_HOME`.
+  **Cloud sessions:** the environment setup script installs the SDK at `/opt/android-sdk` and sets
+  `ANDROID_HOME`; do not install or vendor the SDK from the repo. If `$ANDROID_HOME/platforms` is
+  empty, stop and report it rather than installing.
+- **Run the §7 Gradle checks locally before opening a PR; CI is confirmation, not the first run.** From the
+  repo root: `cd android && ./gradlew --no-build-cache --rerun-tasks assembleFullDebug testFullDebugUnitTest`,
+  then `bash ci/check-design-tokens.sh && bash ci/check-vocabulary.sh && bash ci/check-permissions.sh`
+  (see `docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md` §7; `check-permissions.sh` needs the assembled manifest).
 - **Swift toolchain ≥ 5.9** — the pure packages declare `swift-tools-version: 5.9`; a 6.x toolchain builds
   them. On **macOS** this ships with Xcode (also required for the app targets); on **Linux** use a
   swift.org toolchain.

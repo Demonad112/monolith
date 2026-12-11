@@ -29,7 +29,7 @@ per-PR verification). Handoff 7 below is still current for Phase A/B details.
 
 ## Gotchas found in Phase C
 
-- The sandbox has no Android SDK, so `assembleFullDebug`/`testFullDebugUnitTest`/`check-permissions.sh` only run in CI (`android.yml` runs all §7 checks). `check-design-tokens.sh` and `check-vocabulary.sh` run locally.
+- Superseded (2026-12-11): cloud sessions now have the Android SDK. The environment setup script installs it at `/opt/android-sdk` (`platforms;android-35`, `build-tools;35.0.0`) and sets `ANDROID_HOME`; JDK is 21 locally, 17 in CI. All §7 checks run locally: run them before opening a PR, and treat `android.yml` as confirmation. A cold `--no-build-cache --rerun-tasks assembleFullDebug testFullDebugUnitTest` took 7m11s (6886 tests). Expect 21 local-only failures, both already under "Known issues": 18 Robolectric tests hit HTTP 429 from repo1.maven.org downloading `android-all-instrumented`, and 3 in `StrapLogArchiveTest` fail because the container runs as root. Any other failure is real.
 - PRs are created as drafts; mark ready via `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review` before merging. Review requests to Demonad112 fail (PR author).
 
 ---
