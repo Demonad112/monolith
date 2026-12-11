@@ -21,6 +21,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | Monolith-only CLAUDE.md, single state file, `.claude/settings.json` | #33 |
 | D2 overreaching conjunction (Vitals); `tools/verify.sh`; Robolectric jars offline | #34 |
 | E1 Tasker bridge: inbound buzz (token, 1.5 s, curated buzz only) + outbound DOUBLE_TAP | #34 |
+| Cold-cache builds past Maven Central 429s: Google's Maven Central mirror first, Gradle retries/timeouts | (draft, `claude/gradle-429-fix`) |
 
 ## Open, in order
 
@@ -42,6 +43,9 @@ file with `MonolithVocab.label` when a screen is restyled.
 - B2: tune `JITTER_ACF1_FLOOR` (-0.40) from wear.
 - Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag
   pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final`
+- Optional: pre-warm Gradle in the "Monolith Android" environment's setup script (after the SDK lines), so a
+  session starts with the jars cached: `cd <checkout>/android && ./gradlew --no-daemon -q :app:syncRobolectricJars
+  :app:dependencies || true`. The mirror alone already fixes the 429s.
 - Open question: light mode under Obsidian, keep it or go dark-only?
 
 ## Rules
@@ -64,6 +68,13 @@ file with `MonolithVocab.label` when a screen is restyled.
 
 - Cloud SDK: env setup script installs it at `/opt/android-sdk` (`platforms;android-35`, `build-tools;35.0.0`),
   sets `ANDROID_HOME`. JDK 21 locally, 17 in CI. Cold §7 Gradle run: 7m11s, 6886 tests.
+- Maven Central's CDN returns HTTP 429 to ~1 in 4 requests from the cloud egress IP, and Gradle 8.7 does not
+  retry a 429. `settings.gradle.kts` therefore resolves Maven Central modules from Google's mirror
+  (`maven-central.storage-download.googleapis.com`) first, with `mavenCentral()` as fallback; checksums still
+  go through `verification-metadata.xml`. On a fresh `GRADLE_USER_HOME` a probe of every Maven Central module
+  in the lockfile plus the KSP/Kotlin plugins and Robolectric jars went from 32 failures (all 429) to 0, all
+  served by the mirror. Don't remove the mirror. The Default cloud environment blocks `dl.google.com`
+  (`google()` and the SDK), so §7 only runs in the "Monolith Android" environment.
 - Expected local-only failures: 3 in `StrapLogArchiveTest` (container runs as root). Don't "fix". Any other
   failure is real. Robolectric's `android-all-instrumented` jars now come from Gradle (`syncRobolectricJars`,
   offline mode), so the old HTTP 429 failures are gone; a Robolectric bump must update both pinned jar versions
