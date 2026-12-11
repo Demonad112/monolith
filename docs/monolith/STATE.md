@@ -26,6 +26,8 @@ Spec: `docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md`. Detail: `docs/monolith/HANDOF
 | C5 CVHR apnea screen (Lab, default off) | #30 |
 | D1 percentile-of-you (Vitals) | this PR |
 
+Local Android SDK verified 2026-12-11: §7 checks run in cloud sessions (cold build + tests 7m11s); see HANDOFF "Gotchas".
+
 ## Open, in order
 
 1. D2 overreaching conjunction (load ratio x multi-night RHR). Non-causal wording.
