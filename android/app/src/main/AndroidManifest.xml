@@ -42,6 +42,10 @@
          opted out of location via neverForLocation above. Capping this at API 30 made GPS workouts
          crash on Android 12+ because the permission could never be held. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- MONOLITH (E2 / location fix): Android 12+ wants FINE requested together with COARSE, and the
+         user may grant approximate only. Declared so rememberRequestLocation can ask for both, and so the
+         Vitals weather card (off by default) can run on approximate location alone. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Keep the BLE link alive while collecting/offloading in the background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

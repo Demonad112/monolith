@@ -99,16 +99,23 @@ fun rememberRequestAdvertise(onGranted: () -> Unit): () -> Unit {
 @Composable
 fun rememberRequestLocation(onResult: (granted: Boolean) -> Unit): () -> Unit {
     val context = LocalContext.current
+    // MONOLITH: FINE is requested together with COARSE (the platform ignores a FINE-only request on some
+    // Android 12 releases). The result is still "precise granted": a user who picks approximate gets a
+    // route-less workout, as before.
     val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted -> onResult(granted) }
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result -> onResult(result[Manifest.permission.ACCESS_FINE_LOCATION] == true) }
     return {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
             == PackageManager.PERMISSION_GRANTED
         ) {
             onResult(true)
         } else {
-            launcher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            launcher.launch(LOCATION_REQUEST)
         }
     }
 }
+
+/** MONOLITH: the one GPS location request, FINE with COARSE. Pinned by `LocationPermissionGuardTest`. */
+val LOCATION_REQUEST: Array<String> =
+    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
