@@ -43,6 +43,7 @@ import com.noop.ui.loadCaffeineIntakes
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.MonolithText
 import io.demonad.monolith.theme.ObsidianPalette
+import io.demonad.monolith.weather.WeatherCard
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
@@ -66,6 +67,7 @@ fun MonolithVitalsScreen(vm: AppViewModel, nav: MonolithNav) {
         item { DriftCusumCard(days, day?.day) }
         item { OverreachingCard(days, day?.day) }
         item { PercentileOfYouCard(days, day?.day) }
+        item { WeatherCard() }
         item { IntakeCard(vm, nav) }
         item {
             EvenRow {

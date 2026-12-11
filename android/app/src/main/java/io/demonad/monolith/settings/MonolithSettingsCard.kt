@@ -29,6 +29,8 @@ import io.demonad.monolith.shift.ShiftWorkPrefs
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.PaletteMode
 import io.demonad.monolith.ui.MetalButton
+import io.demonad.monolith.weather.WeatherPrefs
+import io.demonad.monolith.weather.rememberEnableWeather
 import androidx.compose.ui.Modifier
 import java.util.Locale
 
@@ -77,6 +79,16 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
                 ProtocolLog.restore(context)
                 Toast.makeText(context, restored, Toast.LENGTH_SHORT).show()
             }) { Text(stringResource(R.string.monolith_protocol_restore), color = Palette.accent) }
+            SettingsRowDivider()
+
+            // E2 weather context, default off; asks for approximate location only.
+            val enableWeather = rememberEnableWeather()
+            SettingsToggleRow(
+                title = stringResource(R.string.m_set_weather),
+                detail = stringResource(R.string.m_set_weather_detail),
+                checked = WeatherPrefs.enabled,
+                onCheckedChange = enableWeather,
+            )
             SettingsRowDivider()
 
             // Hypertrophy load

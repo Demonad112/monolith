@@ -21,11 +21,11 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | Monolith-only CLAUDE.md, single state file, `.claude/settings.json` | #33 |
 | D2 overreaching conjunction (Vitals); `tools/verify.sh`; Robolectric jars offline | #34 |
 | E1 Tasker bridge: inbound buzz (token, 1.5 s, curated buzz only) + outbound DOUBLE_TAP | #34 |
+| E2 weather card (Open-Meteo, 0.1° grid, Vitals, off) + COARSE location fix | #37 (draft) |
 
 ## Open, in order
 
-1. Phase E2: weather context (Open-Meteo, no key; coarse location; display-only).
-2. Always-row: lint re-enable, Kotlin 2.0 / AGP bump, only when upstream sync stops.
+1. Always-row: lint re-enable, Kotlin 2.0 / AGP bump, only when upstream sync stops.
 
 Follow-ups: `android.yml` test step can be served FROM-CACHE on doc-only PRs (consider `--no-build-cache`;
 needs the workflows deny rule lifted). Phase 4 gap: long explainer prose still uses upstream wording; wrap per
@@ -35,6 +35,9 @@ file with `MonolithVocab.label` when a screen is restyled.
 
 - B3: 7 mornings with `monolith.lab.causalAlarm` ON. Compare log lines "Smart alarm (causal): detector
   fired at" vs "legacy watcher fired at" vs actual wake.
+- E2: Settings > MONOLITH > Weather context ON, grant approximate location. Vitals shows a Weather card
+  (temp, feels-like, sky, humidity, wind). Also start a GPS workout once: the dialog should now offer
+  Precise / Approximate; Approximate should give a route-less workout, Precise a route.
 - E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker: Send Intent, action
   `io.demonad.monolith.action.BUZZ`, package `io.demonad.monolith`, target Broadcast Receiver, extras
   `token:<token>`, `loops:2`. Expect one buzz and strap-log line "Automation buzz: accept loops=2"; a second
