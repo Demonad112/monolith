@@ -1,6 +1,8 @@
 package io.demonad.monolith.ui
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +20,7 @@ import com.noop.data.RrInterval
 import io.demonad.monolith.analytics.AlertnessForecast
 import io.demonad.monolith.analytics.CvhrScreen
 import io.demonad.monolith.analytics.IllnessCusum
+import io.demonad.monolith.analytics.PercentileOfYou
 import io.demonad.monolith.analytics.Prsa
 import io.demonad.monolith.analytics.SleepRegularity
 import androidx.compose.runtime.remember
@@ -193,4 +196,43 @@ fun CvhrCard(dayKey: String?) {
         stringResource(R.string.m_cvhr_line, "%.1f".format(it.perHour), it.cycles, "%.1f".format(it.hoursAnalysed))
     }
     EnvelopeCard(stringResource(R.string.m_cvhr_title), env, line, stringResource(R.string.m_cvhr_note))
+}
+
+/**
+ * D1: today's position among your own last 90 days, one bar per metric. The bar is the percentile, drawn
+ * in one neutral colour for every metric: it states position, not a grade.
+ */
+@Composable
+fun PercentileOfYouCard(days: List<DailyMetric>, today: String?) {
+    val rows = remember(days, today) {
+        if (today == null) emptyList() else {
+            fun of(pick: (DailyMetric) -> Double?) = PercentileOfYou.evaluate(days.associate { it.day to pick(it) }, today)
+            listOf(
+                R.string.m_pct_recovery to of { it.recovery },
+                R.string.m_pct_hrv to of { it.avgHrv?.takeIf { v -> v > 0 } },
+                R.string.m_pct_rhr to of { it.restingHr?.takeIf { v -> v > 0 }?.toDouble() },
+                R.string.m_pct_sleep to of { it.totalSleepMin?.takeIf { v -> v > 0 } },
+                R.string.m_pct_strain to of { it.strain },
+            )
+        }
+    }
+    MPlate {
+        val window = rows.maxOfOrNull { (_, env) -> (env as? MetricEnvelope.Value)?.value?.days ?: 0 } ?: 0
+        Kicker(stringResource(R.string.m_pct_title), stringResource(R.string.m_pct_days, window), ObsidianPalette.slate)
+        Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            for ((label, env) in rows) {
+                val v = (env as? MetricEnvelope.Value)?.value
+                MBar(
+                    stringResource(label), ObsidianPalette.ash, ((v?.percentile ?: 0.0) / 100.0).toFloat(), ObsidianPalette.silver,
+                    v?.let { "P%.0f".format(it.percentile) } ?: "--", labelWidth = 70.dp,
+                )
+            }
+        }
+        for ((label, env) in rows) {
+            if (env !is MetricEnvelope.Abstain) continue
+            Text(stringResource(R.string.m_pct_abstain, stringResource(label), env.reason.wire),
+                style = MonolithText.monoSmall, color = ObsidianPalette.slate, modifier = Modifier.padding(top = 4.dp))
+        }
+        Text(stringResource(R.string.m_pct_note), style = MonolithText.monoSmall, color = ObsidianPalette.slate, modifier = Modifier.padding(top = 6.dp))
+    }
 }

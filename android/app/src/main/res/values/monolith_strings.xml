@@ -197,4 +197,13 @@
     <string name="m_cvhr_title">CVHR screen (Lab)</string>
     <string name="m_cvhr_line">%1$s cycles/h (%2$d cycles over %3$s h)</string>
     <string name="m_cvhr_note">Screen, not diagnosis. Cyclic variation of heart rate after Hayano 2011, simplified and not validated against a sleep study; the paper flags 15/h as worth a clinical look. Position changes, PVC runs and periodic limb movements also make cycles. If this stays high, or you snore or wake gasping, talk to a doctor about a sleep study.</string>
+    <string name="m_pct_title">Percentile of you</string>
+    <string name="m_pct_days">%1$d days</string>
+    <string name="m_pct_recovery">Readiness</string>
+    <string name="m_pct_hrv">HRV</string>
+    <string name="m_pct_rhr">Resting HR</string>
+    <string name="m_pct_sleep">Sleep</string>
+    <string name="m_pct_strain">Load</string>
+    <string name="m_pct_abstain">%1$s: no reading (%2$s)</string>
+    <string name="m_pct_note">P82 means today is higher than 82% of your own last 90 days (ties count half). Position, not a grade: a high resting-HR or load percentile is not good or bad by itself, and it says nothing about why.</string>
 </resources>
