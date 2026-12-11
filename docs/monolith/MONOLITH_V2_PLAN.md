@@ -2,7 +2,7 @@
 
 **Repos:** `Demonad112/monolith` (target), `Demonad112/noop` (v0.1 snapshot), `ryanbr/noop` (upstream source of the APK), `Demonad112/edge` (reference only)
 **Reference binary:** `NOOP-android-v12.1.0.apk` (`com.noop.whoop.staging`, versionName 12.1.0-staging, versionCode 558)
-**Date:** 2026-12-07 · **Status:** approved; Phases 0 to 5 merged, Phase 6 (hardware) pending. Next steps: see `docs/monolith/HANDOFF.md`.
+**Date:** 2026-12-07 · **Status:** approved; Phases 0 to 5 merged, Phase 6 (hardware) pending. Next steps: see `docs/monolith/STATE.md`.
 
 ---
 

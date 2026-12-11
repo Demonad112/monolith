@@ -1,5 +1,7 @@
 # AGENTS.md — working on NOOP
 
+> MONOLITH work starts at [CLAUDE.md](CLAUDE.md); this file is upstream NOOP's guide.
+
 Guidance for anyone (human or AI agent) submitting a pull request. This is the high-signal map;
 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) is the full guide (BLE safety contract, design-system
 rules, add-a-metric/screen/command recipes), [`docs/BUILD.md`](docs/BUILD.md) covers signing/pairing,
