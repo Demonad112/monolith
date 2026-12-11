@@ -23,11 +23,12 @@ Spec: `docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md`. Detail: `docs/monolith/HANDOF
 | C2 illness CUSUM (Drift Audit) | #26 |
 | C3 PRSA deceleration capacity (Vitals) | #28 |
 | C4 SRI + IS/IV/L5/M10 (Sleep tab) | #29 |
-| C5 CVHR apnea screen (Lab, default off) | this PR |
+| C5 CVHR apnea screen (Lab, default off) | #30 |
+| D1 percentile-of-you (Vitals) | this PR |
 
 ## Open, in order
 
-1. D1 percentile-of-you badges, D2 overreaching conjunction (load ratio x multi-night RHR). Non-causal wording.
+1. D2 overreaching conjunction (load ratio x multi-night RHR). Non-causal wording.
 2. Phase E, then the always-row (plan §5).
 
 ## Addy to-dos
