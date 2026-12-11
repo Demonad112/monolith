@@ -144,8 +144,23 @@ Build order: B0 → B1 → B2 → B4 → B3. B3 last because it touches live ala
 
 ## 5. Later phases, re-prioritised for how you use it (shift work, physique training)
 
-| Phase | Item | Why / condition |
-|---|---|---|
+| Phase | Item | Why / condition | Status |
+|---|---|---|---|
+| C1 | Alertness forecast (Åkerstedt–Folkard three-process) in Shift-Work Mode | High value for you. Builds on `ShiftWork.kt` and `CircadianEngine`. Shows a unitless trough window, abstains on missing nights, and refuses safety claims. | Done #25 |
+| C2 | Illness CUSUM (Page 1954) under Drift Audit | Catches sub-threshold RHR/HRV creep. Additive beside `IllnessSignalEngine`. | Done #26 |
+| C3 | PRSA deceleration capacity (Bauer 2006) | Cheap, robust, uses all-night RR. New metric row in the HRV tab. Depends on B2. | Done #28 |
+| C4 | Phillips SRI + IS/IV/L5/M10 | Simple, uses stored sessions. Sleep tab card. | Done #29 |
+| C5 | CVHR apnea screen (Hayano 2011) | Default-off. Labelled "screen, not diagnosis". Needs B2. | Done #30 (Lab, off) |
+| D | Percentile-of-you badges, overreaching conjunction (load ratio × multi-night RHR) | Uses the envelope. Non-causal wording. | Done #31, #34 |
+| E | Tasker inbound buzz (per-install token, explicit package, 1.5 s rate limit) + outbound DOUBLE_TAP; weather context (network is allowed per V2 Decision 1) | Power-user value. BLE write goes through the existing curated buzz command only. | E1 #34, E2 #37; hardware evidence open (V2, V3) |
+| F1 | Lab toggle `monolith.lab.hrvSws`: nightly RMSSD from SWS-staged 5-min windows, fallback to pooled whole-night, abstain on thin coverage | Method cited to papers (Herzig et al. 2017), not to the my-whoop audit. | Open (STATE) |
+| F2 | Running VO2max (Lab, off): ACSM running equation + HR-VO2 fit from GPS running workouts | Replaces the earlier "D-defer" row; beside upstream's non-exercise estimate, not replacing it. Depends on V3. | Open (STATE) |
+| F3 | 100 Hz pedometer: spike first, report only | Needs a raw IMU stream (battery cost). Drop if it needs a new BLE command. | Open (STATE), may be dropped |
+| Always | Lint re-enable (L1), Kotlin 2.0 / AGP bump (L2) | Phase 8, only when upstream sync stops. | Open (STATE) |
+
+Status and ordering live in `docs/monolith/STATE.md` "Open, in order"; this table is the rationale.
+
+---|---|---|
 | C1 | Alertness forecast (Åkerstedt–Folkard three-process) in Shift-Work Mode | High value for you. Builds on `ShiftWork.kt` and `CircadianEngine`. Shows a unitless trough window, abstains on missing nights, and refuses safety claims. |
 | C2 | Illness CUSUM (Page 1954) under Drift Audit | Catches sub-threshold RHR/HRV creep. Additive beside `IllnessSignalEngine`. |
 | C3 | PRSA deceleration capacity (Bauer 2006) | Cheap, robust, uses all-night RR. New metric row in the HRV tab. Depends on B2. |
@@ -194,16 +209,7 @@ Build order: B0 → B1 → B2 → B4 → B3. B3 last because it touches live ala
 
 ---
 
-## 8. Kickoff prompt for the new chat (copy/paste)
+## 8. Kickoff prompt
 
-```
-Repo: Demonad112/monolith (main @ a902e47). Working spec: the "MONOLITH: Verified Next-Steps Plan & Spec (v1, 2026-12-10)" pasted below. It supersedes the earlier SPEC_PhaseA/PhaseB and audit docs.
-
-Rules: read CLAUDE.md + docs/monolith/STATE.md + UPSTREAM.md first. New code goes under io.demonad.monolith.* (Android-only, no Swift twin). Edits to com.noop.* are minimal, additive hooks, each logged in UPSTREAM.md. Copy no OpenStrap AGPL code: implement from the cited papers. Every scoring change sits behind a monolith.lab.* toggle (default OFF) that swaps the method at the existing seam (no shadow/dual compute). Upstream default scores must stay byte-identical with the toggle OFF. One concern per PR, merge commits, draft PRs. Run assembleFullDebug + testFullDebugUnitTest + ci/check-*.sh before marking ready.
-
-Task now: Phase A1 (hygiene) then A2 (DataWithheldDetector) exactly as specified in §3. Before A2, check whether upstream ryanbr/noop has shipped a lockout/withheld-data fix after 2a1de76, and report the result. For A2, first locate where the offload "nothing-banked" outcome and EmptySyncTracker live, then propose the hook points before coding.
-
-My hardware: [WHOOP 4.0 / WHOOP 5.0 / MG — fill in] + Android [model, API level].
-
-<paste the plan here>
-```
+Use the "Resume prompt" at the bottom of `docs/monolith/STATE.md`, and name the item from its "Open, in order"
+table. The earlier kickoff prompt (pinned to `main @ a902e47`) is superseded.

@@ -26,30 +26,76 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 
 ## Open, in order
 
-1. Always-row: lint re-enable, Kotlin 2.0 / AGP bump, only when upstream sync stops.
+Finish plan (2026-12-11), scope: ship-ready v1 + new analytics. One PR per item, branch `claude/<item>` from
+latest `origin/main`, draft first, merge commits, STATE updated in the same PR, `tools/verify.sh` before the PR.
 
-Follow-ups: `android.yml` test step can be served FROM-CACHE on doc-only PRs (consider `--no-build-cache`;
-needs the workflows deny rule lifted). Phase 4 gap: long explainer prose still uses upstream wording; wrap per
-file with `MonolithVocab.label` when a screen is restyled.
+| # | Item | Branch | Depends | Done when |
+|---|---|---|---|---|
+| H2 | CI: run the `android.yml` test step with `--no-build-cache` so doc-only PRs can't pass from cache. Lift the `.github/workflows/**` deny for that session only | `claude/h2-ci-nocache` | H1 | CI log shows tests executed, not FROM-CACHE |
+| V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel from day one | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
+| B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
+| F1 | Lab toggle `monolith.lab.hrvSws` (default off): nightly RMSSD from 5-min windows staged as SWS/N3, fallback to pooled whole-night when SWS coverage is thin, abstain under a minimum window count | `claude/f1-hrv-sws` | H1 | `MetricEnvelope` engine in `io.demonad.monolith.analytics`, swap at the existing HRV seam, Lab row, byte-identity test on the default path, method cited to papers (sleep-stage dependence of HRV reproducibility, e.g. Herzig et al. 2017) |
+| F2 | Running VO2max (Lab, off): GPS running workouts only; per-segment speed to VO2 via the ACSM running equation, linear HR-VO2 fit extrapolated to HRmax; abstain on non-running, < 10 min steady pace, no route, poor fit (R² gate) | `claude/f2-run-vo2max` | V3 | engine + test + card; sits beside upstream's non-exercise `FitnessAgeEngine.estimateVO2max`, does not replace it |
+| F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
+| P1 | Vocabulary gap: wrap long explainer prose with `MonolithVocab.label`, one screen per commit; append "(CC BY 4.0)" to `m_wx_note` | `claude/p1-vocab-prose` | H1 | `ci/check-vocabulary.sh` green, no upstream string changes |
+| L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step | `claude/l1-lint` | upstream sync frozen (D1) | CI lint step green |
+| L2 | Kotlin 2.0 + AGP bump (now Kotlin 1.9.24, AGP 8.5.2, KSP 1.9.24-1.0.20, Compose compiler 1.5.14): Compose compiler Gradle plugin, KSP 2, regen `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
+| R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-## Addy to-dos (WHOOP 4.0 + S23 Ultra)
+Order: H1 -> (H2, F1, P1 in any order); V1-V5 in parallel; B2t and F2 when their V data lands; F3 spike after V;
+L1 -> L2 -> R1.
 
-- B3: 7 mornings with `monolith.lab.causalAlarm` ON. Compare log lines "Smart alarm (causal): detector
-  fired at" vs "legacy watcher fired at" vs actual wake.
-- E2: Settings > MONOLITH > Weather context ON, grant approximate location. Vitals shows a Weather card
-  (temp, feels-like, sky, humidity, wind). Also start a GPS workout once: the dialog should now offer
-  Precise / Approximate; Approximate should give a route-less workout, Precise a route.
-- E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker: Send Intent, action
-  `io.demonad.monolith.action.BUZZ`, package `io.demonad.monolith`, target Broadcast Receiver, extras
-  `token:<token>`, `loops:2`. Expect one buzz and strap-log line "Automation buzz: accept loops=2"; a second
-  send inside 1.5 s logs `rate_limited`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP`.
-- B2: tune `JITTER_ACF1_FLOOR` (-0.40) from wear.
-- Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag
-  pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final`
-- Optional: pre-warm Gradle in the "Monolith Android" environment's setup script (after the SDK lines), so a
-  session starts with the jars cached: `cd <checkout>/android && ./gradlew --no-daemon -q :app:syncRobolectricJars
-  :app:dependencies || true`. The mirror alone already fixes the 429s.
-- Open question: light mode under Obsidian, keep it or go dark-only?
+Decisions (recommended, not yet confirmed by Addy):
+- D1: freeze upstream at `2a1de76` when F1-F2 are merged, then L1 -> L2. Re-sync only for BLE/security fixes.
+- D2: the my-whoop audit below is a verification note only; don't "fix" `W_HRV` to match it.
+- D3: drop F3 if it needs a new BLE command.
+- D4: E1 shipped without BLE hardware evidence; V2 closes it. v1 is not done without it.
+- D5: light mode under Obsidian: dark-only for v1, unless used outdoors.
+- D6: Open-Meteo is CC BY 4.0; add the licence to `m_wx_note` in P1.
+- D7: every Lab feature (B2, B3, C5, E2, F1, F2) gets a keep/flip/remove call at R1; no wear data = stays off.
+
+### Verification note: accuracy audit vs my-whoop (2026-12-11)
+
+Comparison source: `johnmiddleton12/my-whoop` (server/ingest/app/analysis + `whoop_protocol.json`), read side by
+side. **Not a clean-room source: its licence was not checked and part of it is reverse-engineered protocol. No
+code or constants may come from it; F1 cites papers.** Matches: type-47 V24/V12/V5 offsets; RMSSD (300-2000 ms,
+>=20 beats, gap-aware, Task Force); RHR 5-min bin floor (NOOP adds a sparse/implausible-bin gate); baseline
+EWMA (half-lives 14/21, winsor 3, hard outlier 5, seed 4, trust 14, stale 14, floors 5 ms / 2 bpm / 0.5 brpm;
+NOOP adds an early-adapt window); recovery logistic (k 1.6, Z0 -0.20, bands 34/67, sleep 0.85/0.12, RHR/resp/
+sleep weights); strain constants (7201, Banister 0.64/1.92/1.67). Divergences, left as-is (upstream defaults
+stay byte-identical):
+1. `W_HRV` 0.55 vs 0.60 to fund skin temp. The "no-skin-temp path identical to the pre-skin-temp model" comment
+   in `RecoveryScorer` is wrong (effective HRV weight 0.579, under 1 point of recovery).
+2. Nightly HRV = mean of 5-min window RMSSDs over the whole night; the reference prefers last-SWS, then pooled
+   whole-night. Candidate alternative: F1. Not executed numerically.
+
+Follow-up (nit from #37 review, optional): abstain results are not cached, so with no network every Vitals visit
+refetches the weather; a 5-min negative cache would fix it.
+
+## Addy to-dos: hardware lane (WHOOP 4.0 + S23 Ultra)
+
+| # | Check | Pass looks like |
+|---|---|---|
+| V1 | B3: 7 mornings with `monolith.lab.causalAlarm` ON | per morning: "Smart alarm (causal): detector fired at" vs "legacy watcher fired at" vs actual wake time |
+| V2 | E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker Send Intent, action `io.demonad.monolith.action.BUZZ`, package `io.demonad.monolith`, Broadcast Receiver, extras `token:<token>`, `loops:2`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP` | one buzz + strap-log "Automation buzz: accept loops=2"; a second send within 1.5 s logs `rate_limited`; the Tasker profile fires on double tap |
+| V3 | E2: Settings > MONOLITH > Weather context ON, grant approximate. Start a GPS workout once each Precise / Approximate | Weather card (temp, feels-like, sky, humidity, wind); Precise gives a route, Approximate a route-less workout |
+| V4 | B2: wear with the Lipponen/jitter toggle ON for 7+ nights | jitter-gate log values to tune `JITTER_ACF1_FLOOR` |
+| V5 | Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` | tag on `80b8a80` |
+
+Optional: pre-warm Gradle in the "Monolith Android" environment's setup script (after the SDK lines):
+`if [ -d monolith/android ]; then (cd monolith/android && ./gradlew --no-daemon -q :app:syncRobolectricJars :app:dependencies || true); fi`.
+The mirror alone already fixes the 429s.
+
+Hardware-result template (paste into a session; it records them via `claude/v-hardware-results`):
+
+```
+Item: V<n> (<feature>) · Device: WHOOP 4.0 + S23 Ultra · App build: <commit or versionName>
+Dates/nights: <...>
+Strap-log lines (verbatim, with timestamps): <...>
+What I saw vs expected: <...>
+Verdict: pass / fail / unclear
+Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate item; don't fix in the results PR.
+```
 
 ## Rules
 
@@ -96,7 +142,7 @@ file with `MonolithVocab.label` when a screen is restyled.
 
 ```
 Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md, then §5/§7 of
-docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Continue from the first open item: engine in
-io.demonad.monolith.analytics returning MetricEnvelope, its card, one PR per item, §7 checks locally, merge on
-green CI. Keep tokens low and replies terse.
+docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Do the item I name from "Open, in order" on branch
+claude/<item> from latest origin/main: engine in io.demonad.monolith.analytics returning MetricEnvelope, its
+card, one PR per item, tools/verify.sh locally, merge on green CI. Keep tokens low and replies terse.
 ```
