@@ -24,6 +24,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | E2 weather card (Open-Meteo, 0.1° grid, Vitals, off) + COARSE location fix | #37 |
 | H0 Cold-cache builds past Maven Central 429s: Google's Maven Central mirror first, Gradle retries/timeouts (#36 closed, superseded) | #38 |
 | H1 finish-plan docs refresh (STATE open list, #36 audit note, plan status column) | #39 |
+| H2 CI: `android.yml` test step runs with `--no-build-cache` (tests execute, never FROM-CACHE) | #40 |
 | F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, abstain under 6 windows | #41 |
 
 ## Open, in order
