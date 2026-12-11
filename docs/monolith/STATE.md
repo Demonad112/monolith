@@ -27,6 +27,25 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 1. Phase E2: weather context (Open-Meteo, no key; coarse location; display-only).
 2. Always-row: lint re-enable, Kotlin 2.0 / AGP bump, only when upstream sync stops.
 
+E2 status: not started (no code). Ship with the location fix below in its own `claude/e2-weather` PR.
+
+Location fix (likely bug, blocks E2 and GPS workouts): the manifest declares only `ACCESS_FINE_LOCATION`
+with targetSdk 34. On Android 12+ a FINE-only runtime request is ignored by the system (from the platform
+docs, not yet reproduced on the S23 Ultra), so `rememberRequestLocation` (`com/noop/ui/BlePermissions.kt`)
+may never prompt. Fix: declare `ACCESS_COARSE_LOCATION`, request both, add it to `ci/permissions.allow`,
+`UPSTREAM.md` row.
+
+Accuracy audit vs `johnmiddleton12/my-whoop` (server/ingest/app/analysis + whoop_protocol.json), read
+side by side, 2026-12-11. Matches: type-47 V24/V12/V5 offsets; RMSSD (300-2000 ms, >=20 beats, gap-aware,
+Task Force); RHR 5-min bin floor (NOOP adds a sparse/implausible-bin gate); baseline EWMA (half-lives 14/21,
+winsor 3, hard outlier 5, seed 4, trust 14, stale 14, floors 5 ms / 2 bpm / 0.5 brpm; NOOP adds an
+early-adapt window); recovery logistic (k 1.6, Z0 -0.20, bands 34/67, sleep 0.85/0.12, RHR/resp/sleep
+weights); strain constants (7201, Banister 0.64/1.92/1.67). Divergences, left as-is (upstream defaults stay
+byte-identical): (1) W_HRV 0.55 vs 0.60 to fund skin temp; the "no-skin-temp path identical to the
+pre-skin-temp model" comment in `RecoveryScorer` is wrong (effective HRV weight 0.579, under 1 point).
+(2) Nightly HRV = mean of 5-min window RMSSDs over the whole night; the reference prefers last-SWS, then
+pooled whole-night. Candidate Lab toggle. Not executed numerically (the sandbox blocked running reference code).
+
 Follow-ups: `android.yml` test step can be served FROM-CACHE on doc-only PRs (consider `--no-build-cache`;
 needs the workflows deny rule lifted). Phase 4 gap: long explainer prose still uses upstream wording; wrap per
 file with `MonolithVocab.label` when a screen is restyled.
@@ -62,6 +81,9 @@ file with `MonolithVocab.label` when a screen is restyled.
   exits non-zero only on real failures or a failed gate. Don't edit sources while a Gradle run is in flight
   (aapt2 read a half-written `monolith_strings.xml`: "Premature end of file").
 
+- The Default environment has no SDK; use the "Monolith Android" environment. If stuck on Default, install
+  cmdline-tools into `/opt/android-sdk` in the container (never the repo). Maven Central can answer 429 on
+  a cold Gradle cache; retry later.
 - Cloud SDK: env setup script installs it at `/opt/android-sdk` (`platforms;android-35`, `build-tools;35.0.0`),
   sets `ANDROID_HOME`. JDK 21 locally, 17 in CI. Cold §7 Gradle run: 7m11s, 6886 tests.
 - Expected local-only failures: 3 in `StrapLogArchiveTest` (container runs as root). Don't "fix". Any other
