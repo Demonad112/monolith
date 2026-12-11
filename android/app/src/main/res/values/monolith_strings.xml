@@ -197,6 +197,12 @@
     <string name="m_cvhr_title">CVHR screen (Lab)</string>
     <string name="m_cvhr_line">%1$s cycles/h (%2$d cycles over %3$s h)</string>
     <string name="m_cvhr_note">Screen, not diagnosis. Cyclic variation of heart rate after Hayano 2011, simplified and not validated against a sleep study; the paper flags 15/h as worth a clinical look. Position changes, PVC runs and periodic limb movements also make cycles. If this stays high, or you snore or wake gasping, talk to a doctor about a sleep study.</string>
+    <string name="m_ovr_title">Load and resting HR together</string>
+    <string name="m_ovr_both">Both up. Load ratio %1$s, resting HR raised %2$d of %3$d nights</string>
+    <string name="m_ovr_load">Load ratio up (%1$s), resting HR not raised (%2$d of %3$d nights)</string>
+    <string name="m_ovr_rhr">Resting HR raised %2$d of %3$d nights, load ratio not high (%1$s)</string>
+    <string name="m_ovr_neither">Neither up. Load ratio %1$s, resting HR raised %2$d of %3$d nights</string>
+    <string name="m_ovr_note">Flags when the 7-day vs 28-day load ratio is 1.3 or more and resting HR sat at least 1 robust SD above your days 7 to 34 back on 3 of the last 4 nights. These happening together is worth noticing; it does not mean one caused the other, and it is not an overtraining diagnosis.</string>
     <string name="m_pct_title">Percentile of you</string>
     <string name="m_pct_days">%1$d days</string>
     <string name="m_pct_recovery">Readiness</string>
