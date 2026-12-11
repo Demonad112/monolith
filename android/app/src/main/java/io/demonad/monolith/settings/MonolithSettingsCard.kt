@@ -116,6 +116,12 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
                 onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setLipponenRr(context, it) },
             )
             SettingsToggleRow(
+                title = stringResource(R.string.m_lab_sws_toggle),
+                detail = stringResource(R.string.m_lab_sws_detail),
+                checked = io.demonad.monolith.lab.MonolithLab.hrvSws,
+                onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setHrvSws(context, it) },
+            )
+            SettingsToggleRow(
                 title = stringResource(R.string.m_lab_alarm_toggle),
                 detail = stringResource(R.string.m_lab_alarm_detail),
                 checked = io.demonad.monolith.lab.MonolithLab.causalAlarm,

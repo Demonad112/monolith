@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.noop.analytics.HrvAnalyzer
 import com.noop.analytics.StrainScorer
+import io.demonad.monolith.analytics.HrvSws
 import io.demonad.monolith.analytics.LipponenCleaner
 import com.noop.ui.NoopPrefs
 import io.demonad.monolith.analytics.PersonalQuietHook
@@ -23,6 +24,7 @@ object MonolithLab {
     const val KEY_LIPPONEN_RR = "monolith.lab.lipponenRr"
     const val KEY_CAUSAL_ALARM = "monolith.lab.causalAlarm"
     const val KEY_CVHR_SCREEN = "monolith.lab.cvhrScreen"
+    const val KEY_HRV_SWS = "monolith.lab.hrvSws"
     private const val KEY_QUIET_HISTORY = "monolith.lab.quietHrrHistory"
     private const val HISTORY_KEEP_DAYS = 60L
 
@@ -31,6 +33,17 @@ object MonolithLab {
 
     var lipponenRr by mutableStateOf(false)
         private set
+
+    /** F1: nightly HRV from SWS windows (pooled fallback). Applies on the next analysis pass. */
+    var hrvSws by mutableStateOf(false)
+        private set
+
+    fun setHrvSws(ctx: Context, on: Boolean) {
+        val app = ctx.applicationContext
+        hrvSws = on
+        NoopPrefs.of(app).edit().putBoolean(KEY_HRV_SWS, on).apply()
+        install(app)
+    }
 
     /** Read live by `alarm/CausalAlarmRunner` each 30 s tick, so no reinstall is needed. */
     var causalAlarm by mutableStateOf(false)
@@ -72,6 +85,7 @@ object MonolithLab {
         personalQuietLoad = NoopPrefs.of(app).getBoolean(KEY_PERSONAL_QUIET_LOAD, false)
         lipponenRr = NoopPrefs.of(app).getBoolean(KEY_LIPPONEN_RR, false)
         causalAlarm = NoopPrefs.of(app).getBoolean(KEY_CAUSAL_ALARM, false)
+        hrvSws = NoopPrefs.of(app).getBoolean(KEY_HRV_SWS, false)
         cvhrScreen = NoopPrefs.of(app).getBoolean(KEY_CVHR_SCREEN, false)
         install(app)
     }
@@ -90,6 +104,7 @@ object MonolithLab {
         val cleaner = if (lipponenRr) lipponenCleaner ?: LipponenCleaner(ZoneId.systemDefault()) else null
         lipponenCleaner = cleaner
         HrvAnalyzer.windowCleaner = cleaner
+        HrvAnalyzer.nightlyHook = if (hrvSws) HrvSws.Hook() else null
     }
 
     /** `day=value;day=value`, trimmed to the last [HISTORY_KEEP_DAYS] days on every write. */

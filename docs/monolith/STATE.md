@@ -22,7 +22,10 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | D2 overreaching conjunction (Vitals); `tools/verify.sh`; Robolectric jars offline | #34 |
 | E1 Tasker bridge: inbound buzz (token, 1.5 s, curated buzz only) + outbound DOUBLE_TAP | #34 |
 | E2 weather card (Open-Meteo, 0.1° grid, Vitals, off) + COARSE location fix | #37 |
-| Cold-cache builds past Maven Central 429s: Google's Maven Central mirror first, Gradle retries/timeouts | #38 |
+| H0 Cold-cache builds past Maven Central 429s: Google's Maven Central mirror first, Gradle retries/timeouts (#36 closed, superseded) | #38 |
+| H1 finish-plan docs refresh (STATE open list, #36 audit note, plan status column) | #39 |
+| H2 CI: `android.yml` test step runs with `--no-build-cache` (tests execute, never FROM-CACHE) | #40 |
+| F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, abstain under 6 windows | #41 |
 
 ## Open, in order
 
@@ -33,7 +36,6 @@ latest `origin/main`, draft first, merge commits, STATE updated in the same PR, 
 |---|---|---|---|---|
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel from day one | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
-| F1 | Lab toggle `monolith.lab.hrvSws` (default off): nightly RMSSD from 5-min windows staged as SWS/N3, fallback to pooled whole-night when SWS coverage is thin, abstain under a minimum window count | `claude/f1-hrv-sws` | H1 | `MetricEnvelope` engine in `io.demonad.monolith.analytics`, swap at the existing HRV seam, Lab row, byte-identity test on the default path, method cited to papers (sleep-stage dependence of HRV reproducibility, e.g. Herzig et al. 2017) |
 | F2 | Running VO2max (Lab, off): GPS running workouts only; per-segment speed to VO2 via the ACSM running equation, linear HR-VO2 fit extrapolated to HRmax; abstain on non-running, < 10 min steady pace, no route, poor fit (R² gate) | `claude/f2-run-vo2max` | V3 | engine + test + card; sits beside upstream's non-exercise `FitnessAgeEngine.estimateVO2max`, does not replace it |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | P1 | Vocabulary gap: wrap long explainer prose with `MonolithVocab.label`, one screen per commit; append "(CC BY 4.0)" to `m_wx_note` | `claude/p1-vocab-prose` | H1 | `ci/check-vocabulary.sh` green, no upstream string changes |
