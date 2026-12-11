@@ -192,4 +192,9 @@
     <string name="m_sri_title">Sleep regularity</string>
     <string name="m_sri_line">SRI %1$s, IS %2$s, IV %3$s, L5 from %4$s, RA %5$s (%6$d days)</string>
     <string name="m_sri_note">Sleep Regularity Index (Phillips 2017) and rest-activity rhythm (van Someren 1999) from your stored sleep, not activity counts. SRI 100 means identical days. A day with no stored sleep ends the window, so a night off the wrist shortens it rather than counting as awake.</string>
+    <string name="m_lab_cvhr_toggle">CVHR apnea screen</string>
+    <string name="m_lab_cvhr_detail">Shows a card on the Sleep tab counting cyclic heart-rate rises (25 to 120 s apart) per hour of last night\'s cleaned R-R. A screen, not a diagnosis; display only, nothing is stored.</string>
+    <string name="m_cvhr_title">CVHR screen (Lab)</string>
+    <string name="m_cvhr_line">%1$s cycles/h (%2$d cycles over %3$s h)</string>
+    <string name="m_cvhr_note">Screen, not diagnosis. Cyclic variation of heart rate after Hayano 2011, simplified and not validated against a sleep study; the paper flags 15/h as worth a clinical look. Position changes, PVC runs and periodic limb movements also make cycles. If this stays high, or you snore or wake gasping, talk to a doctor about a sleep study.</string>
 </resources>

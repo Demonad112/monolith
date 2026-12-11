@@ -1,4 +1,4 @@
-# MONOLITH state (2026-12-10, paused)
+# MONOLITH state (2026-12-11)
 
 Repo `Demonad112/monolith`: Android-only fork of `ryanbr/noop`, pinned at upstream `2a1de76`. Hardware:
 WHOOP 4.0 + Galaxy S23 Ultra only (5/MG paths are unit-tested only).
@@ -22,14 +22,13 @@ Spec: `docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md`. Detail: `docs/monolith/HANDOF
 | C1 alertness forecast (Shift-Work Mode) | #25 |
 | C2 illness CUSUM (Drift Audit) | #26 |
 | C3 PRSA deceleration capacity (Vitals) | #28 |
-| C4 SRI + IS/IV/L5/M10 (Sleep tab) | this PR |
+| C4 SRI + IS/IV/L5/M10 (Sleep tab) | #29 |
+| C5 CVHR apnea screen (Lab, default off) | this PR |
 
 ## Open, in order
 
-1. C5 CVHR apnea screen (default off). Drafted engine + test in `docs/monolith/phase-c-drafts/`.
-   The C3 draft's hand-worked test was wrong (3 anchors, not 2) and its sine fixture relied on float ties:
-   re-check the C5 draft expectations by running them, not by the Python twin alone.
-2. Phase D, then Phase E, then the always-row (plan §5).
+1. D1 percentile-of-you badges, D2 overreaching conjunction (load ratio x multi-night RHR). Non-causal wording.
+2. Phase E, then the always-row (plan §5).
 
 ## Addy to-dos
 
@@ -47,7 +46,6 @@ tests. Lab toggles default off. One PR per item, merge commits, §7 verification
 
 ```
 Repo Demonad112/monolith. Read docs/monolith/STATE.md, then Handoff 8 in docs/monolith/HANDOFF.md and
-§5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Continue Phase C from the first open item: move the
-drafted engine + test from docs/monolith/phase-c-drafts/ into io.demonad.monolith.analytics, wire its card,
-one PR per item, merge on green CI. Then Phase D, then E. Keep tokens low and replies terse.
+§5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Continue from the first open item (Phase D): engine in
+io.demonad.monolith.analytics returning MetricEnvelope, its card, one PR per item, merge on green CI. Then E. Keep tokens low and replies terse.
 ```

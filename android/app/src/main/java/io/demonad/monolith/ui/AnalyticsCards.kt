@@ -14,7 +14,9 @@ import com.noop.NoopApplication
 import com.noop.R
 import com.noop.data.WhoopRepository
 import com.noop.data.DailyMetric
+import com.noop.data.RrInterval
 import io.demonad.monolith.analytics.AlertnessForecast
+import io.demonad.monolith.analytics.CvhrScreen
 import io.demonad.monolith.analytics.IllnessCusum
 import io.demonad.monolith.analytics.Prsa
 import io.demonad.monolith.analytics.SleepRegularity
@@ -101,11 +103,17 @@ fun DriftCusumCard(days: List<DailyMetric>, today: String?) {
 }
 
 /**
- * C3 resolver: the wake day's main sleep (same pick as the Sleep tab), its stored R-R over the session
- * window, B2-cleaned per gap-free segment, through PRSA.
+ * C3/C5 resolver: the wake day's main sleep (same pick as the Sleep tab), its stored R-R over the session
+ * window, B2-cleaned per gap-free segment, for PRSA (C3) and the CVHR screen (C5).
  */
 object PrsaResolver {
     suspend fun forWakeDay(context: Context, dayKey: String): MetricEnvelope<Prsa.Capacity> = withContext(Dispatchers.Default) {
+        val beats = nightBeats(context, dayKey)
+        Prsa.fromBeats(beats.map { it.ts }, beats.map { it.rrMs.toDouble() })
+    }
+
+    /** The wake day's main-sleep R-R, time-ascending; empty when there is no session. */
+    private suspend fun nightBeats(context: Context, dayKey: String): List<RrInterval> {
         val strap = strapOf(context)
         val repo = WhoopRepository.from(context)
         val zone = ZoneId.systemDefault()
@@ -115,10 +123,15 @@ object PrsaResolver {
                 wake.plusDays(1).atStartOfDay(zone).toEpochSecond())
         }.getOrDefault(emptyList())
         val session = MonolithReadouts.sessionForWakeDay(all, dayKey, zone, { it.startTs }, { it.endTs })
-        val beats = session?.let { s ->
+        return session?.let { s ->
             runCatching { repo.rrIntervalsUnion(strap, s.startTs, s.endTs, limit = 200_000) }.getOrDefault(emptyList())
         }.orEmpty().sortedBy { it.ts }
-        Prsa.fromBeats(beats.map { it.ts }, beats.map { it.rrMs.toDouble() })
+    }
+
+    /** C5 reads the same night's beats. */
+    suspend fun cvhrForWakeDay(context: Context, dayKey: String): MetricEnvelope<CvhrScreen.Screen> = withContext(Dispatchers.Default) {
+        val beats = nightBeats(context, dayKey)
+        CvhrScreen.fromBeats(beats.map { it.ts }, beats.map { it.rrMs.toDouble() })
     }
 }
 
@@ -167,4 +180,17 @@ fun SleepRegularityCard() {
         )
     }
     EnvelopeCard(stringResource(R.string.m_sri_title), env, line, stringResource(R.string.m_sri_note))
+}
+
+/** C5 (Lab, default off): cyclic heart-rate variation per hour for the newest night, on the Sleep tab. */
+@Composable
+fun CvhrCard(dayKey: String?) {
+    val context = LocalContext.current
+    val env by produceState<MetricEnvelope<CvhrScreen.Screen>?>(null, dayKey) {
+        value = dayKey?.let { runCatching { PrsaResolver.cvhrForWakeDay(context, it) }.getOrNull() }
+    }
+    val line = (env as? MetricEnvelope.Value)?.value?.let {
+        stringResource(R.string.m_cvhr_line, "%.1f".format(it.perHour), it.cycles, "%.1f".format(it.hoursAnalysed))
+    }
+    EnvelopeCard(stringResource(R.string.m_cvhr_title), env, line, stringResource(R.string.m_cvhr_note))
 }
