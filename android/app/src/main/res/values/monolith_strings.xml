@@ -197,6 +197,15 @@
     <string name="m_cvhr_title">CVHR screen (Lab)</string>
     <string name="m_cvhr_line">%1$s cycles/h (%2$d cycles over %3$s h)</string>
     <string name="m_cvhr_note">Screen, not diagnosis. Cyclic variation of heart rate after Hayano 2011, simplified and not validated against a sleep study; the paper flags 15/h as worth a clinical look. Position changes, PVC runs and periodic limb movements also make cycles. If this stays high, or you snore or wake gasping, talk to a doctor about a sleep study.</string>
+    <string name="m_auto_title">Automation (Tasker)</string>
+    <string name="m_auto_in_toggle">Inbound strap buzz</string>
+    <string name="m_auto_in_detail">Lets an automation app buzz the strap: explicit broadcast to io.demonad.monolith, action io.demonad.monolith.action.BUZZ, extra token (below) and optional int extra loops 1 to 3. At most once per 1.5 s; only the standard buzz is reachable.</string>
+    <string name="m_auto_out_toggle">Outbound double-tap event</string>
+    <string name="m_auto_out_detail">On each strap double-tap, broadcasts io.demonad.monolith.event.DOUBLE_TAP (extra at_ms) to Tasker only. Use Tasker\'s Intent Received event.</string>
+    <string name="m_auto_token">Token: %1$s</string>
+    <string name="m_auto_copy">Copy token</string>
+    <string name="m_auto_rotate">New token</string>
+    <string name="m_auto_copied">Token copied</string>
     <string name="m_ovr_title">Load and resting HR together</string>
     <string name="m_ovr_both">Both up. Load ratio %1$s, resting HR raised %2$d of %3$d nights</string>
     <string name="m_ovr_load">Load ratio up (%1$s), resting HR not raised (%2$d of %3$d nights)</string>

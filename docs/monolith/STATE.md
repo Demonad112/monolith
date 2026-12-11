@@ -19,11 +19,12 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | D1 percentile-of-you (Vitals) | #31 |
 | Local Android SDK verified; §7 runs in cloud sessions | #32 |
 | Monolith-only CLAUDE.md, single state file, `.claude/settings.json` | #33 |
-| D2 overreaching conjunction (Vitals); `tools/verify.sh`; Robolectric jars offline | this PR |
+| D2 overreaching conjunction (Vitals); `tools/verify.sh`; Robolectric jars offline | #34 |
+| E1 Tasker bridge: inbound buzz (token, 1.5 s, curated buzz only) + outbound DOUBLE_TAP | #34 |
 
 ## Open, in order
 
-1. Phase E: Tasker inbound buzz + outbound DOUBLE_TAP, weather context.
+1. Phase E2: weather context (Open-Meteo, no key; coarse location; display-only).
 2. Always-row: lint re-enable, Kotlin 2.0 / AGP bump, only when upstream sync stops.
 
 Follow-ups: `android.yml` test step can be served FROM-CACHE on doc-only PRs (consider `--no-build-cache`;
@@ -34,6 +35,10 @@ file with `MonolithVocab.label` when a screen is restyled.
 
 - B3: 7 mornings with `monolith.lab.causalAlarm` ON. Compare log lines "Smart alarm (causal): detector
   fired at" vs "legacy watcher fired at" vs actual wake.
+- E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker: Send Intent, action
+  `io.demonad.monolith.action.BUZZ`, package `io.demonad.monolith`, target Broadcast Receiver, extras
+  `token:<token>`, `loops:2`. Expect one buzz and strap-log line "Automation buzz: accept loops=2"; a second
+  send inside 1.5 s logs `rate_limited`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP`.
 - B2: tune `JITTER_ACF1_FLOOR` (-0.40) from wear.
 - Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag
   pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final`

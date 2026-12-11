@@ -262,6 +262,17 @@
             </intent-filter>
         </service>
 
+        <!-- MONOLITH E1: automation (Tasker) inbound strap buzz. Exported so automation apps can send an
+             explicit broadcast; a per-install token, an off-by-default toggle and a 1.5 s rate limit gate it,
+             and it reaches only the curated buzz. -->
+        <receiver
+            android:name="io.demonad.monolith.automation.TaskerBuzzReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.demonad.monolith.action.BUZZ" />
+            </intent-filter>
+        </receiver>
+
         <!-- Home-screen widget (today's recovery + live HR + strap battery). exported=true is
              required so the launcher can deliver APPWIDGET_UPDATE; it renders only from our own
              SharedPreferences snapshot. -->
