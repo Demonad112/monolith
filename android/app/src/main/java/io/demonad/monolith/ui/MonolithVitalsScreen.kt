@@ -64,6 +64,7 @@ fun MonolithVitalsScreen(vm: AppViewModel, nav: MonolithNav) {
         item { PrsaCard(day?.day) }
         item { VitalsMonitor(day, prior, nav) }
         item { DriftCusumCard(days, day?.day) }
+        item { OverreachingCard(days, day?.day) }
         item { PercentileOfYouCard(days, day?.day) }
         item { IntakeCard(vm, nav) }
         item {

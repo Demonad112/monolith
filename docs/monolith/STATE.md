@@ -18,23 +18,27 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | C3 PRSA DC (Vitals) / C4 SRI + IS/IV/L5/M10 (Sleep) / C5 CVHR screen (Lab, off) | #28 / #29 / #30 |
 | D1 percentile-of-you (Vitals) | #31 |
 | Local Android SDK verified; §7 runs in cloud sessions | #32 |
-| Monolith-only CLAUDE.md, single state file, `.claude/settings.json` | this PR |
+| Monolith-only CLAUDE.md, single state file, `.claude/settings.json` | #33 |
+| D2 overreaching conjunction (Vitals); `tools/verify.sh`; Robolectric jars offline | #34 |
+| E1 Tasker bridge: inbound buzz (token, 1.5 s, curated buzz only) + outbound DOUBLE_TAP | #34 |
 
 ## Open, in order
 
-1. D2 overreaching conjunction (load ratio x multi-night RHR). Non-causal wording.
-2. Phase E: Tasker inbound buzz + outbound DOUBLE_TAP, weather context.
-3. Always-row: lint re-enable, Kotlin 2.0 / AGP bump, only when upstream sync stops.
+1. Phase E2: weather context (Open-Meteo, no key; coarse location; display-only).
+2. Always-row: lint re-enable, Kotlin 2.0 / AGP bump, only when upstream sync stops.
 
-Follow-ups: stale "compileSdk 34" comments in `android/app/build.gradle.kts` (lines ~256-286); Robolectric
-429s locally (`robolectric.dependency.repo.url` or pre-cache); `android.yml` test step can be served
-FROM-CACHE on doc-only PRs (consider `--no-build-cache`). Phase 4 gap: long explainer prose still uses
-upstream wording; wrap per file with `MonolithVocab.label` when a screen is restyled.
+Follow-ups: `android.yml` test step can be served FROM-CACHE on doc-only PRs (consider `--no-build-cache`;
+needs the workflows deny rule lifted). Phase 4 gap: long explainer prose still uses upstream wording; wrap per
+file with `MonolithVocab.label` when a screen is restyled.
 
 ## Addy to-dos (WHOOP 4.0 + S23 Ultra)
 
 - B3: 7 mornings with `monolith.lab.causalAlarm` ON. Compare log lines "Smart alarm (causal): detector
   fired at" vs "legacy watcher fired at" vs actual wake.
+- E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker: Send Intent, action
+  `io.demonad.monolith.action.BUZZ`, package `io.demonad.monolith`, target Broadcast Receiver, extras
+  `token:<token>`, `loops:2`. Expect one buzz and strap-log line "Automation buzz: accept loops=2"; a second
+  send inside 1.5 s logs `rate_limited`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP`.
 - B2: tune `JITTER_ACF1_FLOOR` (-0.40) from wear.
 - Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag
   pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final`
@@ -53,11 +57,17 @@ upstream wording; wrap per file with `MonolithVocab.label` when a screen is rest
 
 ## Gotchas
 
+- Run §7 as `tools/verify.sh` (cold) or `tools/verify.sh --warm` / `--tests '<pattern>'`. It runs Gradle with
+  `--continue`, labels Robolectric fetch failures and root-container `StrapLogArchiveTest` cases as noise and
+  exits non-zero only on real failures or a failed gate. Don't edit sources while a Gradle run is in flight
+  (aapt2 read a half-written `monolith_strings.xml`: "Premature end of file").
+
 - Cloud SDK: env setup script installs it at `/opt/android-sdk` (`platforms;android-35`, `build-tools;35.0.0`),
   sets `ANDROID_HOME`. JDK 21 locally, 17 in CI. Cold §7 Gradle run: 7m11s, 6886 tests.
-- Expected local-only failures: Robolectric tests that hit HTTP 429 from repo1.maven.org fetching
-  `android-all-instrumented` (0-18, varies by run); 3 in `StrapLogArchiveTest` (container runs as root). Don't "fix".
-  Any other failure is real.
+- Expected local-only failures: 3 in `StrapLogArchiveTest` (container runs as root). Don't "fix". Any other
+  failure is real. Robolectric's `android-all-instrumented` jars now come from Gradle (`syncRobolectricJars`,
+  offline mode), so the old HTTP 429 failures are gone; a Robolectric bump must update both pinned jar versions
+  in `app/build.gradle.kts` and `--write-verification-metadata sha256`.
 - Run `assembleFullDebug testFullDebugUnitTest` together on a cold tree (Room schema oracle).
 - Lint is off. To restore: `./gradlew lintFullDebug --write-locks`, check the lockfile diff is additions only,
   add a baseline, then re-add the CI step.

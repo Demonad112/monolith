@@ -1,6 +1,7 @@
 package io.demonad.monolith
 
 import android.content.Context
+import io.demonad.monolith.automation.TaskerBridge
 import io.demonad.monolith.instruments.TodayHeroPrefs
 import io.demonad.monolith.load.HypertrophyLoadPrefs
 import io.demonad.monolith.protocol.ProtocolLog
@@ -15,5 +16,6 @@ object MonolithBoot {
         ShiftWorkPrefs.load(ctx)
         ProtocolLog.installOnce(ctx)
         MonolithSkin.load(ctx)            // palette mode, five-tab shell, splash
+        TaskerBridge.load(ctx)            // E1 automation toggles + token
     }
 }

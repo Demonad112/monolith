@@ -233,6 +233,31 @@ tasks.withType<Test>().configureEach {
     inputs.dir(roomSchemaSnapshotDir).withPropertyName("roomSchemas").optional()
 }
 
+// MONOLITH: Robolectric's runtime android-all jars, resolved by Gradle (retried, cached in ~/.gradle) instead
+// of by each test JVM at run time. Robolectric's own fetch hits HTTP 429 from Maven Central when several test
+// workers ask at once, which failed 0-18 tests per local run. Offline mode reads these from the synced dir.
+// Versions are Robolectric 4.13's for SDK 34 (targetSdk) and SDK 21 (a test's @Config); a Robolectric bump
+// fails loudly ("unable to find ... offline") until these strings follow it. Exact pins, intransitive, so
+// they sit outside dependency locking.
+// One configuration per jar: the two are versions of one module, so a shared configuration would keep only one.
+val robolectricSdk34: Configuration by configurations.creating
+val robolectricSdk21: Configuration by configurations.creating
+listOf(robolectricSdk34, robolectricSdk21).forEach {
+    it.isTransitive = false
+    it.isCanBeConsumed = false
+    it.resolutionStrategy.deactivateDependencyLocking()
+}
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val syncRobolectricJars = tasks.register<Sync>("syncRobolectricJars") {
+    from(robolectricSdk34, robolectricSdk21)
+    into(robolectricJarsDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
+}
+
 // Resolve every external module to the exact version recorded in app/gradle.lockfile. Direct
 // dependencies are already pinned below; this also freezes the transitive graph selected through
 // AndroidX POMs and the Compose BOM. Update intentionally with `./gradlew :app:dependencies
@@ -253,11 +278,11 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // --- Home-screen widget (1.1.x: last line compatible with compileSdk 34) ---
+    // --- Home-screen widget (glance 1.1.x) ---
     implementation("androidx.glance:glance-appwidget:1.1.1")
     // Glance's own POM pins work-runtime 2.7.1 (Oct 2021) — pre-Android-14. Pin a current one
     // explicitly so the widget scheduler runs on a WorkManager that's maintained for targetSdk 34.
-    // (2.10+ needs compileSdk 35; 2.9.x is the ceiling for this module.)
+    // (Pinned at 2.9.0; 2.10+ is allowed now that compileSdk is 35, bump deliberately with the lockfile.)
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 
     // --- Activity / lifecycle / navigation ---
@@ -283,7 +308,7 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
     // --- Health Connect (optional native Android import of steps/HR/HRV/sleep/etc.) ---
-    // Pinned to alpha07: alpha11+ require compileSdk 35; this module is compileSdk 34.
+    // Pinned to alpha07 (alpha11+ need compileSdk 35, which this module now has; bump deliberately).
     implementation("androidx.health.connect:connect-client:1.1.0-alpha07")
 
     // --- Unit / instrumentation tests ---
@@ -295,6 +320,8 @@ dependencies {
     testImplementation("org.xerial:sqlite-jdbc:3.41.2.2") // execute DAO aggregate SQL in plain-JVM tests
     testImplementation("androidx.room:room-testing:$roomVersion") // create a prior DB from exported schemas
     testImplementation("org.robolectric:robolectric:4.13") // run the real Room open/migration in Linux CI (#1803)
+    robolectricSdk34("org.robolectric:android-all-instrumented:14-robolectric-10818077-i6")
+    robolectricSdk21("org.robolectric:android-all-instrumented:5.0.2_r3-robolectric-r0-i6")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

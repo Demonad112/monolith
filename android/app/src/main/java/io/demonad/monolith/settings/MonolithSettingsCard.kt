@@ -21,6 +21,7 @@ import com.noop.ui.SettingsCard
 import com.noop.ui.SettingsFormRow
 import com.noop.ui.SettingsRowDivider
 import com.noop.ui.SettingsToggleRow
+import io.demonad.monolith.automation.TaskerBridge
 import io.demonad.monolith.load.HypertrophyLoadPrefs
 import io.demonad.monolith.protocol.ProtocolLog
 import io.demonad.monolith.shift.ShiftWork
@@ -113,6 +114,36 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
                 detail = stringResource(R.string.m_lab_cvhr_detail),
                 checked = io.demonad.monolith.lab.MonolithLab.cvhrScreen,
                 onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setCvhrScreen(context, it) },
+            )
+            SettingsRowDivider()
+
+            // E1 automation bridge, both directions default off.
+            Text(stringResource(R.string.m_auto_title), style = NoopType.footnote, color = Palette.textTertiary)
+            SettingsToggleRow(
+                title = stringResource(R.string.m_auto_in_toggle),
+                detail = stringResource(R.string.m_auto_in_detail),
+                checked = TaskerBridge.inboundEnabled,
+                onCheckedChange = { TaskerBridge.setInbound(context, it) },
+            )
+            if (TaskerBridge.inboundEnabled) {
+                Text(stringResource(R.string.m_auto_token, TaskerBridge.token), style = NoopType.mono, color = Palette.textPrimary)
+                val copied = stringResource(R.string.m_auto_copied)
+                Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                    TextButton(onClick = {
+                        val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("token", TaskerBridge.token))
+                        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                    }) { Text(stringResource(R.string.m_auto_copy), color = Palette.accent) }
+                    TextButton(onClick = { TaskerBridge.rotateToken(context) }) {
+                        Text(stringResource(R.string.m_auto_rotate), color = Palette.accent)
+                    }
+                }
+            }
+            SettingsToggleRow(
+                title = stringResource(R.string.m_auto_out_toggle),
+                detail = stringResource(R.string.m_auto_out_detail),
+                checked = TaskerBridge.outboundEnabled,
+                onCheckedChange = { TaskerBridge.setOutbound(context, it) },
             )
             SettingsRowDivider()
 

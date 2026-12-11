@@ -20,6 +20,7 @@ import com.noop.data.RrInterval
 import io.demonad.monolith.analytics.AlertnessForecast
 import io.demonad.monolith.analytics.CvhrScreen
 import io.demonad.monolith.analytics.IllnessCusum
+import io.demonad.monolith.analytics.OverreachingConjunction
 import io.demonad.monolith.analytics.PercentileOfYou
 import io.demonad.monolith.analytics.Prsa
 import io.demonad.monolith.analytics.SleepRegularity
@@ -103,6 +104,29 @@ fun DriftCusumCard(days: List<DailyMetric>, today: String?) {
         )
     }
     EnvelopeCard(stringResource(R.string.m_cusum_title), env, line, stringResource(R.string.m_cusum_note))
+}
+
+/**
+ * D2: load ratio and multi-night resting HR, reported together. Co-occurrence wording only: the card never
+ * says the load caused the resting-HR rise.
+ */
+@Composable
+fun OverreachingCard(days: List<DailyMetric>, today: String?) {
+    val env = remember(days, today) {
+        today?.let { t ->
+            OverreachingConjunction.evaluate(days.map { OverreachingConjunction.Day(it.day, it.restingHr?.toDouble(), it.strain) }, t)
+        }
+    }
+    val line = (env as? MetricEnvelope.Value)?.value?.let {
+        val res = when (it.state) {
+            OverreachingConjunction.State.BOTH -> R.string.m_ovr_both
+            OverreachingConjunction.State.LOAD_ONLY -> R.string.m_ovr_load
+            OverreachingConjunction.State.RHR_ONLY -> R.string.m_ovr_rhr
+            OverreachingConjunction.State.NEITHER -> R.string.m_ovr_neither
+        }
+        stringResource(res, "%.2f".format(it.acwr), it.raisedNights, it.recentNights)
+    }
+    EnvelopeCard(stringResource(R.string.m_ovr_title), env, line, stringResource(R.string.m_ovr_note))
 }
 
 /**
