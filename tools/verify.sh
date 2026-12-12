@@ -26,7 +26,7 @@ done
   exit 3
 }
 
-LOG="${TMPDIR:-/tmp}/monolith-verify.log"
+LOG="$(mktemp "${TMPDIR:-/tmp}/monolith-verify.XXXXXX.log")" || exit 3
 RESULTS="$ROOT/android/app/build/test-results/testFullDebugUnitTest"
 cd "$ROOT/android" || exit 3
 rm -rf "$RESULTS"
