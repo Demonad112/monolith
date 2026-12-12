@@ -12,8 +12,8 @@ import java.time.LocalDate
  * only; it never says the load caused the resting-HR rise, and it is not an overtraining diagnosis.
  *
  * Method:
- * - Load ratio: upstream [ReadinessLoadWindow] (7 / 28 strain-value means, as of [today]), reused so the
- *   app has one ACWR. High at [ACWR_HIGH] (1.3, upstream's "building fast" cut; Gabbett 2016). ACWR's
+ * - Load ratio: mean of the last 7 calendar days with observations, over the upstream
+ *   [ReadinessLoadWindow] chronic mean of up to 28 strain values, as of the evaluated day. High at [ACWR_HIGH] (1.3, upstream's "building fast" cut; Gabbett 2016). ACWR's
  *   predictive value is disputed (Impellizzeri 2020), which is one reason this needs a second signal.
  * - Resting HR: robust baseline (median, 1.4826 MAD floored at [MIN_SD_RHR] bpm) over days
  *   [BASE_FROM, BASE_TO) back, so the recent nights never sit in their own baseline. A night is raised at
@@ -21,7 +21,8 @@ import java.time.LocalDate
  *   are raised nights. Sustained morning-HR elevation is one of the weaker overreaching markers
  *   (Meeusen 2013 consensus; Bosquet 2008), hence the conjunction rather than either signal alone.
  * - Abstains: `need_baseline` when either the load window or the RHR baseline is short, `thin_coverage`
- *   when fewer than [RAISED_NIGHTS] recent nights have a resting HR. CALIBRATING until [TRUSTED_BASELINE].
+ *   when fewer than [RAISED_NIGHTS] recent nights have a resting HR or the last 7 days have fewer than
+ *   [MIN_RECENT_LOAD_DAYS] load readings. CALIBRATING until [TRUSTED_BASELINE].
  *
  * Pure Kotlin. Days with a null or non-positive resting HR count as missing.
  */
@@ -29,6 +30,7 @@ object OverreachingConjunction {
     const val METHOD = "overreaching-conjunction/v1"
     const val ACWR_HIGH = 1.3
     const val Z_RAISED = 1.0
+    const val MIN_RECENT_LOAD_DAYS = 4
     const val RECENT_DAYS = 4
     const val RAISED_NIGHTS = 3
     const val BASE_FROM = 35L
@@ -56,16 +58,32 @@ object OverreachingConjunction {
         val byDay = days.associateBy { it.day }
         fun rhrAt(back: Long) = byDay[t.minusDays(back).toString()]?.rhr?.takeIf { it > 0 && it.isFinite() }
 
-        val load = ReadinessLoadWindow.evaluate(days.sortedBy { it.day }.map { it.day to it.load }, today)
+        val loads = byDay.values.sortedBy { it.day }.map { day ->
+            day.day to day.load?.takeIf { it.isFinite() && it >= 0 }
+        }
+        val load = ReadinessLoadWindow.evaluate(loads, today)
+        val acuteStart = t.minusDays(ReadinessLoadWindow.ACUTE_WINDOW - 1L).toString()
+        val recentLoad = loads.mapNotNull { (day, value) -> value.takeIf { day in acuteStart..today } }
+        val chronicLoad = load.chronic?.takeIf { it > 0 }
+        val acwr = if (chronicLoad != null && recentLoad.size >= MIN_RECENT_LOAD_DAYS) {
+            recentLoad.average() / chronicLoad
+        } else {
+            null
+        }
         val baseRhr = (BASE_TO until BASE_FROM).mapNotNull(::rhrAt)
         val recent = (0 until RECENT_DAYS.toLong()).mapNotNull(::rhrAt)
         val ev = mutableListOf(
-            Evidence("acwr", load.acwr, "", "7/28 load means, high at $ACWR_HIGH"),
+            Evidence("acwr", acwr, "", "last 7 calendar days / up to 28 load values, high at $ACWR_HIGH"),
+            Evidence("recent_load_days", recentLoad.size.toDouble(), "days", "need $MIN_RECENT_LOAD_DAYS in the last 7"),
             Evidence("rhr_baseline_days", baseRhr.size.toDouble(), "days", "days $BASE_TO..${BASE_FROM - 1} back"),
             Evidence("recent_nights", recent.size.toDouble(), "nights", "last $RECENT_DAYS days"),
         )
-        val acwr = load.acwr
-            ?: return MetricEnvelope.Abstain(AbstainReason("need_baseline", listOf("signal" to "load")), METHOD, ev)
+        if (chronicLoad == null) {
+            return MetricEnvelope.Abstain(AbstainReason("need_baseline", listOf("signal" to "load")), METHOD, ev)
+        }
+        if (acwr == null) {
+            return MetricEnvelope.Abstain(AbstainReason("thin_coverage", listOf("signal" to "load")), METHOD, ev)
+        }
         if (baseRhr.size < NEED_BASELINE) {
             return MetricEnvelope.Abstain(AbstainReason.needBaseline(baseRhr.size, NEED_BASELINE), METHOD, ev)
         }

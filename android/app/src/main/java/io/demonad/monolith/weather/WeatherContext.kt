@@ -25,6 +25,11 @@ object WeatherContext {
     /** A reading older than this is not shown as current. */
     const val MAX_AGE_SEC = 3 * 3600L
 
+    /** Seconds the reading can still be displayed, including the maximum-age boundary. */
+    fun remainingCurrentSeconds(validAtSec: Long, nowSec: Long): Long =
+        if (validAtSec < nowSec - MAX_AGE_SEC) 0
+        else (MAX_AGE_SEC - (nowSec - validAtSec) + 1).coerceAtMost(MAX_AGE_SEC + 1)
+
     val NO_LOCATION_PERMISSION = AbstainReason("no_location_permission")
     val NO_LOCATION_FIX = AbstainReason("no_location_fix")
     val FETCH_FAILED = AbstainReason("fetch_failed")
@@ -97,7 +102,7 @@ object WeatherContext {
         if (temp == null || feels == null || rh == null || wind == null || code == null || time == null) {
             return MetricEnvelope.Abstain(BAD_RESPONSE, METHOD, evidence)
         }
-        if (nowSec - time.toLong() > MAX_AGE_SEC) return MetricEnvelope.Abstain(STALE, METHOD, evidence)
+        if (remainingCurrentSeconds(time.toLong(), nowSec) == 0L) return MetricEnvelope.Abstain(STALE, METHOD, evidence)
         val c = code.toInt()
         return MetricEnvelope.Value(Conditions(temp, feels, rh, wind, c, sky(c), time.toLong()), METHOD, evidence = evidence)
     }

@@ -82,6 +82,31 @@ class OverreachingConjunctionTest {
         assertEquals("need_baseline:have=11,need=14", a.reason.wire)
     }
 
+    @Test fun oldLoadSpikeCannotPairWithCurrentRaisedRhr() {
+        val days = series(n = 49, rhrShift = 4.0, rhrDays = 4).map { day ->
+            val age = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(day.day), today)
+            day.copy(load = when (age) {
+                in 0L..13L -> null
+                in 14L..20L -> 20.0
+                else -> 10.0
+            })
+        }
+        val result = OverreachingConjunction.evaluate(days, today.toString()) as MetricEnvelope.Abstain
+        assertEquals("thin_coverage:signal=load", result.reason.wire)
+    }
+
+    @Test fun recentObservationsDoNotBorrowAnAcuteSpikeFromOldData() {
+        val days = series(rhrShift = 4.0, rhrDays = 4).map { day ->
+            val age = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(day.day), today)
+            day.copy(load = when (age) {
+                in 4L..13L -> null
+                in 14L..16L -> 40.0
+                else -> 5.0
+            })
+        }
+        assertEquals(State.RHR_ONLY, value(days).value.state)
+    }
+
     @Test fun abstainsOnThinRecentNights() {
         val days = series().map { d ->
             if (LocalDate.parse(d.day) > today.minusDays(4) && d.day != today.toString()) d.copy(rhr = null) else d

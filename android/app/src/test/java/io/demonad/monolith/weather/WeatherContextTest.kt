@@ -77,6 +77,13 @@ class WeatherContextTest {
         assertTrue(WeatherContext.parse(body(time = now - WeatherContext.MAX_AGE_SEC), now) is MetricEnvelope.Value)
     }
 
+    @Test fun cachedReadingExpiresUsingItsObservationTimestamp() {
+        val observed = now - WeatherContext.MAX_AGE_SEC
+        assertEquals(1L, WeatherContext.remainingCurrentSeconds(observed, now))
+        assertEquals(0L, WeatherContext.remainingCurrentSeconds(observed, now + 1))
+        assertEquals(0L, WeatherContext.remainingCurrentSeconds(observed, now + 1800))
+    }
+
     @Test fun wmoCodesMapToSky() {
         assertEquals(Sky.CLEAR, WeatherContext.sky(0))
         assertEquals(Sky.CLEAR, WeatherContext.sky(1))

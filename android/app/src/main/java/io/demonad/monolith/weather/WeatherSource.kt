@@ -8,6 +8,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 /** E2 switch: `monolith.weather.enabled` in `noop_prefs`, default OFF, outside the `.noopbak` whitelist. */
@@ -52,12 +54,14 @@ object WeatherPrefs {
  * Nothing is persisted.
  */
 object WeatherSource {
-    private const val CACHE_SEC = 30 * 60L
+    internal const val REFRESH_SEC = 30 * 60L
+    private val maxFixAgeNanos = TimeUnit.HOURS.toNanos(6)
     private const val FIX_TIMEOUT_MS = 10_000L
     private const val HTTP_TIMEOUT_MS = 10_000
 
-    @Volatile private var cached: MetricEnvelope<WeatherContext.Conditions>? = null
-    @Volatile private var cachedAtSec = 0L
+    private data class Cached(val reading: MetricEnvelope.Value<WeatherContext.Conditions>, val fetchedAtMs: Long)
+
+    @Volatile private var cached: Cached? = null
 
     /** Bumped on every [clear] so the card re-reads after a permission answer or a toggle. */
     var epoch by mutableIntStateOf(0)
@@ -65,7 +69,6 @@ object WeatherSource {
 
     fun clear() {
         cached = null
-        cachedAtSec = 0L
         epoch++
     }
 
@@ -76,15 +79,20 @@ object WeatherSource {
 
     suspend fun now(ctx: Context): MetricEnvelope<WeatherContext.Conditions> {
         val app = ctx.applicationContext
+        if (!hasLocationPermission(app)) {
+            return MetricEnvelope.Abstain(WeatherContext.NO_LOCATION_PERMISSION, WeatherContext.METHOD)
+        }
         val nowSec = System.currentTimeMillis() / 1000L
-        cached?.let { if (it is MetricEnvelope.Value && nowSec - cachedAtSec < CACHE_SEC) return it }
-        if (!hasLocationPermission(app)) return MetricEnvelope.Abstain(WeatherContext.NO_LOCATION_PERMISSION, WeatherContext.METHOD)
+        cached?.let { entry ->
+            val ageMs = SystemClock.elapsedRealtime() - entry.fetchedAtMs
+            val validFor = WeatherContext.remainingCurrentSeconds(entry.reading.value.validAtSec, nowSec)
+            if (ageMs < REFRESH_SEC * 1000L && validFor > 0) return entry.reading
+        }
         val loc = location(app) ?: return MetricEnvelope.Abstain(WeatherContext.NO_LOCATION_FIX, WeatherContext.METHOD)
         val body = fetch(WeatherContext.requestUrl(loc.latitude, loc.longitude))
             ?: return MetricEnvelope.Abstain(WeatherContext.FETCH_FAILED, WeatherContext.METHOD)
         return WeatherContext.parse(body, System.currentTimeMillis() / 1000L).also {
-            cached = it
-            cachedAtSec = nowSec
+            if (it is MetricEnvelope.Value) cached = Cached(it, SystemClock.elapsedRealtime())
         }
     }
 
@@ -93,9 +101,10 @@ object WeatherSource {
     private suspend fun location(ctx: Context): Location? {
         val lm = ctx.getSystemService(LocationManager::class.java) ?: return null
         val providers = runCatching { lm.getProviders(true) }.getOrDefault(emptyList())
-        val last = providers.mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }.maxByOrNull { it.time }
-        val maxAgeMs = 6 * 3600_000L
-        if (last != null && System.currentTimeMillis() - last.time < maxAgeMs) return last
+        val last = providers.mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }
+            .filter(::isFreshFix)
+            .maxByOrNull { it.elapsedRealtimeNanos }
+        if (last != null) return last
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.FUSED_PROVIDER, LocationManager.PASSIVE_PROVIDER)
                 .firstOrNull { it in providers }
@@ -112,11 +121,14 @@ object WeatherSource {
                         if (!ok && cont.isActive) cont.resume(null)
                     }
                 }
-                if (fresh != null) return fresh
+                if (fresh != null && isFreshFix(fresh)) return fresh
             }
         }
-        return last
+        return null
     }
+
+    private fun isFreshFix(fix: Location): Boolean =
+        SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos in 0L until maxFixAgeNanos
 
     private suspend fun fetch(url: String): String? = withContext(Dispatchers.IO) {
         runCatching {
