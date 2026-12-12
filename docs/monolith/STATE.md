@@ -25,6 +25,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | H0 Cold-cache builds past Maven Central 429s: Google's Maven Central mirror first, Gradle retries/timeouts (#36 closed, superseded) | #38 |
 | H1 finish-plan docs refresh (STATE open list, #36 audit note, plan status column) | #39 |
 | H2 CI: `android.yml` test step runs with `--no-build-cache` (tests execute, never FROM-CACHE) | #40 |
+| Verifier preserves Gradle failures; archive permission fixtures skip only when chmod cannot deny writes | Follow-up |
 | F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, abstain under 6 windows | #41 |
 
 ## Open, in order
@@ -111,10 +112,9 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
 
 ## Gotchas
 
-- Run §7 as `tools/verify.sh` (cold) or `tools/verify.sh --warm` / `--tests '<pattern>'`. It runs Gradle with
-  `--continue`, labels Robolectric fetch failures and root-container `StrapLogArchiveTest` cases as noise and
-  exits non-zero only on real failures or a failed gate. Don't edit sources while a Gradle run is in flight
-  (aapt2 read a half-written `monolith_strings.xml`: "Premature end of file").
+- Run §7 as `tools/verify.sh` (cold) or `tools/verify.sh --warm` / `--tests '<pattern>'`. It prints
+  the Gradle/JUnit results and exits non-zero on any Gradle, test, or gate failure. Don't edit sources while a
+  Gradle run is in flight (aapt2 read a half-written `monolith_strings.xml`: "Premature end of file").
 
 - Cloud SDK: env setup script installs it at `/opt/android-sdk` (`platforms;android-35`, `build-tools;35.0.0`),
   sets `ANDROID_HOME`. JDK 21 locally, 17 in CI. Cold §7 Gradle run: 7m11s, 6886 tests.
@@ -125,8 +125,8 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   in the lockfile plus the KSP/Kotlin plugins and Robolectric jars went from 32 failures (all 429) to 0, all
   served by the mirror. Don't remove the mirror. The Default cloud environment blocks `dl.google.com`
   (`google()` and the SDK), so §7 only runs in the "Monolith Android" environment.
-- Expected local-only failures: 3 in `StrapLogArchiveTest` (container runs as root). Don't "fix". Any other
-  failure is real. Robolectric's `android-all-instrumented` jars now come from Gradle (`syncRobolectricJars`,
+- Three permission fixtures in `StrapLogArchiveTest` skip when chmod cannot make the test directory
+  unwritable, such as in a root container. Other failures fail verification. Robolectric's `android-all-instrumented` jars now come from Gradle (`syncRobolectricJars`,
   offline mode), so the old HTTP 429 failures are gone; a Robolectric bump must update both pinned jar versions
   in `app/build.gradle.kts` and `--write-verification-metadata sha256`.
 - Run `assembleFullDebug testFullDebugUnitTest` together on a cold tree (Room schema oracle).

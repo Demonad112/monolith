@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
@@ -53,6 +54,7 @@ class StrapLogArchiveTest {
         val dir = folder.newFolder()
         try {
             dir.setWritable(false)
+            assumeFalse("Filesystem still allows writes after chmod", dir.canWrite())
             val locked = process(dir, 0, 250, 100)
             for (i in 1..40) locked.append(String.format(java.util.Locale.US, "locked %02d", i))
             val held = locked.exportText()
@@ -89,6 +91,7 @@ class StrapLogArchiveTest {
         val dir = folder.newFolder()
         try {
             dir.setWritable(false)
+            assumeFalse("Filesystem still allows writes after chmod", dir.canWrite())
             val locked = process(dir, 0, segment = 200)
             val early = (1..100).map { String.format(java.util.Locale.US, "locked %03d", it) }
             early.forEach(locked::append)
@@ -114,6 +117,7 @@ class StrapLogArchiveTest {
         val dir = folder.newFolder()
         try {
             dir.setWritable(false)
+            assumeFalse("Filesystem still allows writes after chmod", dir.canWrite())
             val locked = process(dir, 0, budget = 1_000, segment = 200)
             for (i in 1..200) locked.append(String.format(java.util.Locale.US, "locked %03d", i))
             val held = locked.exportText()
