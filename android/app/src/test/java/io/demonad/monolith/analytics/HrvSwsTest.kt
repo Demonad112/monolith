@@ -53,7 +53,7 @@ class HrvSwsTest {
 
     @Test fun hookReturnsNullOnAbstainSoUpstreamStays() {
         assertNull(HrvSws.Hook().night(windows(1, 1)))
-        assertEquals(20.0, HrvSws.Hook().night(windows(4, 4))!!, 1e-12)
+        assertEquals(20.0, HrvSws.Hook().night(windows(4, 4))!!.rmssd, 1e-12)
     }
 
     // ---- through the real seam ----
@@ -94,6 +94,17 @@ class HrvSwsTest {
         assertEquals(20.0, lab, 1e-9)
         HrvAnalyzer.nightlyHook = null
         assertEquals(before.toBits(), analyze()!!.toBits())
+    }
+
+    @Test fun persistedWatermarkTracksEffectiveHrvModeWithUnchangedRawData() {
+        val hook = HrvSws.Hook()
+        val off = HrvAnalyzer.NightlyHrvMode(false, null)
+        val on = HrvAnalyzer.NightlyHrvMode(false, hook)
+        val deep = HrvAnalyzer.NightlyHrvMode(true, hook)
+        assertTrue(off.watermark("same-raw-data") != on.watermark("same-raw-data"))
+        assertEquals(off.watermark("same-raw-data"), HrvAnalyzer.NightlyHrvMode(false, null).watermark("same-raw-data"))
+        assertEquals(HrvAnalyzer.NightlyHrvMode(true, null).cacheKey, deep.cacheKey)
+        assertTrue(off.cacheKey != on.cacheKey)
     }
 
     private companion object {

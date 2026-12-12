@@ -1249,7 +1249,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // moves the complete raw-input fingerprint, so skip the heavy 21-day rescore when every scoring stream is unchanged
                 // since the last COMPLETED run. Mirrors the Swift analyzeRecent(force:false) gate; the watermark
                 // advances only on success (below), so an interrupted run can never hide unscored data.
-                val analyzeFp = repository.analysisFingerprint()
+                val nightlyHrvMode = com.noop.analytics.HrvAnalyzer.NightlyHrvMode(
+                    UnitPrefs.hrvWindow(appContext) == HrvWindow.DEEP_SLEEP,
+                    com.noop.analytics.HrvAnalyzer.nightlyHook,
+                )
+                val analyzeFp = nightlyHrvMode.watermark(repository.analysisFingerprint())
                 // #1538: attribute the tick that is about to run. An idle-tick pass previously emitted NO
                 // trigger line at all — a "re-score: done" with nothing before it — so a strap log could not
                 // be read by pairing trigger->done, and a stalled background pass was easy to misattribute to
@@ -1368,7 +1372,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                                 { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.HRV) }
                             else null,
                         // #141: nightly HRV over deep-sleep windows only when the user picked WHOOP-style.
-                        deepHrvWindow = UnitPrefs.hrvWindow(appContext) == HrvWindow.DEEP_SLEEP,
+                        deepHrvWindow = nightlyHrvMode.deep,
+                        nightlyHrvHook = nightlyHrvMode.hook,
                         // #103: SpO₂ candidate @82 display toggle — when ON, the engine computes and
                         // persists the nightly @82 mean as "spo2_candidate" in metricSeries.
                         spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(appContext),

@@ -64,7 +64,9 @@ object HrvSws {
 
     /** The installed hook: the engine's value, or null (abstain) so upstream's night stays. */
     class Hook : HrvAnalyzer.NightlyHrvHook {
-        override fun night(windows: List<SleepStager.HrvWindow>): Double? =
-            (evaluate(windows) as? MetricEnvelope.Value)?.value?.rmssd
+        override fun night(windows: List<SleepStager.HrvWindow>): HrvAnalyzer.NightlyHrvReading? =
+            (evaluate(windows) as? MetricEnvelope.Value)?.value?.let {
+                HrvAnalyzer.NightlyHrvReading(it.rmssd, it.source.name.lowercase())
+            }
     }
 }
