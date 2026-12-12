@@ -9,6 +9,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 
 | Item | PR |
 |---|---|
+| Verifier preserves Gradle failures; archive permission fixtures skip only when chmod cannot deny writes | #42 |
 | Phases 0-5 + five-tab shell | through #14 |
 | A1 hygiene / A2 DataWithheldDetector / A3 skipped (4.0 only) / A4 Phase 6 hardware PASS | #16 / #17 / - / #18 |
 | B0 MetricEnvelope / README fix | #19 / #20 (#15 closed, superseded) |
@@ -25,7 +26,6 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | H0 Cold-cache builds past Maven Central 429s: Google's Maven Central mirror first, Gradle retries/timeouts (#36 closed, superseded) | #38 |
 | H1 finish-plan docs refresh (STATE open list, #36 audit note, plan status column) | #39 |
 | H2 CI: `android.yml` test step runs with `--no-build-cache` (tests execute, never FROM-CACHE) | #40 |
-| Verifier preserves Gradle failures; archive permission fixtures skip only when chmod cannot deny writes | Follow-up |
 | F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, abstain under 6 windows | #41 |
 
 ## Open, in order
