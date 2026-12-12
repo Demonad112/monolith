@@ -213,7 +213,7 @@
     <string name="m_ovr_load">Load ratio up (%1$s), resting HR not raised (%2$d of %3$d nights)</string>
     <string name="m_ovr_rhr">Resting HR raised %2$d of %3$d nights, load ratio not high (%1$s)</string>
     <string name="m_ovr_neither">Neither up. Load ratio %1$s, resting HR raised %2$d of %3$d nights</string>
-    <string name="m_ovr_note">Requires load on at least 4 of the last 7 days. Flags when the ratio of the averages of the last 7 and up to 28 load readings is 1.3 or more and resting HR sat at least 1 robust SD above your days 7 to 34 back on 3 of the last 4 nights. These happening together is worth noticing; it does not mean one caused the other, and it is not an overtraining diagnosis.</string>
+    <string name="m_ovr_note">Requires load on at least 4 of the last 7 days. Flags when the ratio of the last 7 calendar days of load to the average of up to 28 recorded loads is 1.3 or more and resting HR sat at least 1 robust SD above your days 7 to 34 back on 3 of the last 4 nights. These happening together is worth noticing; it does not mean one caused the other, and it is not an overtraining diagnosis.</string>
     <string name="m_pct_title">Percentile of you</string>
     <string name="m_pct_days">%1$d days</string>
     <string name="m_pct_recovery">Readiness</string>

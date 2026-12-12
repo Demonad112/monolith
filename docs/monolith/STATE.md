@@ -19,9 +19,9 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | D1 percentile-of-you (Vitals) | #31 |
 | Local Android SDK verified; §7 runs in cloud sessions | #32 |
 | Monolith-only CLAUDE.md, single state file, `.claude/settings.json` | #33 |
-| D2 overreaching conjunction (Vitals); `tools/verify.sh`; Robolectric jars offline | #34 |
-| E1 Tasker bridge: inbound buzz (token, 1.5 s, curated buzz only) + outbound DOUBLE_TAP | #34 |
-| E2 weather card (Open-Meteo, 0.1° grid, Vitals, off) + COARSE location fix | #37 |
+| D2: overreaching conjunction uses recent calendar-week load (Vitals); `tools/verify.sh`; Robolectric jars offline | #34 |
+| E1 Tasker bridge: inbound buzz (token, 1.5 s, curated buzz only) + outbound DOUBLE_TAP | #34, #44 |
+| E2 weather card (Open-Meteo, 0.1° grid, Vitals, off) + COARSE location fix | #37, #44 |
 | H0 Cold-cache builds past Maven Central 429s: Google's Maven Central mirror first, Gradle retries/timeouts (#36 closed, superseded) | #38 |
 | H1 finish-plan docs refresh (STATE open list, #36 audit note, plan status column) | #39 |
 | H2 CI: `android.yml` test step runs with `--no-build-cache` (tests execute, never FROM-CACHE) | #40 |

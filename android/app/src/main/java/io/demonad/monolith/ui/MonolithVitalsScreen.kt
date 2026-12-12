@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -38,13 +39,14 @@ import com.noop.analytics.CaffeineActiveEstimate
 import com.noop.analytics.HydrationStore
 import com.noop.data.DailyMetric
 import com.noop.ui.AppViewModel
-import com.noop.ui.logicalDayKeyNow
 import com.noop.ui.addCaffeineIntake
 import com.noop.ui.loadCaffeineIntakes
+import com.noop.ui.logicalDayKeyNow
 import io.demonad.monolith.theme.MonolithSkin
 import io.demonad.monolith.theme.MonolithText
 import io.demonad.monolith.theme.ObsidianPalette
 import io.demonad.monolith.weather.WeatherCard
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
@@ -55,6 +57,13 @@ fun MonolithVitalsScreen(vm: AppViewModel, nav: MonolithNav) {
     val recent by vm.recentDays.collectAsStateWithLifecycle()
     val days = remember(today, recent) { MonolithReadouts.newestFirst(listOfNotNull(today) + recent) }
     val day = days.firstOrNull()
+    val logicalToday by produceState(logicalDayKeyNow()) {
+        while (true) {
+            value = logicalDayKeyNow()
+            delay(60_000)
+        }
+    }
+    val conjunctionDay = today?.day?.takeIf { it == LocalDate.now().toString() } ?: logicalToday
     val prior = remember(days) { day?.let { MonolithReadouts.priorWindow(days, it.day) }.orEmpty() }
 
     LazyColumn(
@@ -66,7 +75,7 @@ fun MonolithVitalsScreen(vm: AppViewModel, nav: MonolithNav) {
         item { PrsaCard(day?.day) }
         item { VitalsMonitor(day, prior, nav) }
         item { DriftCusumCard(days, day?.day) }
-        item { OverreachingCard(days, today?.day ?: logicalDayKeyNow()) }
+        item { OverreachingCard(days, conjunctionDay) }
         item { PercentileOfYouCard(days, day?.day) }
         item { WeatherCard() }
         item { IntakeCard(vm, nav) }
