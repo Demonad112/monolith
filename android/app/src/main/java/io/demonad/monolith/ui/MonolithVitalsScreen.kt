@@ -38,6 +38,7 @@ import com.noop.analytics.CaffeineActiveEstimate
 import com.noop.analytics.HydrationStore
 import com.noop.data.DailyMetric
 import com.noop.ui.AppViewModel
+import com.noop.ui.logicalDayKeyNow
 import com.noop.ui.addCaffeineIntake
 import com.noop.ui.loadCaffeineIntakes
 import io.demonad.monolith.theme.MonolithSkin
@@ -65,7 +66,7 @@ fun MonolithVitalsScreen(vm: AppViewModel, nav: MonolithNav) {
         item { PrsaCard(day?.day) }
         item { VitalsMonitor(day, prior, nav) }
         item { DriftCusumCard(days, day?.day) }
-        item { OverreachingCard(days, day?.day) }
+        item { OverreachingCard(days, today?.day ?: logicalDayKeyNow()) }
         item { PercentileOfYouCard(days, day?.day) }
         item { WeatherCard() }
         item { IntakeCard(vm, nav) }

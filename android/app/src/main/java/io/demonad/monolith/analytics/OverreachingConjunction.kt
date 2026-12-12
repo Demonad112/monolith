@@ -21,7 +21,8 @@ import java.time.LocalDate
  *   are raised nights. Sustained morning-HR elevation is one of the weaker overreaching markers
  *   (Meeusen 2013 consensus; Bosquet 2008), hence the conjunction rather than either signal alone.
  * - Abstains: `need_baseline` when either the load window or the RHR baseline is short, `thin_coverage`
- *   when fewer than [RAISED_NIGHTS] recent nights have a resting HR. CALIBRATING until [TRUSTED_BASELINE].
+ *   when fewer than [RAISED_NIGHTS] recent nights have a resting HR or the last 7 days have fewer than
+ *   [MIN_RECENT_LOAD_DAYS] load readings. CALIBRATING until [TRUSTED_BASELINE].
  *
  * Pure Kotlin. Days with a null or non-positive resting HR count as missing.
  */
@@ -29,6 +30,7 @@ object OverreachingConjunction {
     const val METHOD = "overreaching-conjunction/v1"
     const val ACWR_HIGH = 1.3
     const val Z_RAISED = 1.0
+    const val MIN_RECENT_LOAD_DAYS = 4
     const val RECENT_DAYS = 4
     const val RAISED_NIGHTS = 3
     const val BASE_FROM = 35L
@@ -56,16 +58,25 @@ object OverreachingConjunction {
         val byDay = days.associateBy { it.day }
         fun rhrAt(back: Long) = byDay[t.minusDays(back).toString()]?.rhr?.takeIf { it > 0 && it.isFinite() }
 
-        val load = ReadinessLoadWindow.evaluate(days.sortedBy { it.day }.map { it.day to it.load }, today)
+        val loads = byDay.values.sortedBy { it.day }.map { day ->
+            day.day to day.load?.takeIf { it.isFinite() && it >= 0 }
+        }
+        val load = ReadinessLoadWindow.evaluate(loads, today)
+        val acuteStart = t.minusDays(ReadinessLoadWindow.ACUTE_WINDOW - 1L).toString()
+        val recentLoadDays = loads.count { (day, value) -> day in acuteStart..today && value != null }
         val baseRhr = (BASE_TO until BASE_FROM).mapNotNull(::rhrAt)
         val recent = (0 until RECENT_DAYS.toLong()).mapNotNull(::rhrAt)
         val ev = mutableListOf(
             Evidence("acwr", load.acwr, "", "7/28 load means, high at $ACWR_HIGH"),
+            Evidence("recent_load_days", recentLoadDays.toDouble(), "days", "need $MIN_RECENT_LOAD_DAYS in the last 7"),
             Evidence("rhr_baseline_days", baseRhr.size.toDouble(), "days", "days $BASE_TO..${BASE_FROM - 1} back"),
             Evidence("recent_nights", recent.size.toDouble(), "nights", "last $RECENT_DAYS days"),
         )
         val acwr = load.acwr
             ?: return MetricEnvelope.Abstain(AbstainReason("need_baseline", listOf("signal" to "load")), METHOD, ev)
+        if (recentLoadDays < MIN_RECENT_LOAD_DAYS) {
+            return MetricEnvelope.Abstain(AbstainReason("thin_coverage", listOf("signal" to "load")), METHOD, ev)
+        }
         if (baseRhr.size < NEED_BASELINE) {
             return MetricEnvelope.Abstain(AbstainReason.needBaseline(baseRhr.size, NEED_BASELINE), METHOD, ev)
         }

@@ -139,7 +139,7 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
             Text(stringResource(R.string.m_auto_title), style = NoopType.footnote, color = Palette.textTertiary)
             SettingsToggleRow(
                 title = stringResource(R.string.m_auto_in_toggle),
-                detail = stringResource(R.string.m_auto_in_detail),
+                detail = stringResource(R.string.m_auto_in_detail, context.packageName),
                 checked = TaskerBridge.inboundEnabled,
                 onCheckedChange = { TaskerBridge.setInbound(context, it) },
             )

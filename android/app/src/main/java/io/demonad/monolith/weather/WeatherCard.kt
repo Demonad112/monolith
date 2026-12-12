@@ -9,6 +9,7 @@ import com.noop.R
 import io.demonad.monolith.trace.MetricEnvelope
 import io.demonad.monolith.ui.EnvelopeCard
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /** E2 (default off): current weather at your approximate location, on the Vitals tab. Context only. */
 @Composable
@@ -16,7 +17,18 @@ fun WeatherCard() {
     if (!WeatherPrefs.enabled) return
     val context = LocalContext.current
     val env by produceState<MetricEnvelope<WeatherContext.Conditions>?>(null, WeatherSource.epoch) {
-        value = runCatching { WeatherSource.now(context) }.getOrNull()
+        while (true) {
+            value = null
+            val reading = WeatherSource.now(context)
+            value = reading
+            val untilRefreshSec = if (reading is MetricEnvelope.Value) {
+                val nowSec = System.currentTimeMillis() / 1000L
+                minOf(WeatherSource.REFRESH_SEC, WeatherContext.remainingCurrentSeconds(reading.value.validAtSec, nowSec))
+            } else {
+                5 * 60L
+            }
+            delay(untilRefreshSec.coerceAtLeast(1) * 1000L)
+        }
     }
     val line = (env as? MetricEnvelope.Value)?.value?.let {
         stringResource(

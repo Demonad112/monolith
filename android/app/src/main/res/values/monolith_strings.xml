@@ -201,7 +201,7 @@
     <string name="m_cvhr_note">Screen, not diagnosis. Cyclic variation of heart rate after Hayano 2011, simplified and not validated against a sleep study; the paper flags 15/h as worth a clinical look. Position changes, PVC runs and periodic limb movements also make cycles. If this stays high, or you snore or wake gasping, talk to a doctor about a sleep study.</string>
     <string name="m_auto_title">Automation (Tasker)</string>
     <string name="m_auto_in_toggle">Inbound strap buzz</string>
-    <string name="m_auto_in_detail">Lets an automation app buzz the strap: explicit broadcast to io.demonad.monolith, action io.demonad.monolith.action.BUZZ, extra token (below) and optional int extra loops 1 to 3. At most once per 1.5 s; only the standard buzz is reachable.</string>
+    <string name="m_auto_in_detail">Lets an automation app buzz the strap: explicit broadcast to %1$s, action io.demonad.monolith.action.BUZZ, extra token (below) and optional int extra loops 1 to 3. At most once per 1.5 s; only the standard buzz is reachable.</string>
     <string name="m_auto_out_toggle">Outbound double-tap event</string>
     <string name="m_auto_out_detail">On each strap double-tap, broadcasts io.demonad.monolith.event.DOUBLE_TAP (extra at_ms) to Tasker only. Use Tasker\'s Intent Received event.</string>
     <string name="m_auto_token">Token: %1$s</string>
@@ -213,7 +213,7 @@
     <string name="m_ovr_load">Load ratio up (%1$s), resting HR not raised (%2$d of %3$d nights)</string>
     <string name="m_ovr_rhr">Resting HR raised %2$d of %3$d nights, load ratio not high (%1$s)</string>
     <string name="m_ovr_neither">Neither up. Load ratio %1$s, resting HR raised %2$d of %3$d nights</string>
-    <string name="m_ovr_note">Flags when the 7-day vs 28-day load ratio is 1.3 or more and resting HR sat at least 1 robust SD above your days 7 to 34 back on 3 of the last 4 nights. These happening together is worth noticing; it does not mean one caused the other, and it is not an overtraining diagnosis.</string>
+    <string name="m_ovr_note">Requires load on at least 4 of the last 7 days. Flags when the ratio of the averages of the last 7 and up to 28 load readings is 1.3 or more and resting HR sat at least 1 robust SD above your days 7 to 34 back on 3 of the last 4 nights. These happening together is worth noticing; it does not mean one caused the other, and it is not an overtraining diagnosis.</string>
     <string name="m_pct_title">Percentile of you</string>
     <string name="m_pct_days">%1$d days</string>
     <string name="m_pct_recovery">Readiness</string>
@@ -225,7 +225,7 @@
     <string name="m_pct_note">P82 means today is higher than 82% of your own last 90 days (ties count half). Position, not a grade: a high resting-HR or load percentile is not good or bad by itself, and it says nothing about why.</string>
     <string name="m_wx_title">Weather</string>
     <string name="m_wx_line">%1$s °C, feels %2$s °C · %3$s · humidity %4$s%% · wind %5$s km/h</string>
-    <string name="m_wx_note">Current conditions from Open-Meteo for your approximate location, rounded to a 0.1° grid (about 11 km) before it leaves the phone. Context only: no score uses it and nothing is stored.</string>
+    <string name="m_wx_note">Current conditions from Open-Meteo (CC BY 4.0) for your approximate location, rounded to a 0.1° grid (about 11 km) before it leaves the phone. Context only: no score uses it and nothing is stored.</string>
     <string name="m_wx_clear">Clear</string>
     <string name="m_wx_partly">Partly cloudy</string>
     <string name="m_wx_overcast">Overcast</string>

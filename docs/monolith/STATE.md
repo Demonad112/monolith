@@ -38,7 +38,7 @@ latest `origin/main`, draft first, merge commits, STATE updated in the same PR, 
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F2 | Running VO2max (Lab, off): GPS running workouts only; per-segment speed to VO2 via the ACSM running equation, linear HR-VO2 fit extrapolated to HRmax; abstain on non-running, < 10 min steady pace, no route, poor fit (R² gate) | `claude/f2-run-vo2max` | V3 | engine + test + card; sits beside upstream's non-exercise `FitnessAgeEngine.estimateVO2max`, does not replace it |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
-| P1 | Vocabulary gap: wrap long explainer prose with `MonolithVocab.label`, one screen per commit; append "(CC BY 4.0)" to `m_wx_note` | `claude/p1-vocab-prose` | H1 | `ci/check-vocabulary.sh` green, no upstream string changes |
+| P1 | Vocabulary gap: wrap long explainer prose with `MonolithVocab.label`, one screen per commit; Open-Meteo attribution already added to `m_wx_note` | `claude/p1-vocab-prose` | H1 | `ci/check-vocabulary.sh` green, no upstream string changes |
 | L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step | `claude/l1-lint` | upstream sync frozen (D1) | CI lint step green |
 | L2 | Kotlin 2.0 + AGP bump (now Kotlin 1.9.24, AGP 8.5.2, KSP 1.9.24-1.0.20, Compose compiler 1.5.14): Compose compiler Gradle plugin, KSP 2, regen `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
@@ -70,15 +70,15 @@ stay byte-identical):
 2. Nightly HRV = mean of 5-min window RMSSDs over the whole night; the reference prefers last-SWS, then pooled
    whole-night. Candidate alternative: F1. Not executed numerically.
 
-Follow-up (nit from #37 review, optional): abstain results are not cached, so with no network every Vitals visit
-refetches the weather; a 5-min negative cache would fix it.
+Vitals refreshes weather while the card is visible and expires observations on their reported timestamp.
+The weather lookup abstains if no fresh location fix is available.
 
 ## Addy to-dos: hardware lane (WHOOP 4.0 + S23 Ultra)
 
 | # | Check | Pass looks like |
 |---|---|---|
 | V1 | B3: 7 mornings with `monolith.lab.causalAlarm` ON | per morning: "Smart alarm (causal): detector fired at" vs "legacy watcher fired at" vs actual wake time |
-| V2 | E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker Send Intent, action `io.demonad.monolith.action.BUZZ`, package `io.demonad.monolith`, Broadcast Receiver, extras `token:<token>`, `loops:2`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP` | one buzz + strap-log "Automation buzz: accept loops=2"; a second send within 1.5 s logs `rate_limited`; the Tasker profile fires on double tap |
+| V2 | E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker Send Intent, action `io.demonad.monolith.action.BUZZ`, package shown in Settings (`io.demonad.monolith.debug` for the Android CI APK), Broadcast Receiver, extras `token:<token>`, `loops:2`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP` | one buzz + strap-log "Automation buzz: accept loops=2"; a second send within 1.5 s logs `rate_limited`; the Tasker profile fires on double tap |
 | V3 | E2: Settings > MONOLITH > Weather context ON, grant approximate. Start a GPS workout once each Precise / Approximate | Weather card (temp, feels-like, sky, humidity, wind); Precise gives a route, Approximate a route-less workout |
 | V4 | B2: wear with the Lipponen/jitter toggle ON for 7+ nights | jitter-gate log values to tune `JITTER_ACF1_FLOOR` |
 | V5 | Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` | tag on `80b8a80` |
