@@ -460,6 +460,7 @@ object AnalyticsEngine {
         // Threaded rather than read from a global so this stays a pure function, and defaulted so every
         // existing caller and test is byte-identical.
         effortMethod: StrainScorer.Method = StrainScorer.Method.EDWARDS,
+        nightlyHrvHook: HrvAnalyzer.NightlyHrvHook? = HrvAnalyzer.nightlyHook,
     ): DayResult {
 
         // Precompute the day's UTC bounds ONCE (#996). isoDay is a FIXED-UTC formatter, so
@@ -632,6 +633,25 @@ object AnalyticsEngine {
         val providedPrimaryRHR = primarySession
             ?.let { p -> providedSleep.firstOrNull { it.start == p.start && it.end == p.end }?.restingHR }
         val restingHRDaily: Int? = providedPrimaryRHR ?: primarySession?.restingHR
+        val hrvPool = if (deepHrvWindow) emptyList() else {
+            // A main night REFUSED by the #1118 over-count gate is not replaced by the day's naps. The
+            // day-wide pool below rests on "the main overnight dominates" (see physiologySessions), which
+            // holds only while that night has a value: once the gate makes it null it carries zero weight,
+            // and a 26-minute nap became 100 % of the day's HRV and was folded into the baseline as a
+            // night. So when a main-group session's HRV is null BECAUSE the gate refused it, only the main
+            // group is pooled, and the day holds (null) unless another fragment of that night measured
+            // cleanly. A main night that simply banked no R-R is not refused, so #1884's fill-in from the
+            // day's other sessions is unchanged. Byte-parity twin of Swift `avgHRVDaily`.
+            val mainNightRefused = mainGroup.any { s ->
+                s.avgHRV == null && SleepStager.sessionHrvOverCounted(s.start, s.end, rr)
+            }
+            if (mainNightRefused) {
+                physiologySessions.filter { p -> mainGroup.any { it.start == p.start && it.end == p.end } }
+            } else {
+                physiologySessions
+            }
+        }
+
         // Daily avg HRV = in-bed-weighted mean of per-session avg HRV.
         val avgHRVDefault: Double? = if (deepHrvWindow) {
             // #141: WHOOP-style HRV — pool RMSSD over DEEP-stage 5-min windows only (slow-wave sleep),
@@ -645,23 +665,7 @@ object AnalyticsEngine {
                     .filter { it.stage == "deep" }.mapNotNull { it.rmssd }
             }
             if (deep.isEmpty()) null else deep.sum() / deep.size
-        } else run {
-            // A main night REFUSED by the #1118 over-count gate is not replaced by the day's naps. The
-            // day-wide pool below rests on "the main overnight dominates" (see physiologySessions), which
-            // holds only while that night has a value: once the gate makes it null it carries zero weight,
-            // and a 26-minute nap became 100 % of the day's HRV and was folded into the baseline as a
-            // night. So when a main-group session's HRV is null BECAUSE the gate refused it, only the main
-            // group is pooled, and the day holds (null) unless another fragment of that night measured
-            // cleanly. A main night that simply banked no R-R is not refused, so #1884's fill-in from the
-            // day's other sessions is unchanged. Byte-parity twin of Swift `avgHRVDaily`.
-            val mainNightRefused = mainGroup.any { s ->
-                s.avgHRV == null && SleepStager.sessionHrvOverCounted(s.start, s.end, rr)
-            }
-            val hrvPool = if (mainNightRefused) {
-                physiologySessions.filter { p -> mainGroup.any { it.start == p.start && it.end == p.end } }
-            } else {
-                physiologySessions
-            }
+        } else {
             val pairs = hrvPool.mapNotNull { s ->
                 s.avgHRV?.let { it to (s.end - s.start).toDouble() }
             }
@@ -674,15 +678,17 @@ object AnalyticsEngine {
             }
         }
 
-        // MONOLITH seam (F1): with the Lab hook installed, a night that has an upstream HRV (so the #1118
-        // refusal still wins) and no deep-window preference may take the hook's value instead; null from the
-        // hook keeps upstream. Hook null (default) is `avgHRVDefault` unchanged.
-        val avgHRVDaily: Double? = HrvAnalyzer.nightlyHook
+        // F1 uses the same session pool as the upstream value. Session-level R-R failures must
+        // stay excluded even when another session supplied a valid daily aggregate.
+        val nightlyHrv = nightlyHrvHook
             ?.takeIf { !deepHrvWindow && avgHRVDefault != null }
             ?.let { hook ->
                 val rrSorted = rr.sortedBy { it.ts }
-                hook.night(physiologySessions.flatMap { s -> SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, s.stages) })
-            } ?: avgHRVDefault
+                val windows = hrvPool.filterNot { SleepStager.sessionHrvOverCounted(it.start, it.end, rrSorted) }
+                    .flatMap { SleepStager.sessionHrvWindows(it.start, it.end, rrSorted, it.stages) }
+                hook.night(windows)
+            }
+        val avgHRVDaily = nightlyHrv?.rmssd ?: avgHRVDefault
 
         // Five-minute SDNN index over R-R intervals inside the matched sleep sessions. This preserves the
         // timestamps needed for segmentation and stays distinct from avgHrv (RMSSD). The half-open sleep
@@ -754,6 +760,7 @@ object AnalyticsEngine {
             hrvTraceSink(
                 "hrv nightSummary reported=${avgHRVDaily?.let { "${round2(it)}ms" } ?: "nil"} " +
                     (if (refused) "refused=overCount " else "") +
+                    (nightlyHrv?.let { "method=${it.source} " } ?: "") +
                     "wholeNight=${meanMs(withR)} deepOnly=${meanMs(deepW)} " +
                     "lastSWS=${meanMs(lastSws)} nWin=${withR.size} nDeep=${deepW.size}",
             )

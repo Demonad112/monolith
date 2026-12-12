@@ -3209,7 +3209,11 @@ class WhoopBleClient(
                 // advances the watermark at the end of EVERY successful analyzeRecent (IntelligenceEngine.swift);
                 // this brings Android into lockstep. Captured before the run, written only on success, so an
                 // interrupted/failed pass can never advance the watermark past unscored data.
-                val analyzeFp = repository.analysisFingerprint()
+                val nightlyHrvMode = com.noop.analytics.HrvAnalyzer.NightlyHrvMode(
+                    UnitPrefs.hrvWindow(context) == HrvWindow.DEEP_SLEEP,
+                    com.noop.analytics.HrvAnalyzer.nightlyHook,
+                )
+                val analyzeFp = nightlyHrvMode.watermark(repository.analysisFingerprint())
                 // Attribute this forced post-offload re-score. A completed offload ALWAYS re-scores (#836),
                 // so an EMPTY/duplicate offload (rows=0, common on a flapping link) still pays for a full
                 // ~18-day pass over the whole raw store (#1146). Compare the pre-run raw-input fingerprint
@@ -3279,7 +3283,8 @@ class WhoopBleClient(
                         // baselineEpoch above — otherwise this post-backfill pass would recompute + persist every
                         // night's HRV over the WHOLE night, silently overwriting the deep-window value the UI
                         // loop just wrote (the "deep sleep window changes nothing" bug).
-                        deepHrvWindow = UnitPrefs.hrvWindow(context) == HrvWindow.DEEP_SLEEP,
+                        deepHrvWindow = nightlyHrvMode.deep,
+                        nightlyHrvHook = nightlyHrvMode.hook,
                         // #691: route the engine's per-day diagnostics (incl. the new RHR floor-vs-mean
                         // line) into THIS sync's strap log, so a "NOOP RHR reads lower than my sleeping-HR
                         // app" report carries the proof — the floor (NOOP's WHOOP-style resting HR) beside

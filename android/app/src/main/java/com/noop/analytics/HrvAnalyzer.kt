@@ -52,16 +52,31 @@ object HrvAnalyzer {
 
     /**
      * MONOLITH seam (UPSTREAM.md row F1): an optional nightly-HRV chooser applied in
-     * [AnalyticsEngine.analyzeDay] to the day's 5-min [SleepStager.HrvWindow]s. Returns the night's RMSSD,
+     * [AnalyticsEngine.analyzeDay] to the day's 5-min [SleepStager.HrvWindow]s. Returns the night's RMSSD and source,
      * or null to keep the upstream value. Null by default, which keeps every stored HRV byte-identical.
      * Set only by MONOLITH Lab (`monolith.lab.hrvSws`). Android-only, no twin.
      */
     fun interface NightlyHrvHook {
-        fun night(windows: List<SleepStager.HrvWindow>): Double?
+        fun night(windows: List<SleepStager.HrvWindow>): NightlyHrvReading?
     }
 
     @Volatile
     var nightlyHook: NightlyHrvHook? = null
+
+    data class NightlyHrvReading(val rmssd: Double, val source: String)
+
+    /** The scoring settings captured at the start of a pass, including the upstream deep-mode priority. */
+    data class NightlyHrvMode(val deep: Boolean, val hook: NightlyHrvHook?) {
+        val cacheKey: String
+            get() = when {
+                deep -> "deep"
+                hook != null -> "sws"
+                else -> "whole"
+            }
+
+        // Version the watermark so previously scored history is refreshed on upgrade as well.
+        fun watermark(rawFingerprint: String): String = "$rawFingerprint|nightly-hrv-v2:$cacheKey"
+    }
 
     /** Minimum plausible RR interval (ms) — 300 ms ≈ 200 bpm. */
     const val RR_MIN_MS: Double = 300.0
