@@ -1,4 +1,4 @@
-# MONOLITH state (2026-12-11)
+# MONOLITH state (2026-12-13)
 
 The only state file. Repo `Demonad112/monolith`: Android-only fork of `ryanbr/noop`, pinned at upstream
 `2a1de76` (`tools/sync-upstream.sh` to check). Hardware: WHOOP 4.0 + Galaxy S23 Ultra only (5/MG paths are
@@ -27,34 +27,39 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | H1 finish-plan docs refresh (STATE open list, #36 audit note, plan status column) | #39 |
 | H2 CI: `android.yml` test step runs with `--no-build-cache` (tests execute, never FROM-CACHE) | #40 |
 | F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, abstain under 6 windows | #41 |
+| H3 continuation plan: D1 confirmed (upstream frozen), F2 dropped, G1 added, Open list reordered | this PR |
 
 ## Open, in order
 
-Finish plan (2026-12-11), scope: ship-ready v1 + new analytics. One PR per item, branch `claude/<item>` from
-latest `origin/main`, draft first, merge commits, STATE updated in the same PR, `tools/verify.sh` before the PR.
+Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `claude/<item>` from latest
+`origin/main`, draft first, merge commits, STATE updated in the same PR, `tools/verify.sh` before the PR.
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel from day one | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
-| B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
-| F2 | Running VO2max (Lab, off): GPS running workouts only; per-segment speed to VO2 via the ACSM running equation, linear HR-VO2 fit extrapolated to HRmax; abstain on non-running, < 10 min steady pace, no route, poor fit (R² gate) | `claude/f2-run-vo2max` | V3 | engine + test + card; sits beside upstream's non-exercise `FitnessAgeEngine.estimateVO2max`, does not replace it |
+| #43 | F1 follow-up: #1118-refused sessions stay out of the SWS estimate; day cache + watermark keyed on nightly HRV mode. Note: every install rescores once on upgrade (watermark/cache key change), scores byte-identical | `claude/hrv-sws-integrity` | - | merged (owner) |
+| G1 | Lab toggles rescore: `lipponenRr` (`HrvAnalyzer.windowCleaner`) and `personalQuietLoad` (`StrainScorer.dailyBanisterHook`) change stored HRV/Effort but key neither the day cache (`DAY_CACHE_CONFIG_FIELDS`) nor the analysis watermark, so a flip leaves cached days scored the old way. Extend #43's `NightlyHrvMode` snapshot with both; all-off key unchanged. Reverses B1's "toggle doesn't rewrite past days", matching `effortMethod` (#1545) | `claude/g1-lab-rescore` | #43 (stack if unmerged) | key flips per toggle, all-off key byte-identical, one snapshot per pass, default scores pinned |
+| P1 | Vocabulary prose: ~479 NOOP-term literals in `com.noop.ui` (274 in `AppChangelog.kt`, excluded; many are keys/logs). Add a source-scan guard test pinning the display-literal count (ratchet down only), then wrap with `MonolithVocab.label`, one screen per commit. D6 (Open-Meteo CC BY in `m_wx_note`) already done | `claude/p1-vocab-prose` | - | `ci/check-vocabulary.sh` green, guard at its floor, no upstream string changes |
+| L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step (owner lifts the `.github/workflows/**` deny for that session) | `claude/l1-lint` | D1 (confirmed) | CI lint step green |
+| L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
+| V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. Run V4 after G1 ships | `claude/v-hardware-results` | - (V4: G1) | results recorded here, Addy to-dos moved to Done with dates |
+| B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4, G1 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
-| P1 | Vocabulary gap: wrap long explainer prose with `MonolithVocab.label`, one screen per commit; Open-Meteo attribution already added to `m_wx_note` | `claude/p1-vocab-prose` | H1 | `ci/check-vocabulary.sh` green, no upstream string changes |
-| L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step | `claude/l1-lint` | upstream sync frozen (D1) | CI lint step green |
-| L2 | Kotlin 2.0 + AGP bump (now Kotlin 1.9.24, AGP 8.5.2, KSP 1.9.24-1.0.20, Compose compiler 1.5.14): Compose compiler Gradle plugin, KSP 2, regen `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: H1 -> (F1, P1 in any order); V1-V5 in parallel; B2t and F2 when their V data lands; F3 spike after V;
-L1 -> L2 -> R1.
+Order: #43 -> G1; P1 any time; L1 -> L2; V1-V5 in parallel (V4 after G1); B2t when V4 lands; F3 spike after
+V; R1 last. G1 and P1 can run in parallel sessions.
 
-Decisions (recommended, not yet confirmed by Addy):
-- D1: freeze upstream at `2a1de76` when F1-F2 are merged, then L1 -> L2. Re-sync only for BLE/security fixes.
+Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
+`GpsSession` track, activity-file import), so per-segment speed does not exist; low value for physique training.
+
+Decisions:
+- D1 (confirmed 2026-12-13): upstream frozen at `2a1de76`; L1 -> L2 now. Re-sync only for BLE/security fixes.
 - D2: the my-whoop audit below is a verification note only; don't "fix" `W_HRV` to match it.
 - D3: drop F3 if it needs a new BLE command.
 - D4: E1 shipped without BLE hardware evidence; V2 closes it. v1 is not done without it.
 - D5: light mode under Obsidian: dark-only for v1, unless used outdoors.
-- D6: Open-Meteo is CC BY 4.0; add the licence to `m_wx_note` in P1.
-- D7: every Lab feature (B2, B3, C5, E2, F1, F2) gets a keep/flip/remove call at R1; no wear data = stays off.
+- D6 (done): Open-Meteo CC BY 4.0 attribution is in `m_wx_note`.
+- D7: every Lab feature (B2, B3, C5, E2, F1) gets a keep/flip/remove call at R1; no wear data = stays off.
 
 ### Verification note: accuracy audit vs my-whoop (2026-12-11)
 
