@@ -74,12 +74,12 @@ class DayCacheConfigFieldTest {
      *  as two different causes depending on which phone the reporter happens to hold. Pinned on BOTH
      *  sides, because a list pinned on one is free to drift on the other. */
     @Test
-    fun `the field list matches the Swift twin`() {
+    fun `the fields match the Android signature order`() {
         assertEquals(
             listOf(
                 "hrvBaseline", "rhrBaseline", "age", "sex", "stepTicksPerStep", "maxHROverride",
                 "tzOffset", "sleepNeedHours", "sleepConsistency", "habitualMidsleep",
-                "experimentalSleepV2", "motionAwareWake", "deepHrvWindow", "spo2CandidateDisplay",
+                "experimentalSleepV2", "motionAwareWake", "nightlyHrvMode", "spo2CandidateDisplay",
                 "effortMethod", "dayCycleMode",
             ),
             IntelligenceEngine.DAY_CACHE_CONFIG_FIELDS,

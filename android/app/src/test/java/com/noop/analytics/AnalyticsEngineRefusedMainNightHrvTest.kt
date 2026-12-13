@@ -69,6 +69,25 @@ class AnalyticsEngineRefusedMainNightHrvTest {
         assertEquals(41.25, analyze(cleanRR(nightStart, nightEnd, swing = 20)).daily.avgHrv!!, 1e-9)
     }
 
+    @Test fun swsHookNeverReceivesWindowsFromARefusedNap() {
+        val cleanNight = cleanRR(nightStart, nightEnd, swing = 20)
+        val refusedNap = overCountedRR(napStart, napEnd)
+        assertTrue(SleepStager.sessionHrvOverCounted(napStart, napEnd, refusedNap))
+        var hookRan = false
+        val result = AnalyticsEngine.analyzeDay(
+            day = day, hr = hr(nightStart, nightEnd) + hr(napStart, napEnd),
+            rr = cleanNight + refusedNap, profile = profile, providedSleep = sessions(),
+            nightlyHrvHook = HrvAnalyzer.NightlyHrvHook { windows ->
+                hookRan = true
+                assertTrue(windows.isNotEmpty())
+                assertTrue(windows.all { it.startTs in nightStart until napStart })
+                null
+            },
+        )
+        assertTrue(hookRan)
+        assertEquals(40.0, result.daily.avgHrv!!, 1e-9)
+    }
+
     @Test fun theHelperAgreesWithTheValueGate() {
         for (rr in listOf(overCountedRR(nightStart, nightEnd), cleanRR(nightStart, nightEnd, swing = 20))) {
             assertEquals(SleepStager.sessionHrvOverCounted(nightStart, nightEnd, rr),

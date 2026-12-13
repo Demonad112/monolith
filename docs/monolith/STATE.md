@@ -26,8 +26,8 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | H0 Cold-cache builds past Maven Central 429s: Google's Maven Central mirror first, Gradle retries/timeouts (#36 closed, superseded) | #38 |
 | H1 finish-plan docs refresh (STATE open list, #36 audit note, plan status column) | #39 |
 | H2 CI: `android.yml` test step runs with `--no-build-cache` (tests execute, never FROM-CACHE) | #40 |
-| F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, abstain under 6 windows | #41 |
-| H3 continuation plan: D1 confirmed (upstream frozen), F2 dropped, G1 added, Open list reordered | this PR |
+| F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, keep the upstream value under 6 windows; eligible sessions only and mode-aware re-scoring | #41, #43 |
+| H3 continuation plan: D1 confirmed (upstream frozen), F2 dropped, G1 added, Open list reordered | #45 |
 
 ## Open, in order
 
@@ -36,8 +36,7 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| #43 | F1 follow-up: #1118-refused sessions stay out of the SWS estimate; day cache + watermark keyed on nightly HRV mode. Note: every install rescores once on upgrade (watermark/cache key change), scores byte-identical | `claude/hrv-sws-integrity` | - | merged (owner) |
-| G1 | Lab toggles rescore: `lipponenRr` (`HrvAnalyzer.windowCleaner`) and `personalQuietLoad` (`StrainScorer.dailyBanisterHook`) change stored HRV/Effort but key neither the day cache (`DAY_CACHE_CONFIG_FIELDS`) nor the analysis watermark, so a flip leaves cached days scored the old way. Extend #43's `NightlyHrvMode` snapshot with both; all-off key unchanged. Reverses B1's "toggle doesn't rewrite past days", matching `effortMethod` (#1545) | `claude/g1-lab-rescore` | #43 (stack if unmerged) | key flips per toggle, all-off key byte-identical, one snapshot per pass, default scores pinned |
+| G1 | Lab toggles rescore: `lipponenRr` (`HrvAnalyzer.windowCleaner`) and `personalQuietLoad` (`StrainScorer.dailyBanisterHook`) change stored HRV/Effort but key neither the day cache (`DAY_CACHE_CONFIG_FIELDS`) nor the analysis watermark, so a flip leaves cached days scored the old way. Extend #43's `NightlyHrvMode` snapshot with both; all-off key unchanged. Reverses B1's "toggle doesn't rewrite past days", matching `effortMethod` (#1545) | `claude/g1-lab-rescore` | #43 (merged) | key flips per toggle, all-off key byte-identical, one snapshot per pass, default scores pinned |
 | P1 | Vocabulary prose: ~479 NOOP-term literals in `com.noop.ui` (274 in `AppChangelog.kt`, excluded; many are keys/logs). Add a source-scan guard test pinning the display-literal count (ratchet down only), then wrap with `MonolithVocab.label`, one screen per commit. D6 (Open-Meteo CC BY in `m_wx_note`) already done | `claude/p1-vocab-prose` | - | `ci/check-vocabulary.sh` green, guard at its floor, no upstream string changes |
 | L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step (owner lifts the `.github/workflows/**` deny for that session) | `claude/l1-lint` | D1 (confirmed) | CI lint step green |
 | L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
@@ -46,7 +45,7 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: #43 -> G1; P1 any time; L1 -> L2; V1-V5 in parallel (V4 after G1); B2t when V4 lands; F3 spike after
+Order: G1 and P1 in any order; L1 -> L2; V1-V5 in parallel (V4 after G1); B2t when V4 lands; F3 spike after
 V; R1 last. G1 and P1 can run in parallel sessions.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,

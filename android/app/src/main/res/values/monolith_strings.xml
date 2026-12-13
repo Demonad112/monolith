@@ -193,7 +193,7 @@
     <string name="m_sri_line">SRI %1$s, IS %2$s, IV %3$s, L5 from %4$s, RA %5$s (%6$d days)</string>
     <string name="m_sri_note">Sleep Regularity Index (Phillips 2017) and rest-activity rhythm (van Someren 1999) from your stored sleep, not activity counts. SRI 100 means identical days. A day with no stored sleep ends the window, so a night off the wrist shortens it rather than counting as awake.</string>
     <string name="m_lab_sws_toggle">Nightly HRV from deep sleep</string>
-    <string name="m_lab_sws_detail">Averages the 5-minute RMSSD windows staged as deep sleep (at least 3), falls back to the pooled whole night, and keeps the standard value when under 6 windows. Applies on the next analysis pass; past nights are re-scored as they are recomputed.</string>
+    <string name="m_lab_sws_detail">Averages the 5-minute RMSSD windows staged as deep sleep (at least 3), falls back to the pooled whole night, and keeps the standard value when under 6 windows. The next analysis pass re-scores recent nights. The Deep sleep setting still takes priority.</string>
     <string name="m_lab_cvhr_toggle">CVHR apnea screen</string>
     <string name="m_lab_cvhr_detail">Shows a card on the Sleep tab counting cyclic heart-rate rises (25 to 120 s apart) per hour of last night\'s cleaned R-R. A screen, not a diagnosis; display only, nothing is stored.</string>
     <string name="m_cvhr_title">CVHR screen (Lab)</string>

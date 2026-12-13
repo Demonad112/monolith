@@ -503,6 +503,7 @@ object IntelligenceEngine {
         stepsMotionCacheGet: (() -> String?)? = null,
         stepsMotionCacheSet: ((String) -> Unit)? = null,
         preserveUnscoredHistory: Boolean = false,
+        nightlyHrvHook: HrvAnalyzer.NightlyHrvHook? = HrvAnalyzer.nightlyHook,
     ): List<Computed> = withContext(Dispatchers.Default) {
         // #1005: time the whole pass so a re-score STORM is visible in the strap log (the trigger lines
         // record WHY each pass runs; this records how many nights and how long — the CPU cost per run).
@@ -531,10 +532,11 @@ object IntelligenceEngine {
                     stepsMotionCachePersisted = raw
                 }
             }
+            val nightlyHrvMode = HrvAnalyzer.NightlyHrvMode(deepHrvWindow, nightlyHrvHook)
             val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
                 nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
                 recoveryEpoch, diag, useExperimentalSleepV2, useMotionAwareWake, sleepTraceSink, recoveryTraceSink,
-                stepsTraceSink, universalSink, workoutsTraceSink, hrvTraceSink, deepHrvWindow,
+                stepsTraceSink, universalSink, workoutsTraceSink, hrvTraceSink, nightlyHrvMode,
                 spo2CandidateDisplay, effortMethod, dayCycleMode)
             val result = if (healed == 0) out
             // #899 heal re-pass: the pass above deleted overlapping duplicate sleep sessions AFTER its days
@@ -545,7 +547,7 @@ object IntelligenceEngine {
             else analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
                 nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
                 recoveryEpoch, diag, useExperimentalSleepV2, useMotionAwareWake, sleepTraceSink, recoveryTraceSink,
-                stepsTraceSink, universalSink, workoutsTraceSink, hrvTraceSink, deepHrvWindow,
+                stepsTraceSink, universalSink, workoutsTraceSink, hrvTraceSink, nightlyHrvMode,
                 spo2CandidateDisplay, effortMethod, dayCycleMode).first
             // Write the pruned cache back, after the heal re-pass so the payload reflects whichever pass ran
             // last, and only when it moved. `serialize` renders sorted, so a pass that reused every day
@@ -664,7 +666,7 @@ object IntelligenceEngine {
         hrvTraceSink: ((String) -> Unit)? = null,
         // #141: nightly HRV over DEEP-sleep windows only (WHOOP-style) when true; whole-night default when
         // false. Threaded into analyzeDay per scored night.
-        deepHrvWindow: Boolean = false,
+        nightlyHrvMode: HrvAnalyzer.NightlyHrvMode,
         // #103: SpO₂ candidate @82 display toggle. When ON, the nightly candidate mean is computed and
         // persisted as "spo2_candidate" in metricSeries. Default false — the @82 candidate has split
         // cross-device evidence and ships behind a default-off toggle (CLAUDE.md derived-biosignal rule).
@@ -865,7 +867,7 @@ object IntelligenceEngine {
             tzOffsetSeconds.toString(), sleepNeedHours.toString(),
             sleepConsistency?.toString() ?: "nil", habitualMidsleepSec?.toString() ?: "nil",
             useExperimentalSleepV2.toString(), useMotionAwareWake.toString(),
-            deepHrvWindow.toString(), spo2CandidateDisplay.toString(),
+            nightlyHrvMode.cacheKey, spo2CandidateDisplay.toString(),
             // #1545: MUST be here. The Effort recipe changes every day's strain, so a cached scan
             // produced under one method is stale the moment the user switches — serving it would show a
             // window of days scored by a recipe the user just turned off, with nothing to explain it.
@@ -1223,7 +1225,8 @@ object IntelligenceEngine {
                 // Per-window HRV detail ONLY for the most-recent night (dayStart == today's local midnight),
                 // so the 5000-line ring buffer isn't flooded; every night still emits the 1-line summary.
                 hrvWindowDetail = dayStart == nowLocalMidnight,
-                deepHrvWindow = deepHrvWindow,
+                deepHrvWindow = nightlyHrvMode.deep,
+                nightlyHrvHook = nightlyHrvMode.hook,
                 effortMethod = effortMethod,
             )
             dayScoreNanos += System.nanoTime() - tScore0
@@ -1777,7 +1780,7 @@ object IntelligenceEngine {
             // deep-window night has no detected deep sleep — without needing the HRV & Autonomic test mode.
             // Counts-only (a rounded ms + the window), PII-free; byte-identical to the Swift line.
             val hrvLog = daily.avgHrv?.let { String.format(java.util.Locale.US, "%.1f", it) } ?: "nil"
-            diag("hrv day=${daily.day} window=${if (deepHrvWindow) "deep" else "whole"} avgHrv=$hrvLog")
+            diag("hrv day=${daily.day} window=${nightlyHrvMode.cacheKey} avgHrv=$hrvLog")
             // ── CAPTURE-B: universal dayOwner self-diagnostic (#814/#799) ────────────────────────────────
             // ONE line per SCORED day, tagged .universal so it rides EVERY Test Centre export regardless of
             // which mode is on. It pins the read/write split #814 is about: readId is the owner this day was
@@ -2925,7 +2928,7 @@ object IntelligenceEngine {
     internal val DAY_CACHE_CONFIG_FIELDS: List<String> = listOf(
         "hrvBaseline", "rhrBaseline", "age", "sex", "stepTicksPerStep", "maxHROverride",
         "tzOffset", "sleepNeedHours", "sleepConsistency", "habitualMidsleep",
-        "experimentalSleepV2", "motionAwareWake", "deepHrvWindow", "spo2CandidateDisplay",
+        "experimentalSleepV2", "motionAwareWake", "nightlyHrvMode", "spo2CandidateDisplay",
         "effortMethod", "dayCycleMode",
     )
 

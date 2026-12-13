@@ -247,6 +247,58 @@ class Whoop5RRSqliteTest {
         }
     }
 
+    @Test fun nightlyHrvModeInvalidatesWarmScoresAndRefoldsThePersistedNight() = runBlocking {
+        val owner = "hrv-toggle-strap"
+        registry("4.0", owner = owner)
+        activate(owner)
+        val now = 1_780_272_000L
+        val offset = java.util.TimeZone.getDefault().getOffset(now * 1000L) / 1000L
+        val end = now - Math.floorMod(now + offset, 86_400L)
+        val start = end - 3_600L
+        val deepEnd = start + 1_800L
+        seedBaseline(AnalyticsEngine.dayString(end, offset))
+        repo.insert(StreamBatch(
+            hr = (start until end).map { HrRow(it, 60) },
+            rr = (start until end).map { ts ->
+                val swing = if (ts < deepEnd) 10 else 30
+                RrRow(ts, if (ts % 2L == 0L) 1000 - swing else 1000 + swing)
+            },
+        ), owner)
+        repo.upsertSleepSessions(listOf(SleepSession(
+            deviceId = owner, startTs = start, endTs = end, efficiency = 1.0,
+            stagesJSON = AnalyticsEngine.encodeStages(listOf(
+                StageSegment(start, deepEnd, "deep"), StageSegment(deepEnd, end, "light"),
+            )),
+        )))
+        val registry = DeviceRegistry(dao, object : DeviceRegistry.Transactor {
+            override suspend fun <R> run(block: suspend () -> R): R = block()
+        })
+        val fingerprint = repo.analysisFingerprint()
+
+        suspend fun score(hook: com.noop.analytics.HrvAnalyzer.NightlyHrvHook?): Pair<Double, String> {
+            val trace = mutableListOf<String>()
+            val computed = IntelligenceEngine.analyzeRecent(
+                repo, maxDays = 1, importedDeviceId = id, nowSeconds = now,
+                ownerSource = RegistryDayOwnerSource(registry), dayCycleMode = DayCycleMode.MIDNIGHT,
+                nightlyHrvHook = hook, recoveryTraceSink = { trace += it },
+            ).single()
+            val persisted = days.getValue("$id-noop" to computed.day).avgHrv!!
+            assertEquals(computed.hrv!!, persisted, 0.0)
+            val fold = trace.last { it.startsWith("baseline hrv night=") }
+            assertTrue("The baseline must fold the stored HRV", fold.contains("value=$persisted "))
+            return persisted to fold
+        }
+
+        val before = score(null)
+        assertEquals(40.0, before.first, 1e-9)
+        assertEquals(before, score(null))
+        val withLab = score(io.demonad.monolith.analytics.HrvSws.Hook())
+        assertEquals(20.0, withLab.first, 1e-9)
+        assertNotEquals(before.second.substringAfter("-> mean="), withLab.second.substringAfter("-> mean="))
+        assertEquals(before, score(null))
+        assertEquals(fingerprint, repo.analysisFingerprint())
+    }
+
     // The same persisted row and production SQL inputs consumed by the Today explanation.
     private suspend fun showsLegacyGap(row: DailyMetric, owner: String): Boolean {
         fun dayKey(ts: Long?) = ts?.let {
