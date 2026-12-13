@@ -154,22 +154,11 @@ Build order: B0 → B1 → B2 → B4 → B3. B3 last because it touches live ala
 | D | Percentile-of-you badges, overreaching conjunction (load ratio × multi-night RHR) | Uses the envelope. Non-causal wording. | Done #31, #34 |
 | E | Tasker inbound buzz (per-install token, explicit package, 1.5 s rate limit) + outbound DOUBLE_TAP; weather context (network is allowed per V2 Decision 1) | Power-user value. BLE write goes through the existing curated buzz command only. | E1 #34, E2 #37; hardware evidence open (V2, V3) |
 | F1 | Lab toggle `monolith.lab.hrvSws`: nightly RMSSD from SWS-staged 5-min windows, fallback to pooled whole-night, abstain on thin coverage | Method cited to papers (Herzig et al. 2017), not to the my-whoop audit. | Done (Lab, off) |
-| F2 | Running VO2max (Lab, off): ACSM running equation + HR-VO2 fit from GPS running workouts | Replaces the earlier "D-defer" row; beside upstream's non-exercise estimate, not replacing it. Depends on V3. | Open (STATE) |
+| F2 | Running VO2max (Lab, off): ACSM running equation + HR-VO2 fit from GPS running workouts | Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`, `GpsSession` track, activity-file import), so per-segment speed does not exist. | Dropped 2026-12-13 |
 | F3 | 100 Hz pedometer: spike first, report only | Needs a raw IMU stream (battery cost). Drop if it needs a new BLE command. | Open (STATE), may be dropped |
-| Always | Lint re-enable (L1), Kotlin 2.0 / AGP bump (L2) | Phase 8, only when upstream sync stops. | Open (STATE) |
+| Always | Lint re-enable (L1), Kotlin 2.0 / AGP bump (L2) | Phase 8, only when upstream sync stops (frozen at `2a1de76`, D1, 2026-12-13). | Open (STATE) |
 
 Status and ordering live in `docs/monolith/STATE.md` "Open, in order"; this table is the rationale.
-
----|---|---|
-| C1 | Alertness forecast (Åkerstedt–Folkard three-process) in Shift-Work Mode | High value for you. Builds on `ShiftWork.kt` and `CircadianEngine`. Shows a unitless trough window, abstains on missing nights, and refuses safety claims. |
-| C2 | Illness CUSUM (Page 1954) under Drift Audit | Catches sub-threshold RHR/HRV creep. Additive beside `IllnessSignalEngine`. |
-| C3 | PRSA deceleration capacity (Bauer 2006) | Cheap, robust, uses all-night RR. New metric row in the HRV tab. Depends on B2. |
-| C4 | Phillips SRI + IS/IV/L5/M10 | Simple, uses stored sessions. Sleep tab card. |
-| C5 | CVHR apnea screen (Hayano 2011) | Default-off. Labelled "screen, not diagnosis". Needs B2. |
-| D | Percentile-of-you badges, overreaching conjunction (load ratio × multi-night RHR) | Uses the envelope. Non-causal wording. |
-| D-defer | Running VO2max, 100 Hz pedometer | Low value for physique training. The pedometer needs a raw IMU stream (battery cost). |
-| E | Tasker inbound buzz (per-install token, explicit package, 1.5 s rate limit) + outbound DOUBLE_TAP; weather context (network is allowed per V2 Decision 1) | Power-user value. BLE write goes through the existing curated buzz command only. |
-| Always | Lint re-enable, Kotlin 2.0 / AGP bump | Phase 8, only when upstream sync stops. |
 
 ---
 
