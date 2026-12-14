@@ -1,7 +1,6 @@
 # Compile and unit-test the Android app. Ported from upstream NOOP's android.yml.
 # Debug build only: no signing secrets. Debug builds use the checked-in fork-debug keystore.
-# No lint step, matching upstream CI: upstream locks every configuration but its lockfile has no lock
-# state for the lint/androidTest configurations, so lintFullDebug fails. Re-add with a regenerated lockfile.
+# Lint (L1): lintFullDebug against app/lint-baseline.xml; a new lint error (not in the baseline) fails the job.
 name: Android CI
 
 on:
@@ -47,6 +46,10 @@ jobs:
       - name: Run unit tests
         # --no-build-cache: tests must execute, never come FROM-CACHE (a doc-only PR cannot pass on a cached result).
         run: ./gradlew --no-build-cache testFullDebugUnitTest
+
+      - name: Lint
+        # Baselined findings are reported, not fatal; regenerate with ./gradlew updateLintBaseline only to drop fixed ones.
+        run: ./gradlew lintFullDebug
 
       - name: Permission allowlist
         working-directory: .

@@ -131,6 +131,14 @@ android {
         kotlinCompilerExtensionVersion = "1.5.14"
     }
 
+    // MONOLITH L1: lint is back in CI. Existing findings live in the baseline (regenerate with
+    // ./gradlew updateLintBaseline); a NEW error fails lintFullDebug. Test sources are not analysed:
+    // that pass needs >2 GB of heap on its own and lints only the oracle/fixture code.
+    lint {
+        baseline = file("lint-baseline.xml")
+        ignoreTestSources = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

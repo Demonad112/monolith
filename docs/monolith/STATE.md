@@ -29,6 +29,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, keep the upstream value under 6 windows; eligible sessions only and mode-aware re-scoring | #41, #43 |
 | H3 continuation plan: D1 confirmed (upstream frozen), F2 dropped, G1 added, Open list reordered | #45 |
 | G1 Lab rescore: `lipponenRr` and `personalQuietLoad` (BANISTER only) join the `NightlyHrvMode` pass snapshot, keying the day cache, the watermark and the `detectSleep` memo; all-off key unchanged | #46 |
+| L1 lint re-enabled: `lintFullDebug` + baseline (571 issues), test sources ignored, lint heap 4g, CI step in `android.yml`; lockfile unchanged (lint configs already locked) | #PR |
 
 ## Open, in order
 
@@ -38,14 +39,13 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
 | P1 | Vocabulary prose: ~479 NOOP-term literals in `com.noop.ui` (274 in `AppChangelog.kt`, excluded; many are keys/logs). Add a source-scan guard test pinning the display-literal count (ratchet down only), then wrap with `MonolithVocab.label`, one screen per commit. D6 (Open-Meteo CC BY in `m_wx_note`) already done | `claude/p1-vocab-prose` | - | `ci/check-vocabulary.sh` green, guard at its floor, no upstream string changes |
-| L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step in `android.yml` | `claude/l1-lint` | D1 (confirmed) | CI lint step green |
 | L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: P1 any time; L1 -> L2; V1-V5 in parallel; B2t when V4 lands; F3 spike after
+Order: P1 any time; L2 next (L1 done); V1-V5 in parallel; B2t when V4 lands; F3 spike after
 V; R1 last.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
@@ -134,8 +134,10 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   offline mode), so the old HTTP 429 failures are gone; a Robolectric bump must update both pinned jar versions
   in `app/build.gradle.kts` and `--write-verification-metadata sha256`.
 - Run `assembleFullDebug testFullDebugUnitTest` together on a cold tree (Room schema oracle).
-- Lint is off. To restore: `./gradlew lintFullDebug --write-locks`, check the lockfile diff is additions only,
-  add a baseline, then re-add the CI step.
+- Lint is on (L1): CI runs `./gradlew lintFullDebug` against `app/lint-baseline.xml` (571 baselined issues,
+  40 of them errors), test sources ignored, `android.experimental.lint.heapSize=4g` (the 2 GB daemon heap OOMs).
+  A new error fails CI; run it locally before a PR that touches UI/manifest/resources. `updateLintBaseline` only
+  to drop fixed issues, never to absorb new ones.
 - Android string files: `'` must be `\'`. A heredoc that eats backslashes breaks aapt2 ("Can not extract
   resource"). Check with `$ANDROID_HOME/build-tools/35.0.0/aapt2 compile <file> -o /tmp/x/`.
 - `gh pr` / GraphQL is unavailable in cloud sessions; use `gh api`. PRs open as drafts; mark ready with
