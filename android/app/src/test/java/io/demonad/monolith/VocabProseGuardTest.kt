@@ -25,7 +25,7 @@ import java.io.File
 class VocabProseGuardTest {
 
     private companion object {
-        const val PINNED = 151
+        const val PINNED = 141
         val excludedFiles = setOf("AppChangelog.kt", "LogExport.kt")
         val logCalls = setOf("diag", "log", "externalLog")
         val keyLike = Regex("^[a-z][a-z0-9_.\\-]*$")
