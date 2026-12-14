@@ -18,10 +18,11 @@ import java.io.File
  * - [excludedFiles]: the changelog (history, upstream's words) and the strap-log export (bug reports
  *   go upstream and name NOOP on purpose).
  *
- * The floor (32, P1 2026-12-14) is literals that must keep upstream's text:
+ * The floor (33, P1 2026-12-14) is literals that must keep upstream's text:
  * - keys mapped where they are drawn: `CompareCatalog` categories (19), `InsightsHubScreen` outcome
  *   enum + `outcomeKeyFor` (6), `InsightsScreen` `outcomeName` (2);
  * - `CoachPrompts.SUGGESTIONS` (1): `CoachCardTest` pins it equal to the analytics prompt list;
+ * - Test Centre "Last Charge breakdown" (1): `TestCentreLiveReadoutsTest` pins the label;
  * - other senses of the word (4): interval "Rest" periods, HR zone 1 "Recovery", illness "Rest up",
  *   Stress "recovery-focused day".
  * The count must equal [PINNED]: a new unwrapped literal fails, and so does wrapping one without
@@ -30,7 +31,7 @@ import java.io.File
 class VocabProseGuardTest {
 
     private companion object {
-        const val PINNED = 32
+        const val PINNED = 33
         val excludedFiles = setOf("AppChangelog.kt", "LogExport.kt")
         val logCalls = setOf("diag", "log", "externalLog")
         val keyLike = Regex("^[a-z][a-z0-9_.\\-]*$")
