@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.demonad.monolith.MonolithVocab
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -506,7 +507,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                     "$mins min",
                     row.distanceM?.let { liveDistance(it, unitSystem) },
                     row.avgHr?.let { "$it avg bpm" },
-                    row.strain?.let { "strain ${UnitFormatter.effortDisplay(it, effortScale)}" },
+                    row.strain?.let { MonolithVocab.label("strain ${UnitFormatter.effortDisplay(it, effortScale)}") },
                 )
                 Text(
                     uiString(R.string.live_workout_saved_summary, row.sport, parts.joinToString(" · ")),

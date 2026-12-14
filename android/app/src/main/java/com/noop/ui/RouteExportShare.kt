@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import com.noop.analytics.RouteMath
 import com.noop.data.WorkoutRow
 import com.noop.ingest.RouteExport
+import io.demonad.monolith.MonolithVocab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -43,7 +44,7 @@ object RouteExportShare {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = mime
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP workout route")
+                putExtra(Intent.EXTRA_SUBJECT, MonolithVocab.label("NOOP workout route"))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share route"))

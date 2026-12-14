@@ -80,6 +80,7 @@ import com.noop.analytics.StrapComparison
 import com.noop.data.DailyMetric
 import com.noop.data.WhoopRepository
 import androidx.compose.runtime.LaunchedEffect
+import io.demonad.monolith.MonolithVocab
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -180,7 +181,7 @@ fun DevicesScreen(
     // Conditional rows use `if (cond) { item/items }` so a hidden section adds no row.
     LazyScreenScaffold(
         title = uiString(R.string.l10n_devices_screen_devices_df485c87),
-        subtitle = "Pair and manage the bands NOOP reads from.",
+        subtitle = MonolithVocab.label("Pair and manage the bands NOOP reads from."),
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
         // into the flat canvas behind the top of the screen so the frosted device cards float over it. The
         // static sky (LiquidSkyStatic inside the helper) carries no per-frame cost on this scrolling list.
@@ -220,7 +221,7 @@ fun DevicesScreen(
             item {
             DataPendingNote(
                 title = uiString(R.string.l10n_devices_screen_getting_your_devices_ready_bd391949),
-                body = "NOOP is opening your on-device data. Your paired bands will appear here in a moment.",
+                body = MonolithVocab.label("NOOP is opening your on-device data. Your paired bands will appear here in a moment."),
             )
             }
             return@LazyScreenScaffold
@@ -423,8 +424,8 @@ fun DevicesScreen(
     removeTarget?.let { device ->
         ConfirmDialog(
             title = uiString(R.string.l10n_devices_screen_remove_this_device_dd9dbda9),
-            message = "Remove ${displayName(device)}? NOOP will stop connecting to it. Its recorded data is " +
-                "kept and you can re-add it any time.",
+            message = MonolithVocab.label("Remove ${displayName(device)}? NOOP will stop connecting to it. Its recorded data is " +
+                "kept and you can re-add it any time."),
             confirmLabel = "Remove",
             destructive = true,
             onConfirm = {
@@ -1762,9 +1763,9 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
         return DeviceCapabilityProfile(
             displayModel = "Gym equipment (FTMS)",
             captures = "Speed · Cadence · Power · Distance · Energy · Heart rate (if the machine sends it)",
-            powers = "Records a live machine workout, Effort-scored from HR when the machine reports it",
-            footnote = "Live machine data over Bluetooth FTMS. No sleep, recovery, skin temp or SpO₂. " +
-                "Effort needs the machine's heart rate; without it the session logs the machine metrics only.",
+            powers = MonolithVocab.label("Records a live machine workout, Effort-scored from HR when the machine reports it"),
+            footnote = MonolithVocab.label("Live machine data over Bluetooth FTMS. No sleep, recovery, skin temp or SpO₂. " +
+                "Effort needs the machine's heart rate; without it the session logs the machine metrics only."),
         )
     }
     // EXPERIMENTAL Huami device (Amazfit / Zepp / Mi Band): best-effort live HR only, honest about it.
@@ -1772,10 +1773,10 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
         return DeviceCapabilityProfile(
             displayModel = "${device.brand} (experimental)",
             captures = "Heart rate (live, best-effort)",
-            powers = "Powers the live console + Effort. No Charge, Rest or Sleep",
-            footnote = "Experimental: live heart rate where the band exposes it. Some bands need a pairing " +
+            powers = MonolithVocab.label("Powers the live console + Effort. No Charge, Rest or Sleep"),
+            footnote = MonolithVocab.label("Experimental: live heart rate where the band exposes it. Some bands need a pairing " +
                 "we can't do yet. NOOP will say so honestly and never show a made-up number. No sleep, " +
-                "recovery, skin temp, SpO₂ or steps.",
+                "recovery, skin temp, SpO₂ or steps."),
         )
     }
     // EXPERIMENTAL locally-adopted Oura ring (gen 3/4/5). The gen is carried on `model` ("Oura Ring
@@ -1793,9 +1794,9 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
         else
             "Heart rate · HRV* · Sleep · Resting HR · Skin temp* · Battery"
         val powers = if (newer)
-            "Powers Effort now; Charge and Rest once enough nights and decode are confirmed"
+            MonolithVocab.label("Powers Effort now; Charge and Rest once enough nights and decode are confirmed")
         else
-            "Powers Charge, Effort, Rest and Sleep"
+            MonolithVocab.label("Powers Charge, Effort, Rest and Sleep")
         return DeviceCapabilityProfile(
             displayModel = "${gen.displayName} (Beta)",
             captures = captures,
@@ -1809,19 +1810,19 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
     if (!SourceCoordinator.isWhoop(device)) {
         return DeviceCapabilityProfile(
             displayModel = "Heart-rate strap",
-            captures = "Heart rate · HRV (live)* · Strain",
-            powers = "Powers the live console + Effort. No Charge, Rest or Sleep",
-            footnote = "Live HR + R-R only · no sleep, recovery, skin temp, SpO₂, steps or battery " +
-                "(those are WHOOP-only).",
+            captures = MonolithVocab.label("Heart rate · HRV (live)* · Strain"),
+            powers = MonolithVocab.label("Powers the live console + Effort. No Charge, Rest or Sleep"),
+            footnote = MonolithVocab.label("Live HR + R-R only · no sleep, recovery, skin temp, SpO₂, steps or battery " +
+                "(those are WHOOP-only)."),
         )
     }
-    val whoopPowers = "Powers Charge, Effort, Rest, Sleep + Health Monitor"
+    val whoopPowers = MonolithVocab.label("Powers Charge, Effort, Rest, Sleep + Health Monitor")
     val model = device.model.lowercase()
     // WHOOP 5.0 / MG — adds a (raw) step count the 4.0 can't read over BLE.
     if (model.contains("5") || model.contains("mg")) {
         return DeviceCapabilityProfile(
             displayModel = "WHOOP 5.0 / MG",
-            captures = "Heart rate · HRV · Skin temp* · Resp rate* · Steps* · Sleep · Strain · Battery",
+            captures = MonolithVocab.label("Heart rate · HRV · Skin temp* · Resp rate* · Steps* · Sleep · Strain · Battery"),
             powers = whoopPowers,
             footnote = "* on-device estimate: skin temp is a nightly ±°C deviation, steps are a raw " +
                 "motion count (#78). No SpO₂ % off the strap; import a WHOOP CSV for a real %.",
@@ -1831,7 +1832,7 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
     if (model.contains("4")) {
         return DeviceCapabilityProfile(
             displayModel = "WHOOP 4.0",
-            captures = "Heart rate · HRV · Skin temp* · Resp rate* · Sleep · Strain · Battery",
+            captures = MonolithVocab.label("Heart rate · HRV · Skin temp* · Resp rate* · Sleep · Strain · Battery"),
             powers = whoopPowers,
             footnote = "* on-device estimate: skin temp is a nightly ±°C deviation (firmware-dependent); " +
                 "no steps over BLE on a 4.0. No SpO₂ % off the strap; import a WHOOP CSV for a real %.",
@@ -1840,7 +1841,7 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
     // Legacy / unknown WHOOP (the seeded device, model just "WHOOP") — show only the common-to-all set.
     return DeviceCapabilityProfile(
         displayModel = "WHOOP",
-        captures = "Heart rate · HRV · Skin temp* · Resp rate* · Sleep · Strain · Battery",
+        captures = MonolithVocab.label("Heart rate · HRV · Skin temp* · Resp rate* · Sleep · Strain · Battery"),
         powers = whoopPowers,
         footnote = "Exact model unknown. Shows what every WHOOP can do. * on-device estimate · " +
             "no SpO₂ % off the strap (import a WHOOP CSV for that).",

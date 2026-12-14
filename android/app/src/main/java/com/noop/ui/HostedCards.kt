@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.noop.R
+import io.demonad.monolith.MonolithVocab
 import org.json.JSONArray
 
 // MARK: - Hosted cards (#today-hosted-cards)
@@ -86,7 +87,7 @@ enum class HostedCard(
     TREND_RESTING_HR("trends.restingHr", "Resting heart rate", "Trends", Icons.Filled.Favorite),
     /** Trends tab · "Effort" — the trailing-month Effort trend, displayed on the wearer's chosen
      *  Effort scale exactly as the Trends tab shows it (#268). */
-    TREND_EFFORT("trends.effort", "Effort", "Trends", Icons.Filled.Bolt);
+    TREND_EFFORT("trends.effort", MonolithVocab.label("Effort"), "Trends", Icons.Filled.Bolt);
 
     companion object {
         fun fromRaw(raw: String?): HostedCard? = entries.firstOrNull { it.raw == raw }

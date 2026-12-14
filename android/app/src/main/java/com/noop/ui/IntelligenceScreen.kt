@@ -300,7 +300,7 @@ private fun ModelBreakdownCard(effortScale: EffortScale) {
             Overline(MonolithVocab.label("Charge model"))
             WeightRow("Heart-rate variability", "~55%", 0.55f, Palette.metricPurple)
             WeightRow("Resting heart rate", "~20%", 0.20f, Palette.metricRose)
-            WeightRow("Rest quality", "~15%", 0.15f, Palette.metricCyan)
+            WeightRow(MonolithVocab.label("Rest quality"), "~15%", 0.15f, Palette.metricCyan)
             WeightRow("Respiration", "~5%", 0.05f, Palette.accent)
             WeightRow("Skin-temperature deviation", "~5%", 0.05f, Palette.metricAmber)
 
