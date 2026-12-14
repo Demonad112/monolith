@@ -12,6 +12,7 @@ import com.noop.data.GravitySample
 import com.noop.data.HrSample
 import com.noop.testcentre.TestDomain
 import com.noop.testcentre.TestMode
+import io.demonad.monolith.MonolithVocab
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -132,7 +133,7 @@ internal object TestCentreLiveReadouts {
                     snapshot.batteryEstimate?.source?.name?.lowercase(Locale.US) ?: "--",
                 )
                 "lastChargeBreakdown" -> LiveReadoutRow(
-                    id, "Last Charge breakdown",
+                    id, MonolithVocab.label("Last Charge breakdown"),
                     TestReadout.lastChargeBreakdown(tail) ?: "no night scored yet",
                 )
                 "lastHrvComputation" -> LiveReadoutRow(

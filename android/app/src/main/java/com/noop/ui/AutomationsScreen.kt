@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.HrZones
 import com.noop.analytics.NapCandidate
+import io.demonad.monolith.MonolithVocab
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.noop.analytics.ClockFormat
@@ -390,14 +391,14 @@ private fun NapDetectionSection(viewModel: AppViewModel) {
     SettingsSection(
         icon = Icons.Filled.Bedtime,
         title = uiString(R.string.l10n_automations_screen_nap_detection_ca2dedf5),
-        blurb = "Spots a likely daytime nap from the strap's motion and heart rate on each history sync, " +
+        blurb = MonolithVocab.label("Spots a likely daytime nap from the strap's motion and heart rate on each history sync, " +
             "then asks you to confirm it. Inferred and approximate: NOOP never adds a nap to your sleep " +
-            "without your OK.",
+            "without your OK."),
         active = enabled,
     ) {
         ToggleRow(
             label = uiString(R.string.l10n_automations_screen_detect_short_naps_bbfd136d),
-            help = "When a sync shows a quiet, settled stretch in the day, NOOP offers it here for you to keep or skip.",
+            help = MonolithVocab.label("When a sync shows a quiet, settled stretch in the day, NOOP offers it here for you to keep or skip."),
             checked = enabled,
             onChange = {
                 viewModel.setNapDetectionEnabled(it)
