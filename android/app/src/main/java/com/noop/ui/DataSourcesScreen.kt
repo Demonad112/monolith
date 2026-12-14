@@ -76,6 +76,7 @@ import com.noop.ingest.NutritionCsvImporter
 import com.noop.ingest.XiaomiBandImporter
 import com.noop.ingest.WhoopCsvImporter
 import com.noop.ingest.WearableExportImporter
+import io.demonad.monolith.MonolithVocab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -427,9 +428,9 @@ fun DataSourcesScreen(vm: AppViewModel) {
         SourceCard(
             title = uiString(R.string.l10n_data_sources_screen_whoop_history_db101974),
             icon = Icons.Filled.MonitorHeart,
-            subtitle = "Recovery, strain, sleep and workouts, stored locally. Import a full " +
+            subtitle = MonolithVocab.label("Recovery, strain, sleep and workouts, stored locally. Import a full " +
                 "WHOOP data export (.zip) from app.whoop.com → Data Management and it " +
-                "backfills your whole history in about a minute. Working now on Android.",
+                "backfills your whole history in about a minute. Working now on Android."),
         ) {
             StatePill(
                 title = if (whoopHasHr) "Streaming locally" else "No samples yet",
@@ -713,10 +714,10 @@ fun DataSourcesScreen(vm: AppViewModel) {
             title = uiString(R.string.l10n_data_sources_screen_lifting_log_hevy_liftosaur_11df48df),
             icon = Icons.Filled.FitnessCenter,
             tint = DomainTheme.Effort.color,
-            subtitle = "Import your strength-training history from a Hevy CSV export or a Liftosaur " +
+            subtitle = MonolithVocab.label("Import your strength-training history from a Hevy CSV export or a Liftosaur " +
                 "JSON export. Each workout becomes a Strength session with a training-volume " +
                 "estimate (weight × reps). It's a volume figure, not a measured strain, so it never " +
-                "changes your Effort.",
+                "changes your Effort."),
         ) {
             val hasLifting = (liftingWorkouts ?: 0) > 0
             StatePill(
