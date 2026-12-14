@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.compose.ui.geometry.Rect
 import androidx.core.content.FileProvider
+import io.demonad.monolith.MonolithVocab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -60,7 +61,7 @@ object RecapShare {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP weekly recap")
+                putExtra(Intent.EXTRA_SUBJECT, MonolithVocab.label("NOOP weekly recap"))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share recap"))

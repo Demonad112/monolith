@@ -29,6 +29,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, keep the upstream value under 6 windows; eligible sessions only and mode-aware re-scoring | #41, #43 |
 | H3 continuation plan: D1 confirmed (upstream frozen), F2 dropped, G1 added, Open list reordered | #45 |
 | G1 Lab rescore: `lipponenRr` and `personalQuietLoad` (BANISTER only) join the `NightlyHrvMode` pass snapshot, keying the day cache, the watermark and the `detectSleep` memo; all-off key unchanged | #46 |
+| P1 vocabulary prose: `VocabProseGuardTest` scans `com.noop.ui` literals and pins the NOOP-term display count (153 -> 33, ratchet); display prose wrapped in `MonolithVocab.label`, one screen group per commit; floor = keys + other word senses | #47 |
 | L1 lint re-enabled: `lintFullDebug` + baseline (571 issues), test sources ignored, lint heap 4g, CI step in `android.yml`; lockfile unchanged (lint configs already locked) | #48 |
 
 ## Open, in order
@@ -38,14 +39,13 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| P1 | Vocabulary prose: ~479 NOOP-term literals in `com.noop.ui` (274 in `AppChangelog.kt`, excluded; many are keys/logs). Add a source-scan guard test pinning the display-literal count (ratchet down only), then wrap with `MonolithVocab.label`, one screen per commit. D6 (Open-Meteo CC BY in `m_wx_note`) already done | `claude/p1-vocab-prose` | - | `ci/check-vocabulary.sh` green, guard at its floor, no upstream string changes |
 | L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: P1 any time; L2 next (L1 done); V1-V5 in parallel; B2t when V4 lands; F3 spike after
+Order: L2 next; V1-V5 in parallel; B2t when V4 lands; F3 spike after
 V; R1 last.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
@@ -147,16 +147,14 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
 
 ## Handoff (2026-12-14, late): L1 open, then L2
 
-- **P1 = #47** (`claude/p1-vocab-prose`): CI green, cold `tools/verify.sh` PASS (6936 tests). Ready to mark ready
-  and merge (merge commit); not merged by the session (merge needs the owner). `VocabProseGuardTest` pins 33
+- **P1 = #47** (`claude/p1-vocab-prose`): CI green, cold `tools/verify.sh` PASS (6936 tests). Merged 2026-12-14. `VocabProseGuardTest` pins 33
   NOOP-term display literals in `com.noop.ui` (keys, two labels pinned by upstream tests, four other word senses).
 - **L1 = #48** (this branch, draft): lint back with `app/lint-baseline.xml` (571 issues, 40 errors), test sources
   ignored, `android.experimental.lint.heapSize=4g`, CI `Lint` step. Cold `lintFullDebug` passed; the full cold
-  `tools/verify.sh` was interrupted, so it is **still to run**. Merging #47 first conflicts here only in this
-  file (Done rows, Open list): merge `origin/main` in and keep both rows.
+  `tools/verify.sh` was interrupted, so it is **still to run**. `origin/main` (with #47) is merged in.
 
 Next, in order:
-1. #48: check CI, run `tools/verify.sh` cold on `claude/l1-lint`, merge `origin/main` after #47, mark ready.
+1. #48: if not merged, check CI, run `tools/verify.sh` cold on `claude/l1-lint`, mark ready.
 2. L2 after #48 merges (`claude/l2-kotlin2` from `origin/main`): Kotlin 1.9.24 -> 2.0.21, KSP -> 2.0.21-1.0.2x,
    Compose compiler -> `org.jetbrains.kotlin.plugin.compose` (drop `composeOptions`), AGP 8.5.2 / Gradle 8.7 kept;
    `--write-locks` + `--write-verification-metadata sha256`. Done: cold §7 green, `app/schemas/` unchanged,
@@ -172,7 +170,7 @@ configurations (revert them); 2 GB lint heap OOMs.
 
 ```
 Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md (incl. "Handoff"), then §5/§7 of
-docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. If #47 is unmerged, ask the owner to merge it. Finish L1 (#48):
-merge origin/main, tools/verify.sh cold, fix CI, mark ready. After #48 merges, do L2 per Handoff on
+docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. If L1 (#48) is unmerged: tools/verify.sh
+cold, fix CI, mark ready. After #48 merges, do L2 per Handoff on
 claude/l2-kotlin2 from latest origin/main. Draft PR, STATE in the same PR, don't watch. Keep replies terse.
 ```

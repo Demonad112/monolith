@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.noop.data.JournalEntry
+import io.demonad.monolith.MonolithVocab
 import java.time.LocalDate
 
 // MARK: - Native journal logging (pure helpers + the Insights logging card)
@@ -234,9 +235,9 @@ fun JournalLogCard(
                                 "original question behind the scenes, so a WHOOP import still lines up. " +
                                 "Custom items are deleted; built-in ones are hidden and can be restored below."
                         dayOffset == -1L ->
-                            "Logging ahead for tomorrow: today's activities inform tomorrow's " +
+                            MonolithVocab.label("Logging ahead for tomorrow: today's activities inform tomorrow's " +
                                 "recovery, just as yesterday's are reflected in today's. Tomorrow's " +
-                                "answers line up with tomorrow's morning."
+                                "answers line up with tomorrow's morning.")
                         else ->
                             "Answers are about the night and day leading into this morning, the " +
                                 "same attribution a WHOOP export uses, so logged and imported days " +
