@@ -29,7 +29,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, keep the upstream value under 6 windows; eligible sessions only and mode-aware re-scoring | #41, #43 |
 | H3 continuation plan: D1 confirmed (upstream frozen), F2 dropped, G1 added, Open list reordered | #45 |
 | G1 Lab rescore: `lipponenRr` and `personalQuietLoad` (BANISTER only) join the `NightlyHrvMode` pass snapshot, keying the day cache, the watermark and the `detectSleep` memo; all-off key unchanged | #46 |
-| P1 vocabulary prose: `VocabProseGuardTest` scans `com.noop.ui` literals and pins the NOOP-term display count (153 -> 33, ratchet); display prose wrapped in `MonolithVocab.label`, one screen group per commit; floor = keys + other word senses | #PR |
+| P1 vocabulary prose: `VocabProseGuardTest` scans `com.noop.ui` literals and pins the NOOP-term display count (153 -> 33, ratchet); display prose wrapped in `MonolithVocab.label`, one screen group per commit; floor = keys + other word senses | #47 |
 
 ## Open, in order
 
