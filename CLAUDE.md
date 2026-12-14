@@ -36,4 +36,4 @@ cd .. && bash ci/check-design-tokens.sh && bash ci/check-vocabulary.sh && bash c
 - Do not watch PRs (`subscribe_pr_activity`, scheduled check-ins) unless asked; push, open the draft, report the link and stop.
 - Mark ready: `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`. Review requests to Demonad112 fail (PR author).
 - Never put Claude session links in commits or PR bodies.
-- `.claude/settings.json` denies edits to `.github/workflows/**` and force/main pushes; a CI-change task must lift that rule first.
+- `.claude/settings.json` has no deny rules (removed 2026-12-14). Still never force-push or push to `main`; CI changes (`.github/workflows/**`) only in a task that names them (e.g. L1).

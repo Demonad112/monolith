@@ -1,4 +1,4 @@
-# MONOLITH state (2026-12-13)
+# MONOLITH state (2026-12-14)
 
 The only state file. Repo `Demonad112/monolith`: Android-only fork of `ryanbr/noop`, pinned at upstream
 `2a1de76` (`tools/sync-upstream.sh` to check). Hardware: WHOOP 4.0 + Galaxy S23 Ultra only (5/MG paths are
@@ -28,6 +28,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | H2 CI: `android.yml` test step runs with `--no-build-cache` (tests execute, never FROM-CACHE) | #40 |
 | F1 Lab `monolith.lab.hrvSws`: nightly HRV from SWS windows, pooled fallback, keep the upstream value under 6 windows; eligible sessions only and mode-aware re-scoring | #41, #43 |
 | H3 continuation plan: D1 confirmed (upstream frozen), F2 dropped, G1 added, Open list reordered | #45 |
+| G1 Lab rescore: `lipponenRr` and `personalQuietLoad` (BANISTER only) join the `NightlyHrvMode` pass snapshot, keying the day cache, the watermark and the `detectSleep` memo; all-off key unchanged | #46 |
 
 ## Open, in order
 
@@ -36,17 +37,16 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| G1 | Lab toggles rescore: `lipponenRr` (`HrvAnalyzer.windowCleaner`) and `personalQuietLoad` (`StrainScorer.dailyBanisterHook`) change stored HRV/Effort but key neither the day cache (`DAY_CACHE_CONFIG_FIELDS`) nor the analysis watermark, so a flip leaves cached days scored the old way. Extend #43's `NightlyHrvMode` snapshot with both; all-off key unchanged. Reverses B1's "toggle doesn't rewrite past days", matching `effortMethod` (#1545) | `claude/g1-lab-rescore` | #43 (merged) | key flips per toggle, all-off key byte-identical, one snapshot per pass, default scores pinned |
 | P1 | Vocabulary prose: ~479 NOOP-term literals in `com.noop.ui` (274 in `AppChangelog.kt`, excluded; many are keys/logs). Add a source-scan guard test pinning the display-literal count (ratchet down only), then wrap with `MonolithVocab.label`, one screen per commit. D6 (Open-Meteo CC BY in `m_wx_note`) already done | `claude/p1-vocab-prose` | - | `ci/check-vocabulary.sh` green, guard at its floor, no upstream string changes |
-| L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step (owner lifts the `.github/workflows/**` deny for that session) | `claude/l1-lint` | D1 (confirmed) | CI lint step green |
+| L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step in `android.yml` | `claude/l1-lint` | D1 (confirmed) | CI lint step green |
 | L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
-| V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. Run V4 after G1 ships | `claude/v-hardware-results` | - (V4: G1) | results recorded here, Addy to-dos moved to Done with dates |
-| B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4, G1 | value + rationale in PR, test updated, default path unchanged |
+| V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
+| B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: G1 and P1 in any order; L1 -> L2; V1-V5 in parallel (V4 after G1); B2t when V4 lands; F3 spike after
-V; R1 last. G1 and P1 can run in parallel sessions.
+Order: P1 any time; L1 -> L2; V1-V5 in parallel; B2t when V4 lands; F3 spike after
+V; R1 last.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
 `GpsSession` track, activity-file import), so per-segment speed does not exist; low value for physique training.
@@ -141,13 +141,45 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
 - `gh pr` / GraphQL is unavailable in cloud sessions; use `gh api`. PRs open as drafts; mark ready with
   `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`. Review requests to Demonad112
   fail (PR author).
-- `.claude/settings.json` denies edits to `.github/workflows/**`; a CI-change session must lift that rule.
+- `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
+
+## Handoff (2026-12-14): next two batches
+
+State at handoff: G1 is #46 (draft, CI `build-and-test` green, all-off byte-identity pinned by `LabRescoreTest`);
+merge it before starting so both batches branch from a `main` that has it. Nothing else open.
+
+**Batch 1: P1 vocabulary prose** (`claude/p1-vocab-prose`, from latest `origin/main`, own draft PR).
+1. Guard first: a JVM unit test (`io.demonad.monolith`) that scans `android/app/src/main/java/com/noop/ui/**/*.kt`
+   for string literals containing a NOOP term (Charge, Recovery, Effort, Strain, Rest, Journal, Health Monitor,
+   NOOP; same list as `MonolithVocab.rules`), excluding `AppChangelog.kt`, log/diag lines (`diag(`, `log(`,
+   `externalLog(`, `Log.`), pref keys and `TestCentre` tags, and pins the count of what remains (display text).
+   Ratchet: the test fails if the count goes UP or drops below the pinned floor without the pin being lowered.
+2. Then wrap display literals with `MonolithVocab.label(...)` one screen per commit (Today, Sleep, Vitals,
+   Trends/Load, Settings, then the rest), lowering the pin in the same commit. Never edit upstream
+   `strings.xml`; if a string is a resource, it is already handled by `monolith_vocab.xml`.
+3. Don't touch BLE, analytics or stored keys. Done when `ci/check-vocabulary.sh` is green, the guard sits at its
+   floor, §7 passes.
+
+**Batch 2: L1 lint re-enable, then L2 Kotlin 2** (`claude/l1-lint`, then `claude/l2-kotlin2` stacked or after merge).
+- L1: workflow edits are allowed (deny rules removed 2026-12-14). Steps: `cd android && ./gradlew lintFullDebug --write-locks`;
+  `git diff` the lockfiles and confirm additions only (no version changes); `lintFullDebug` with
+  `lint { baseline = file("lint-baseline.xml") }` and `./gradlew updateLintBaseline`; add a lint step to
+  `android.yml` and drop the "No lint step" header comment; also update the Gotchas line "Lint is off".
+- L2 (only after L1 is merged): Kotlin 1.9.24 -> 2.0.21, KSP 1.9.24-1.0.20 -> 2.0.21-1.0.2x (KSP2), Compose compiler
+  1.5.14 -> `org.jetbrains.kotlin.plugin.compose` plugin; keep AGP 8.5.2 / Gradle 8.7. Regenerate locks
+  (`--write-locks`) and `--write-verification-metadata sha256`. Done when cold §7 is green, `app/schemas/` is
+  unchanged, the byte-identity tests (HrvSws, LabRescore, PersonalQuietLoad, RrArtifactClassifier) pass, and
+  the `IntelligenceEngineJacocoBudgetTest` budgets still hold (Kotlin 2 codegen can move bytecode size: if it
+  does, re-pin with the measured value and say so in the PR, don't refactor upstream code to fit).
+
+Per batch: `tools/verify.sh` cold before the PR (the `--tests` filter mode fails on a cold tree: Room schema
+oracle), STATE "Done" row + Open-list update in the same PR, draft, report the link, don't watch.
 
 ## Resume prompt
 
 ```
-Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md, then §5/§7 of
-docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Do the item I name from "Open, in order" on branch
-claude/<item> from latest origin/main: engine in io.demonad.monolith.analytics returning MetricEnvelope, its
-card, one PR per item, tools/verify.sh locally, merge on green CI. Keep tokens low and replies terse.
+Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md (incl. "Handoff"), then §5/§7 of
+docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Do the two batches in STATE "Handoff": P1 vocabulary prose, then
+L1 lint (then L2 if L1 merges). One branch + draft PR per item from latest origin/main, tools/verify.sh
+cold before each PR, STATE updated in the same PR. Keep replies terse.
 ```

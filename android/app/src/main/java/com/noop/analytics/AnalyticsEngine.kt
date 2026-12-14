@@ -461,6 +461,9 @@ object AnalyticsEngine {
         // existing caller and test is byte-identical.
         effortMethod: StrainScorer.Method = StrainScorer.Method.EDWARDS,
         nightlyHrvHook: HrvAnalyzer.NightlyHrvHook? = HrvAnalyzer.nightlyHook,
+        // MONOLITH G1: the pass's B2 cleaner and B1 hook, snapshotted by the caller; defaults read the globals.
+        rrWindowCleaner: HrvAnalyzer.RrWindowCleaner? = HrvAnalyzer.windowCleaner,
+        dailyBanisterHook: StrainScorer.BanisterDailyHook? = StrainScorer.dailyBanisterHook,
     ): DayResult {
 
         // Precompute the day's UTC bounds ONCE (#996). isoDay is a FIXED-UTC formatter, so
@@ -479,6 +482,7 @@ object AnalyticsEngine {
             wristOff = wristOff, bandSleepState = bandSleepState,
             useSleepStagerV2 = useSleepStagerV2,
             traceSink = traceSink,
+            rrCleaner = rrWindowCleaner,
         )
         // Motion-aware wake refinement (#364 follow-up) runs AFTER V1/V2 staging, over every detected
         // session (naps included — the same eligibility gates apply). `steps` is the SAME calendar-day/
@@ -508,7 +512,7 @@ object AnalyticsEngine {
                 if (s.restingHR != null && s.avgHRV != null) s
                 else s.copy(
                     restingHR = s.restingHR ?: SleepStager.sessionRestingHR(s.start, s.end, hr),
-                    avgHRV = s.avgHRV ?: SleepStager.sessionAvgHRV(s.start, s.end, rrSorted),
+                    avgHRV = s.avgHRV ?: SleepStager.sessionAvgHRV(s.start, s.end, rrSorted, rrWindowCleaner),
                 )
             }
             val keptDetected = refinedSessions.filter { d ->
@@ -661,7 +665,7 @@ object AnalyticsEngine {
             // can be sparse) — the caller then shows calibrating, never a fabricated number.
             val rrSorted = rr.sortedBy { it.ts }
             val deep = physiologySessions.flatMap { s ->
-                SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, s.stages)
+                SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, s.stages, rrWindowCleaner)
                     .filter { it.stage == "deep" }.mapNotNull { it.rmssd }
             }
             if (deep.isEmpty()) null else deep.sum() / deep.size
@@ -685,7 +689,7 @@ object AnalyticsEngine {
             ?.let { hook ->
                 val rrSorted = rr.sortedBy { it.ts }
                 val windows = hrvPool.filterNot { SleepStager.sessionHrvOverCounted(it.start, it.end, rrSorted) }
-                    .flatMap { SleepStager.sessionHrvWindows(it.start, it.end, rrSorted, it.stages) }
+                    .flatMap { SleepStager.sessionHrvWindows(it.start, it.end, rrSorted, it.stages, rrWindowCleaner) }
                 hook.night(windows)
             }
         val avgHRVDaily = nightlyHrv?.rmssd ?: avgHRVDefault
@@ -710,7 +714,7 @@ object AnalyticsEngine {
             val rrSorted = rr.sortedBy { it.ts }
             val allWin = ArrayList<SleepStager.HrvWindow>()
             for (s in matched) {
-                val wins = SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, s.stages)
+                val wins = SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, s.stages, rrWindowCleaner)
                 if (hrvWindowDetail) {
                     for (w in wins) {
                         hrvTraceSink(
@@ -753,9 +757,9 @@ object AnalyticsEngine {
             // asserting a cause it did not verify. `nDeep` on this same line already explains that case.
             val refused = !deepHrvWindow && avgHRVDaily == null && withR.isNotEmpty() &&
                 physiologySessions.any { s ->
-                    SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, emptyList())
+                    SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, emptyList(), rrWindowCleaner)
                         .any { it.rmssd != null } &&
-                        SleepStager.sessionAvgHRV(s.start, s.end, rrSorted) == null
+                        SleepStager.sessionAvgHRV(s.start, s.end, rrSorted, rrWindowCleaner) == null
                 }
             hrvTraceSink(
                 "hrv nightSummary reported=${avgHRVDaily?.let { "${round2(it)}ms" } ?: "nil"} " +
@@ -889,7 +893,7 @@ object AnalyticsEngine {
             ?: if (profile.age > 0) StrainScorer.tanakaHRmax(profile.age) else null
         val restForStrain = restingHRDaily?.toDouble() ?: StrainScorer.defaultRestingHR
         // MONOLITH seam (B1): null unless the Lab toggle installed a hook, and only under BANISTER.
-        val banisterHook = StrainScorer.dailyBanisterHook?.takeIf { effortMethod == StrainScorer.Method.BANISTER }
+        val banisterHook = dailyBanisterHook?.takeIf { effortMethod == StrainScorer.Method.BANISTER }
         banisterHook?.observeDay(day, dayHr ?: hr, allSessions.map { it.start..it.end }, restForStrain,
             effMaxHR ?: StrainScorer.defaultMaxHR().toDouble())
         val strain = StrainScorer.strain(

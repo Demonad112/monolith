@@ -504,6 +504,9 @@ object IntelligenceEngine {
         stepsMotionCacheSet: ((String) -> Unit)? = null,
         preserveUnscoredHistory: Boolean = false,
         nightlyHrvHook: HrvAnalyzer.NightlyHrvHook? = HrvAnalyzer.nightlyHook,
+        // MONOLITH G1: B2 cleaner and B1 hook for this pass (callers pass their watermark snapshot).
+        rrWindowCleaner: HrvAnalyzer.RrWindowCleaner? = HrvAnalyzer.windowCleaner,
+        dailyBanisterHook: StrainScorer.BanisterDailyHook? = StrainScorer.dailyBanisterHook,
     ): List<Computed> = withContext(Dispatchers.Default) {
         // #1005: time the whole pass so a re-score STORM is visible in the strap log (the trigger lines
         // record WHY each pass runs; this records how many nights and how long — the CPU cost per run).
@@ -532,7 +535,8 @@ object IntelligenceEngine {
                     stepsMotionCachePersisted = raw
                 }
             }
-            val nightlyHrvMode = HrvAnalyzer.NightlyHrvMode(deepHrvWindow, nightlyHrvHook)
+            val nightlyHrvMode = HrvAnalyzer.NightlyHrvMode(deepHrvWindow, nightlyHrvHook, rrWindowCleaner,
+                dailyBanisterHook?.takeIf { effortMethod == StrainScorer.Method.BANISTER })
             val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
                 nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
                 recoveryEpoch, diag, useExperimentalSleepV2, useMotionAwareWake, sleepTraceSink, recoveryTraceSink,
@@ -1227,6 +1231,8 @@ object IntelligenceEngine {
                 hrvWindowDetail = dayStart == nowLocalMidnight,
                 deepHrvWindow = nightlyHrvMode.deep,
                 nightlyHrvHook = nightlyHrvMode.hook,
+                rrWindowCleaner = nightlyHrvMode.rrCleaner,
+                dailyBanisterHook = nightlyHrvMode.banisterHook,
                 effortMethod = effortMethod,
             )
             dayScoreNanos += System.nanoTime() - tScore0

@@ -1448,6 +1448,8 @@ object SleepStager {
         val grav: Long, val hr: Long, val rr: Long, val resp: Long,
         val tz: Long, val wristOff: Long, val band: Long, val v2: Boolean,
         val sleepHRBaseline: Double?,
+        // MONOLITH G1: the B2 cleaner shapes each session's avgHRV, so a Lab flip must re-key.
+        val rrCleaner: HrvAnalyzer.RrWindowCleaner?,
     )
 
     /** Bound ≈ the distinct days of a scoring window (matches the Swift detectSleepCache capacity, 40).
@@ -1528,6 +1530,8 @@ object SleepStager {
         // and the sparse-gravity bridge records its result. Side-effect-only; the returned list is
         // byte-identical to the untraced call. Default null = no work, byte-identical. Mirrors Swift.
         traceSink: ((String) -> Unit)? = null,
+        // MONOLITH seam (B2/G1): the pass's RR cleaner for session avgHRV; default reads the installed one.
+        rrCleaner: HrvAnalyzer.RrWindowCleaner? = HrvAnalyzer.windowCleaner,
     ): List<DetectedSleep> {
         // Test mode ONLY: a requested trace MUST run the live gate ladder so every verdict emits for THIS
         // night — never a silent memo replay. The trace is side-effect-only (the returned list is
@@ -1535,7 +1539,7 @@ object SleepStager {
         // Swift detectSleep traceSink bypass (#707).
         if (traceSink != null) {
             return detectSleepUncached(hr, rr, resp, gravity, tzOffsetSeconds, wristOff,
-                bandSleepState, useSleepStagerV2, sleepHRBaseline, traceSink)
+                bandSleepState, useSleepStagerV2, sleepHRBaseline, traceSink, rrCleaner)
         }
         val key = DetectKey(
             // Fold the three gravity axes SEPARATELY (raw IEEE-754 bits, like StagerCache.fingerprint)
@@ -1557,13 +1561,14 @@ object SleepStager {
             band = streamFingerprint(bandSleepState, { it.first }) { it.second.toLong() },
             v2 = useSleepStagerV2,
             sleepHRBaseline = sleepHRBaseline,
+            rrCleaner = rrCleaner,
         )
         synchronized(detectCacheLock) { detectCache[key] }?.let { return copyDetected(it) }
         // Compute OUTSIDE the lock (the Swift AnalyticsMemoCache does the same): a slow night never
         // serialises another thread's lookup, and a racing duplicate compute just overwrites the entry
         // with an identical value — benign, the function is deterministic.
         val sessions = detectSleepUncached(hr, rr, resp, gravity, tzOffsetSeconds, wristOff,
-            bandSleepState, useSleepStagerV2, sleepHRBaseline, null)
+            bandSleepState, useSleepStagerV2, sleepHRBaseline, null, rrCleaner)
         synchronized(detectCacheLock) { detectCache[key] = copyDetected(sessions) }
         return sessions
     }
@@ -1581,6 +1586,7 @@ object SleepStager {
         useSleepStagerV2: Boolean,
         sleepHRBaseline: Double?,
         traceSink: ((String) -> Unit)?,
+        rrCleaner: HrvAnalyzer.RrWindowCleaner?,
     ): List<DetectedSleep> {
         val grav = gravity.sortedBy { it.ts }
         if (grav.size < 2) return emptyList()
@@ -1775,7 +1781,7 @@ object SleepStager {
             val stages = applyBandStateWakeVeto(rawStages, start = p.start, end = p.end,
                 bandSleepState = bandSleepState)
             val eff = efficiency(start = p.start, end = p.end, stages = stages)
-            val avgHrv = sessionAvgHRV(start = p.start, end = p.end, rr = rrS)
+            val avgHrv = sessionAvgHRV(start = p.start, end = p.end, rr = rrS, cleaner = rrCleaner)
             sessions.add(
                 DetectedSleep(
                     start = p.start, end = p.end, efficiency = eff,
@@ -3287,8 +3293,12 @@ object SleepStager {
      * Mean RMSSD over 5-min tumbling windows across the session (ms), or null.
      * A window counts only with [HrvAnalyzer.MIN_BEATS] clean intervals (see [sessionHrvWindows]).
      */
-    internal fun sessionAvgHRV(start: Long, end: Long, rr: List<RrInterval>): Double? {
-        val vals = sessionHrvWindows(start, end, rr, emptyList()).mapNotNull { it.rmssd }
+    internal fun sessionAvgHRV(
+        start: Long, end: Long, rr: List<RrInterval>,
+        // MONOLITH seam (B2/G1): the pass's RR cleaner; the default reads the installed one.
+        cleaner: HrvAnalyzer.RrWindowCleaner? = HrvAnalyzer.windowCleaner,
+    ): Double? {
+        val vals = sessionHrvWindows(start, end, rr, emptyList(), cleaner).mapNotNull { it.rmssd }
         if (vals.isEmpty()) return null
         // #1118: refuse the night outright when its own R-R banks more beat-time than the wall clock it
         // spans. Gated HERE rather than at the caller because this is where RMSSD BECOMES the day's HRV:
