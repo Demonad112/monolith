@@ -145,43 +145,34 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   fail (PR author).
 - `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
 
-## Handoff (2026-12-14): next two batches
+## Handoff (2026-12-14, late): L1 open, then L2
 
-State at handoff: G1 is #46 (draft, CI `build-and-test` green, all-off byte-identity pinned by `LabRescoreTest`);
-merge it before starting so both batches branch from a `main` that has it. Nothing else open.
+- **P1 = #47** (`claude/p1-vocab-prose`): CI green, cold `tools/verify.sh` PASS (6936 tests). Ready to mark ready
+  and merge (merge commit); not merged by the session (merge needs the owner). `VocabProseGuardTest` pins 33
+  NOOP-term display literals in `com.noop.ui` (keys, two labels pinned by upstream tests, four other word senses).
+- **L1 = #48** (this branch, draft): lint back with `app/lint-baseline.xml` (571 issues, 40 errors), test sources
+  ignored, `android.experimental.lint.heapSize=4g`, CI `Lint` step. Cold `lintFullDebug` passed; the full cold
+  `tools/verify.sh` was interrupted, so it is **still to run**. Merging #47 first conflicts here only in this
+  file (Done rows, Open list): merge `origin/main` in and keep both rows.
 
-**Batch 1: P1 vocabulary prose** (`claude/p1-vocab-prose`, from latest `origin/main`, own draft PR).
-1. Guard first: a JVM unit test (`io.demonad.monolith`) that scans `android/app/src/main/java/com/noop/ui/**/*.kt`
-   for string literals containing a NOOP term (Charge, Recovery, Effort, Strain, Rest, Journal, Health Monitor,
-   NOOP; same list as `MonolithVocab.rules`), excluding `AppChangelog.kt`, log/diag lines (`diag(`, `log(`,
-   `externalLog(`, `Log.`), pref keys and `TestCentre` tags, and pins the count of what remains (display text).
-   Ratchet: the test fails if the count goes UP or drops below the pinned floor without the pin being lowered.
-2. Then wrap display literals with `MonolithVocab.label(...)` one screen per commit (Today, Sleep, Vitals,
-   Trends/Load, Settings, then the rest), lowering the pin in the same commit. Never edit upstream
-   `strings.xml`; if a string is a resource, it is already handled by `monolith_vocab.xml`.
-3. Don't touch BLE, analytics or stored keys. Done when `ci/check-vocabulary.sh` is green, the guard sits at its
-   floor, §7 passes.
+Next, in order:
+1. #48: check CI, run `tools/verify.sh` cold on `claude/l1-lint`, merge `origin/main` after #47, mark ready.
+2. L2 after #48 merges (`claude/l2-kotlin2` from `origin/main`): Kotlin 1.9.24 -> 2.0.21, KSP -> 2.0.21-1.0.2x,
+   Compose compiler -> `org.jetbrains.kotlin.plugin.compose` (drop `composeOptions`), AGP 8.5.2 / Gradle 8.7 kept;
+   `--write-locks` + `--write-verification-metadata sha256`. Done: cold §7 green, `app/schemas/` unchanged,
+   byte-identity tests (HrvSws, LabRescore, PersonalQuietLoad, RrArtifactClassifier) pass, `lintFullDebug` green
+   (fix new MONOLITH findings; re-baseline only upstream's and say so), Jacoco budgets re-pinned only with the
+   measured value, stated in the PR.
+3. V1-V5 (Addy, hardware) in parallel; then B2t, F3 spike, R1.
 
-**Batch 2: L1 lint re-enable, then L2 Kotlin 2** (`claude/l1-lint`, then `claude/l2-kotlin2` stacked or after merge).
-- L1: workflow edits are allowed (deny rules removed 2026-12-14). Steps: `cd android && ./gradlew lintFullDebug --write-locks`;
-  `git diff` the lockfiles and confirm additions only (no version changes); `lintFullDebug` with
-  `lint { baseline = file("lint-baseline.xml") }` and `./gradlew updateLintBaseline`; add a lint step to
-  `android.yml` and drop the "No lint step" header comment; also update the Gotchas line "Lint is off".
-- L2 (only after L1 is merged): Kotlin 1.9.24 -> 2.0.21, KSP 1.9.24-1.0.20 -> 2.0.21-1.0.2x (KSP2), Compose compiler
-  1.5.14 -> `org.jetbrains.kotlin.plugin.compose` plugin; keep AGP 8.5.2 / Gradle 8.7. Regenerate locks
-  (`--write-locks`) and `--write-verification-metadata sha256`. Done when cold §7 is green, `app/schemas/` is
-  unchanged, the byte-identity tests (HrvSws, LabRescore, PersonalQuietLoad, RrArtifactClassifier) pass, and
-  the `IntelligenceEngineJacocoBudgetTest` budgets still hold (Kotlin 2 codegen can move bytecode size: if it
-  does, re-pin with the measured value and say so in the PR, don't refactor upstream code to fit).
-
-Per batch: `tools/verify.sh` cold before the PR (the `--tests` filter mode fails on a cold tree: Room schema
-oracle), STATE "Done" row + Open-list update in the same PR, draft, report the link, don't watch.
+Open decisions: none new. Lint gotchas: `--write-locks` also writes two lines for the lock-exempt Robolectric
+configurations (revert them); 2 GB lint heap OOMs.
 
 ## Resume prompt
 
 ```
 Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md (incl. "Handoff"), then §5/§7 of
-docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Do the two batches in STATE "Handoff": P1 vocabulary prose, then
-L1 lint (then L2 if L1 merges). One branch + draft PR per item from latest origin/main, tools/verify.sh
-cold before each PR, STATE updated in the same PR. Keep replies terse.
+docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. If #47 is unmerged, ask the owner to merge it. Finish L1 (#48):
+merge origin/main, tools/verify.sh cold, fix CI, mark ready. After #48 merges, do L2 per Handoff on
+claude/l2-kotlin2 from latest origin/main. Draft PR, STATE in the same PR, don't watch. Keep replies terse.
 ```
