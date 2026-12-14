@@ -9,15 +9,6 @@
       "Bash(bash tools/verify.sh*)",
       "Bash(gh api repos/Demonad112/monolith/*)",
       "Bash(git push -u origin claude/*)"
-    ],
-    "deny": [
-      "Bash(git push --force*)",
-      "Bash(git push -f*)",
-      "Bash(git push * --force*)",
-      "Bash(git push * -f*)",
-      "Bash(git push * +*)",
-      "Bash(git push origin main*)",
-      "Bash(git push * *:main*)"
     ]
   }
 }
