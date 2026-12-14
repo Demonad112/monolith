@@ -38,7 +38,7 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
 | P1 | Vocabulary prose: ~479 NOOP-term literals in `com.noop.ui` (274 in `AppChangelog.kt`, excluded; many are keys/logs). Add a source-scan guard test pinning the display-literal count (ratchet down only), then wrap with `MonolithVocab.label`, one screen per commit. D6 (Open-Meteo CC BY in `m_wx_note`) already done | `claude/p1-vocab-prose` | - | `ci/check-vocabulary.sh` green, guard at its floor, no upstream string changes |
-| L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step (owner lifts the `.github/workflows/**` deny for that session) | `claude/l1-lint` | D1 (confirmed) | CI lint step green |
+| L1 | Lint re-enable: `./gradlew lintFullDebug --write-locks`, lockfile diff additions only, baseline, CI step in `android.yml` | `claude/l1-lint` | D1 (confirmed) | CI lint step green |
 | L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
@@ -141,7 +141,7 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
 - `gh pr` / GraphQL is unavailable in cloud sessions; use `gh api`. PRs open as drafts; mark ready with
   `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`. Review requests to Demonad112
   fail (PR author).
-- `.claude/settings.json` denies edits to `.github/workflows/**`; a CI-change session must lift that rule.
+- `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
 
 ## Handoff (2026-12-14): next two batches
 
@@ -161,8 +161,7 @@ merge it before starting so both batches branch from a `main` that has it. Nothi
    floor, §7 passes.
 
 **Batch 2: L1 lint re-enable, then L2 Kotlin 2** (`claude/l1-lint`, then `claude/l2-kotlin2` stacked or after merge).
-- L1 needs the owner to lift the `.github/workflows/**` deny in `.claude/settings.json` for that session;
-  ask once at the start if it is still there. Steps: `cd android && ./gradlew lintFullDebug --write-locks`;
+- L1: workflow edits are allowed (deny rules removed 2026-12-14). Steps: `cd android && ./gradlew lintFullDebug --write-locks`;
   `git diff` the lockfiles and confirm additions only (no version changes); `lintFullDebug` with
   `lint { baseline = file("lint-baseline.xml") }` and `./gradlew updateLintBaseline`; add a lint step to
   `android.yml` and drop the "No lint step" header comment; also update the Gotchas line "Lint is off".
