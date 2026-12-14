@@ -65,14 +65,32 @@ object HrvAnalyzer {
 
     data class NightlyHrvReading(val rmssd: Double, val source: String)
 
-    /** The scoring settings captured at the start of a pass, including the upstream deep-mode priority. */
-    data class NightlyHrvMode(val deep: Boolean, val hook: NightlyHrvHook?) {
+    /**
+     * The scoring settings captured at the start of a pass, including the upstream deep-mode priority.
+     * MONOLITH G1: also snapshots the B2 [RrWindowCleaner] and the B1 Banister daily hook (the caller
+     * passes the latter only under BANISTER), so a Lab flip keys the day cache and the watermark and
+     * re-scores stored history. Both null (the default) leave [cacheKey] and [watermark] unchanged.
+     */
+    data class NightlyHrvMode(
+        val deep: Boolean,
+        val hook: NightlyHrvHook?,
+        val rrCleaner: RrWindowCleaner? = null,
+        val banisterHook: StrainScorer.BanisterDailyHook? = null,
+    ) {
         val cacheKey: String
             get() = when {
                 deep -> "deep"
                 hook != null -> "sws"
                 else -> "whole"
-            }
+            } + (if (rrCleaner != null) "+lipponen" else "") + (if (banisterHook != null) "+pql" else "")
+
+        companion object {
+            /** The installed Lab seams for one pass; the Banister hook only counts under BANISTER. */
+            fun current(deep: Boolean, effortMethod: StrainScorer.Method): NightlyHrvMode = NightlyHrvMode(
+                deep, nightlyHook, windowCleaner,
+                StrainScorer.dailyBanisterHook?.takeIf { effortMethod == StrainScorer.Method.BANISTER },
+            )
+        }
 
         // Version the watermark so previously scored history is refreshed on upgrade as well.
         fun watermark(rawFingerprint: String): String = "$rawFingerprint|nightly-hrv-v2:$cacheKey"
