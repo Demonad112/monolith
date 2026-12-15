@@ -94,6 +94,9 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
     val readinessState = MonolithReadouts.readinessState(day, prior)
 
     var pillar by remember { mutableStateOf(Pillar.READINESS) }
+    // Strap sync chip (X2): same LiveState fields and data-withheld verdict as the Live tab's sync line.
+    val live by vm.live.collectAsStateWithLifecycle()
+    val syncChip = SyncStatus.chip(SyncStatus.inputs(live, rememberDataWithheldState(vm)), System.currentTimeMillis() / 1000L)
 
     LazyColumn(
         Modifier.fillMaxSize().background(ObsidianPalette.void),
@@ -107,6 +110,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
                 onBack = { offset++ }, onForward = { offset-- },
             )
         }
+        if (syncChip != null) item { SyncChip(syncChip, Modifier.fillMaxWidth().padding(horizontal = 4.dp)) }
         item {
             EvenRow {
                 PillarPlate(
