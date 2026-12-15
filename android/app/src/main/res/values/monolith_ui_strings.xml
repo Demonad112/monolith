@@ -182,4 +182,11 @@
     <string name="m_withheld_unknown_title">No stored history</string>
     <string name="m_withheld_unknown_body">The strap is connected but has handed over no stored history for %1$d syncs in a row. The cause can\'t be identified from this phone.</string>
     <string name="m_withheld_fw">Strap firmware %1$s.</string>
+    <!-- X1: outcome of a restore applied at app start (PendingRestore). The backup itself passed its check before staging. -->
+    <string name="m_restore_applied">Backup restored.</string>
+    <string name="m_restore_missing">A staged restore had no file, so nothing changed. Run the restore again.</string>
+    <string name="m_restore_copy_failed">The restore could not be applied, so your previous data is unchanged. The backup file passed its check; run the restore again. (%1$s)</string>
+    <string name="m_restore_rolled_back">The restored copy failed its check after landing, so your previous data was put back. The backup file itself passed its check; run the restore again. (SQLite: %1$s)</string>
+    <string name="m_restore_no_previous">The restored copy failed its check after landing and there was no previous data. The backup file itself passed its check; run the restore again. (SQLite: %1$s)</string>
+    <string name="m_restore_rollback_failed">The restored copy failed its check, and putting your previous data back also failed. It is kept as %1$s next to the app database. (SQLite: %2$s)</string>
 </resources>
