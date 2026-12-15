@@ -91,6 +91,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
     val effortScale = UnitPrefs.effortScale(context)
     val readiness = day?.recovery
     val restoration = day?.let { RestScorer.restFromDaily(it) }
+    val readinessState = MonolithReadouts.readinessState(day, prior)
 
     var pillar by remember { mutableStateOf(Pillar.READINESS) }
     // Strap sync chip (X2): same LiveState fields and data-withheld verdict as the Live tab's sync line.
@@ -114,7 +115,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
             EvenRow {
                 PillarPlate(
                     name = stringResource(R.string.m_readiness), value = readiness?.let { "${it.toInt()}%" } ?: "--",
-                    sub = readiness?.let { Palette.recoveryState(it) } ?: stringResource(R.string.m_calibrating),
+                    sub = readiness?.let { Palette.recoveryState(it) } ?: readinessSub(readinessState),
                     fraction = MonolithReadouts.ring(readiness),
                     ringColor = readiness?.let { MonolithSkin.readinessTint(it) } ?: ObsidianPalette.slate,
                     active = pillar == Pillar.READINESS, onClick = { pillar = Pillar.READINESS }, modifier = Modifier.weight(1f),
@@ -133,7 +134,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
                 )
             }
         }
-        item { PillarBrief(pillar, day, prior, loadReading?.acwr, load, effortScale, restoration, nav) }
+        item { PillarBrief(pillar, day, prior, readinessState, loadReading?.acwr, load, effortScale, restoration, nav) }
         item { LiveStrip(vm) }
         item {
             EvenRow(gap = 6.dp) {
@@ -170,6 +171,19 @@ private fun DayStrip(label: String, canBack: Boolean, canForward: Boolean, onBac
     }
 }
 
+/** Pillar/brief badge when there is no readiness score: NO NIGHT once the baseline exists. */
+@Composable
+private fun readinessSub(state: MonolithReadouts.ReadinessState): String =
+    if (state is MonolithReadouts.ReadinessState.NoNight) stringResource(R.string.m_no_night) else stringResource(R.string.m_calibrating)
+
+@Composable
+private fun readinessNone(state: MonolithReadouts.ReadinessState): String = when (state) {
+    is MonolithReadouts.ReadinessState.NoNight -> state.lastScored?.let {
+        stringResource(R.string.m_brief_readiness_no_night, MonolithReadouts.shortDay(state.day), MonolithReadouts.shortDay(it))
+    } ?: stringResource(R.string.m_brief_readiness_no_night_never, MonolithReadouts.shortDay(state.day))
+    else -> stringResource(R.string.m_brief_readiness_none)
+}
+
 @Composable
 private fun dayLabel(dayKey: String, isNewest: Boolean): String {
     val d = runCatching { LocalDate.parse(dayKey) }.getOrNull() ?: return dayKey
@@ -182,6 +196,7 @@ private fun PillarBrief(
     pillar: Pillar,
     day: DailyMetric?,
     prior: List<DailyMetric>,
+    readinessState: MonolithReadouts.ReadinessState,
     acwr: Double?,
     load: Double?,
     scale: EffortScale,
@@ -195,8 +210,8 @@ private fun PillarBrief(
             val r = day?.recovery
             Triple(
                 stringResource(R.string.m_brief_readiness),
-                r?.let { Palette.recoveryState(it) } ?: stringResource(R.string.m_calibrating),
-                if (r == null) stringResource(R.string.m_brief_readiness_none)
+                r?.let { Palette.recoveryState(it) } ?: readinessSub(readinessState),
+                if (r == null) readinessNone(readinessState)
                 else buildString {
                     append(stringResource(R.string.m_brief_readiness_score, r.toInt()))
                     val hrv = day.avgHrv
@@ -222,6 +237,8 @@ private fun PillarBrief(
                 stringResource(R.string.m_brief_restoration),
                 eff?.let { stringResource(R.string.m_efficiency_badge, it.toInt()) } ?: "--",
                 if (day?.totalSleepMin == null) stringResource(R.string.m_brief_restoration_none)
+                else if (MonolithReadouts.sleepWithoutStages(day, restoration))
+                    stringResource(R.string.m_brief_restoration_no_stages, MonolithReadouts.hm(day.totalSleepMin))
                 else stringResource(R.string.m_brief_restoration_body, MonolithReadouts.hm(day.totalSleepMin),
                     MonolithReadouts.hm(day.deepMin), MonolithReadouts.hm(day.remMin), restoration?.toInt()?.toString() ?: "--"),
             )
@@ -279,19 +296,28 @@ private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, calories: M
     val calB = MonolithReadouts.baseline(prior.map { calories[it.day]?.kcal })
     val temp = MonolithReadouts.skinTempDeviation(day?.skinTempDevC)
     val noBase = stringResource(R.string.m_baseline_building)
+    val noNight = stringResource(R.string.m_no_night_scored)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         EvenRow {
             val hrv = day?.avgHrv
             MetricTile(
                 stringResource(R.string.m_hrv), Icons.Filled.ShowChart, hrv?.toInt()?.toString() ?: "--", "ms",
-                if (hrv != null && hrvB != null) stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(hrv, hrvB.mean), "ms") else noBase,
+                when {
+                    hrv != null && hrvB != null -> stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(hrv, hrvB.mean), "ms")
+                    hrvB != null -> noNight
+                    else -> noBase
+                },
                 when { hrv == null || hrvB == null -> ObsidianPalette.ash; hrv < hrvB.low -> MonolithSkin.critical; else -> MonolithSkin.optimal },
                 { nav.push("vital_detail/hrv") }, Modifier.weight(1f),
             )
             val rhr = day?.restingHr
             MetricTile(
                 stringResource(R.string.m_rhr), Icons.Filled.Favorite, rhr?.toString() ?: "--", "bpm",
-                if (rhr != null && rhrB != null) stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(rhr.toDouble(), rhrB.mean), "bpm") else noBase,
+                when {
+                    rhr != null && rhrB != null -> stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(rhr.toDouble(), rhrB.mean), "bpm")
+                    rhrB != null -> noNight
+                    else -> noBase
+                },
                 when { rhr == null || rhrB == null -> ObsidianPalette.ash; rhr > rhrB.high -> MonolithSkin.critical; else -> MonolithSkin.optimal },
                 { nav.push("vital_detail/rhr") }, Modifier.weight(1f),
             )

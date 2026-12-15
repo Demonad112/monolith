@@ -34,8 +34,9 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | Q1 on-device readout fixes (screenshots 2026-12-15): Today calories tile imported-first per day (upstream #616 rule, Health Connect before the strap HR estimate, source shown); Vitals monitor reads the newest scored night (`MonolithReadouts.latestNight`) and names it; abstain reasons in plain words (`AbstainText`, guard test covers every code); absent values drawn neutral, not green | #51 (merged 2026-12-15) |
 | X plan (spec `X_FIX_PLAN.md`): X1-X5 + V6 added from the 2026-12-15 screenshots; X3/X4 rescoped after Q1 | #50 (merged 2026-12-15) |
 | X1 race-free restore: `importFrom` validates then stages to `noop_whoop.db.pending-restore` + marker; `PendingRestore.applyIfPresent` (first in `NoopApplication.onCreate`) snapshots incl. `-wal`, swaps, quick_checks, rolls back, applies settings; outcome Toast via `MonolithBoot`; copy no longer calls a passed backup damaged. Cold verify PASS 6953 tests. Owner check open: restore while LINK UP | #52 (merged 2026-12-15) |
-| X2 strap sync visibility: pure `SyncStatus` (`io.demonad.monolith.ui`) from `LiveState` + the one data-withheld verdict; Live console sync line (offloading/chunks > `lastSyncError` > "history synced N ago", upstream order, `relativeAgo`), Today chip under the day strip (only when there is something to say), hedged 4.0 hint "stored history may be going to another app" when the verdict is not CLEAR, `!ownNotice` and live HR works; `m_sync_*` strings; `SyncStatusTest` | #53 |
-| L2 Kotlin 1.9.24 -> 2.0.21, KSP 2.0.21-1.0.28 (KSP1 default; Room 2.6.1 builds), Compose compiler Gradle plugin; AGP 8.5.2 / Gradle 8.7 kept; locks + verification metadata regenerated; `app/schemas` unchanged; cold verify 6941 tests, 0 failed; Jacoco budgets unchanged (pinned by tests) | #49 |
+| X2 strap sync visibility: pure `SyncStatus` (`io.demonad.monolith.ui`) from `LiveState` + the one data-withheld verdict; Live console sync line (offloading/chunks > `lastSyncError` > "history synced N ago", upstream order, `relativeAgo`), Today chip under the day strip (only when there is something to say), hedged 4.0 hint "stored history may be going to another app" when the verdict is not CLEAR, `!ownNotice` and live HR works; `m_sync_*` strings; `SyncStatusTest` | #53 (merged 2026-12-15) |
+| L2 Kotlin 1.9.24 -> 2.0.21, KSP 2.0.21-1.0.28 (KSP1 default; Room 2.6.1 builds), Compose compiler Gradle plugin; AGP 8.5.2 / Gradle 8.7 kept; locks + verification metadata regenerated; `app/schemas` unchanged; cold verify 6941 tests, 0 failed; Jacoco budgets unchanged (pinned by tests) | #49 (merged 2026-12-15) |
+| X3 honest empty states (rest after Q1): `MonolithReadouts.readinessState` (BUILDING < 4 prior HRV nights / NO_NIGHT with last scored night / SCORED; NaN = unscored), Today pillar sub + badge "NO NIGHT" vs "CALIBRATING", readiness brief "No night scored for Dec 14. Last scored night Dec 6", stageless-night Restoration brief ("Slept 7h50m, with no stage detail"), HRV/RHR tiles "No night scored" when the baseline exists; no "(imported)" tag (`DailyMetric` has no source; import and strap share `my-whoop`); `readinessStateTable` test | #54 |
 
 ## Open, in order
 
@@ -44,7 +45,6 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| X3 | Honest empty states (rest after Q1): NO_NIGHT vs BUILDING readiness state + pillar sub, imported-sleep Restoration brief | `claude/x3-honest-empty-states` | - | `readinessState` table test, gates green |
 | X4 | Optional: share one #616 calorie resolver between upstream Today and `DailyCalories` (Q1 shipped the behaviour as a MONOLITH copy) | `claude/x4-calories-one-definition` | - | one resolver, upstream value pinned; drop if not worth a `com.noop` edit |
 | X5 | Co-resident overnight scoring (WHOOP app stays installed) | tbd | V6 | scope set from the V6 strap log |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
@@ -52,7 +52,7 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: X3 -> X4 first (owner-facing bugs), L2 (#49 WIP) alongside; V1-V5 in parallel; B2t when V4 lands; F3 spike after
+Order: X4 (optional) first (owner-facing bugs); V1-V5 in parallel; B2t when V4 lands; F3 spike after
 V; R1 last.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
@@ -153,41 +153,36 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   fail (PR author).
 - `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
 
-## Handoff (2026-12-15): L1, Q1, X plan, X1 merged; X2 in review
+## Handoff (2026-12-15): L1, Q1, X plan, X1, X2, L2 merged; X3 in review
 
 - **L1 = #48** merged 2026-12-15 (cold `tools/verify.sh` PASS, 6936 tests; CI green).
 - **Q1 = #51** and **X plan = #50** merged 2026-12-15.
 - **X1 = #52** merged 2026-12-15 (CI green). Owner check open: restore while LINK UP.
-- **X2 = #53** (`claude/x2-sync-visibility`): see the Done row. Owner check: the sync line and chip appear after a sync.
-- **L2 = #49** (`claude/l2-kotlin2`, draft, **WIP, never built**): version bumps + Compose plugin + doc rows only.
-  CI is expected to fail until the locks are regenerated.
+- **X2 = #53** merged 2026-12-15 (CI green). Owner check: the sync line and chip appear after a sync.
+- **X3 = #54** (`claude/x3-honest-empty-states`): see the Done row. Owner check: Today on a day with no scored night reads NO NIGHT, not CALIBRATING.
+- **L2 = #49** merged 2026-12-15 (Kotlin 2.0.21; see the Done row).
 
 Overlap with **#50** (X plan, docs-only draft from a parallel session, same screenshots): Q1 already ships
 X3's abstain-text mapping and skin-temp tint and X4's MONOLITH side (imported-first calories, source subtitle,
 vs-30d on the same series). Q1 duplicates upstream's #616 merge in `io.demonad.monolith.ui.DailyCalories`
 rather than extracting a shared `com.noop.ui.CaloriesResolver`; X4 shrinks to that extraction plus the
-upstream-unchanged pin. X3 still owes `readinessState` (NO_NIGHT copy) and the imported-night Restoration
-brief. #50 finding: Dec 6 was
+upstream-unchanged pin. X3's remainder (`readinessState`, stageless Restoration brief) is #54. #50 finding: Dec 6 was
 the last scored night, an imported WHOOP export; no on-device night has been scored yet (X1/X2/X5).
 
 Seen on device but NOT fixed (data, not display; investigate on hardware):
-- A night with total sleep (7h50m) but no efficiency and no deep/REM gives Restoration "--": upstream
+- A night with total sleep (7h50m) but no efficiency and no deep/REM gives Restoration "--" (the brief now says "no stage detail", #54): upstream
   `restFromDaily` needs efficiency. Find which path wrote that row (import vs strap staging) before changing anything.
 - Readiness 99% / HRV 120 ms on Dec 6: per #50 these are WHOOP's own imported figures, not a MONOLITH score.
 - PRSA DC abstains `thin_coverage` on recent nights: check R-R coverage on 4.0 (V4 overlaps).
 
 Next, in order:
-1. L2 on #49: `cd android && ./gradlew --write-locks :app:dependencies` (revert the two lock-exempt Robolectric
-   lines), `--write-verification-metadata sha256`, KSP1 first (Room 2.6.1); try `ksp.useKSP2=true` only if Room
-   builds with it. Done per the Open table: cold §7, `lintFullDebug`, `app/schemas/` unchanged, byte-identity
-   tests, Jacoco budgets (re-pin only with the measured value, stated in the PR). STATE row, mark ready.
-2. X plan (`X_FIX_PLAN.md`): X3 remainder, X4 extraction (optional); X5 after V6.
-3. V1-V5 (Addy, hardware) in parallel; then B2t, F3 spike, R1.
+1. X plan (`X_FIX_PLAN.md`): X4 extraction (optional); X5 after V6.
+2. V1-V5 (Addy, hardware) in parallel; then B2t, F3 spike, R1.
 
 ## Resume prompt
 
 ```
 Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md (incl. "Handoff"), docs/monolith/X_FIX_PLAN.md,
-then §5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Merge #53 (X2) once CI is green (mark ready, merge
-commit). Then X3 (claude/x3-honest-empty-states) per X_FIX_PLAN.md, L2 (#49), X4 per Handoff. Keep replies terse.
+then §5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Merge #54 (X3) once CI is green (mark ready, merge
+commit). Then X4 (claude/x4-calories-one-definition, optional) per Handoff. Keep replies terse.
 ```

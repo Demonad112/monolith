@@ -136,6 +136,36 @@ object MonolithReadouts {
         } ?: sorted.firstOrNull()
     }
 
+    /** What the Readiness pillar can honestly say about a day (X3). */
+    sealed class ReadinessState {
+        /** Fewer than [MIN_BASELINE_SAMPLES] prior nights with HRV: the baseline is still building. */
+        object Building : ReadinessState()
+
+        /** The baseline exists but this day has no score. [lastScored] is the newest prior scored day key. */
+        data class NoNight(val day: String, val lastScored: String?) : ReadinessState()
+
+        object Scored : ReadinessState()
+    }
+
+    /**
+     * [prior] is the day's prior window ([priorWindow]). Scored when the row carries a readiness score;
+     * otherwise NO_NIGHT once the HRV baseline exists (same bar as the tiles' baseline), else BUILDING.
+     */
+    fun readinessState(day: DailyMetric?, prior: List<DailyMetric>): ReadinessState = when {
+        day?.recovery?.isFinite() == true -> ReadinessState.Scored
+        day == null || baseline(prior.map { it.avgHrv }) == null -> ReadinessState.Building
+        else -> ReadinessState.NoNight(day.day, newestFirst(prior).firstOrNull { it.recovery?.isFinite() == true }?.day)
+    }
+
+    /** "Dec 6" from a day key; the key itself if it does not parse. */
+    fun shortDay(dayKey: String): String =
+        runCatching { java.time.LocalDate.parse(dayKey).format(java.time.format.DateTimeFormatter.ofPattern("MMM d", Locale.US)) }
+            .getOrDefault(dayKey)
+
+    /** Sleep total with no stage detail and no Restoration score: say so instead of "0m deep". */
+    fun sleepWithoutStages(day: DailyMetric?, restoration: Double?): Boolean =
+        day?.totalSleepMin != null && day.deepMin == null && day.remMin == null && restoration == null
+
     /** Fraction of a 0..100 score for a ring. */
     fun ring(score: Double?): Float? = score?.takeIf { it.isFinite() }?.let { (it / 100.0).coerceIn(0.0, 1.0).toFloat() }
 }
