@@ -20,6 +20,8 @@ Not a bug: the Dec 6 values (99% readiness, HRV 121) are WHOOP's own imported fi
 
 **Do now (workaround):** disconnect the strap (Devices → Disconnect, or Bluetooth off), then retry Restore. That stops the live writer that races the swap.
 
+> **Update (2026-12-15):** Q1 (#51) shipped the calorie tile (imported-first, source shown), the abstain-reason text, neutral tints for absent values, and Vitals Monitor reading the newest scored night. X3 keeps only the readiness `NO_NIGHT` state and the imported-sleep brief; X4 shrinks to an optional single-resolver extraction.
+
 ## Step 0: diagnose the co-resident nights (no PR, runs in parallel)
 
 After one more night, the owner shares the strap log and the diagnostics export (Settings → Strap log → Share). Read three things from it:

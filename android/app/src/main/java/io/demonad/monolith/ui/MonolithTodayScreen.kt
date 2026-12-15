@@ -84,6 +84,10 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
 
     // Systemic Load: the one MONOLITH resolver, shared with the Live tab (see rememberSystemicLoad).
     val load = rememberSystemicLoad(vm, day, isToday = offset == 0)
+    // Calories: imported-first per day (upstream #616), so the tile agrees with the calorie detail screen.
+    val calories by androidx.compose.runtime.produceState(emptyMap<String, DailyCalories.Reading>(), days) {
+        value = DailyCalories.load(vm)
+    }
     val effortScale = UnitPrefs.effortScale(context)
     val readiness = day?.recovery
     val restoration = day?.let { RestScorer.restFromDaily(it) }
@@ -136,7 +140,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
                 QuickButton(Icons.Filled.Alarm, stringResource(R.string.m_q_alarm), { nav.push(MonolithRoutes.ALARMS) }, Modifier.weight(1f))
             }
         }
-        item { MetricsGrid(day, prior, nav) }
+        item { MetricsGrid(day, prior, calories, nav) }
         item { LoadCard(loadReading, effortScale) }
         item {
             MetalButton(stringResource(R.string.m_full_dashboard), onClick = { nav.push(MonolithRoutes.TODAY_FULL) },
@@ -265,10 +269,10 @@ private fun LiveStrip(vm: AppViewModel) {
 }
 
 @Composable
-private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, nav: MonolithNav) {
+private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, calories: Map<String, DailyCalories.Reading>, nav: MonolithNav) {
     val hrvB = MonolithReadouts.baseline(prior.map { it.avgHrv })
     val rhrB = MonolithReadouts.baseline(prior.map { it.restingHr?.toDouble() })
-    val calB = MonolithReadouts.baseline(prior.map { it.activeKcalEst })
+    val calB = MonolithReadouts.baseline(prior.map { calories[it.day]?.kcal })
     val temp = MonolithReadouts.skinTempDeviation(day?.skinTempDevC)
     val noBase = stringResource(R.string.m_baseline_building)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -277,14 +281,14 @@ private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, nav: Monoli
             MetricTile(
                 stringResource(R.string.m_hrv), Icons.Filled.ShowChart, hrv?.toInt()?.toString() ?: "--", "ms",
                 if (hrv != null && hrvB != null) stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(hrv, hrvB.mean), "ms") else noBase,
-                if (hrv != null && hrvB != null && hrv < hrvB.low) MonolithSkin.critical else MonolithSkin.optimal,
+                when { hrv == null || hrvB == null -> ObsidianPalette.ash; hrv < hrvB.low -> MonolithSkin.critical; else -> MonolithSkin.optimal },
                 { nav.push("vital_detail/hrv") }, Modifier.weight(1f),
             )
             val rhr = day?.restingHr
             MetricTile(
                 stringResource(R.string.m_rhr), Icons.Filled.Favorite, rhr?.toString() ?: "--", "bpm",
                 if (rhr != null && rhrB != null) stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(rhr.toDouble(), rhrB.mean), "bpm") else noBase,
-                if (rhr != null && rhrB != null && rhr > rhrB.high) MonolithSkin.critical else MonolithSkin.optimal,
+                when { rhr == null || rhrB == null -> ObsidianPalette.ash; rhr > rhrB.high -> MonolithSkin.critical; else -> MonolithSkin.optimal },
                 { nav.push("vital_detail/rhr") }, Modifier.weight(1f),
             )
         }
@@ -293,15 +297,23 @@ private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, nav: Monoli
                 stringResource(R.string.m_skin_temp), Icons.Filled.Thermostat,
                 temp?.let { (if (it > 0) "+" else "") + MonolithReadouts.fmt(it, 1) } ?: "--", "°C",
                 if (temp == null) stringResource(R.string.m_no_reading) else if (kotlin.math.abs(temp) >= 0.5) stringResource(R.string.m_temp_elevated) else stringResource(R.string.m_temp_stable),
-                if (temp != null && kotlin.math.abs(temp) >= 0.5) MonolithSkin.warn else MonolithSkin.optimal,
+                when { temp == null -> ObsidianPalette.ash; kotlin.math.abs(temp) >= 0.5 -> MonolithSkin.warn; else -> MonolithSkin.optimal },
                 { nav.push("vital_detail/skin") }, Modifier.weight(1f),
             )
-            val kcal = day?.activeKcalEst
+            val cal = day?.let { calories[it.day] }
+            val kcal = cal?.kcal
             MetricTile(
                 stringResource(R.string.m_calories), Icons.Filled.LocalFireDepartment,
                 kcal?.let { String.format(Locale.US, "%,d", it.toInt()) } ?: "--", "kcal",
-                if (kcal != null && calB != null) stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(kcal, calB.mean), "kcal") else stringResource(R.string.m_hr_estimate),
-                MonolithSkin.warn, { nav.push("vital_detail/active_kcal") }, Modifier.weight(1f),
+                when {
+                    kcal != null && calB != null -> stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(kcal, calB.mean), "kcal")
+                    cal == null -> stringResource(R.string.m_no_reading)
+                    cal.source == DailyCalories.Source.STRAP_ESTIMATE -> stringResource(R.string.m_hr_estimate)
+                    cal.source == DailyCalories.Source.HEALTH_CONNECT -> stringResource(R.string.m_src_health_connect)
+                    else -> stringResource(R.string.m_src_apple_health)
+                },
+                if (cal == null) ObsidianPalette.ash else MonolithSkin.warn,
+                { nav.push("vital_detail/active_kcal") }, Modifier.weight(1f),
             )
         }
     }

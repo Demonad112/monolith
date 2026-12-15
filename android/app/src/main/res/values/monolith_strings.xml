@@ -179,6 +179,26 @@
     <string name="m_lab_alarm_toggle">Causal smart-alarm detector</string>
     <string name="m_lab_alarm_detail">Decides the smart-alarm early wake from heart rate held above tonight\'s baseline, with RR and motion as support. 45 minutes before the window it asks for a normal sync to seed the baseline. It can only move the alarm earlier inside the window; the hard alarm is unchanged, and the standard detector takes over whenever this one cannot judge.</string>
     <string name="m_env_abstain">No reading: %1$s</string>
+    <!-- Q1: plain-language abstain reasons (AbstainText). Unknown codes fall back to the wire code. -->
+    <string name="m_abstain_thin_coverage">not enough clean data in the window</string>
+    <string name="m_abstain_need_baseline">baseline still building</string>
+    <string name="m_abstain_need_baseline_n">baseline still building (%1$s of %2$s)</string>
+    <string name="m_abstain_missing_nights">too few recorded nights</string>
+    <string name="m_abstain_missing_today">nothing recorded for today yet</string>
+    <string name="m_abstain_jitter_rejected">beat-to-beat data too noisy</string>
+    <string name="m_abstain_off_wrist">strap off wrist</string>
+    <string name="m_abstain_stale">data out of date</string>
+    <string name="m_abstain_stale_stream">live stream paused</string>
+    <string name="m_abstain_missing_hr_or_accel">heart rate or motion missing</string>
+    <string name="m_abstain_warmup">warming up</string>
+    <string name="m_abstain_no_variance">values too flat to compare</string>
+    <string name="m_abstain_no_wake_in_horizon">no wake time ahead</string>
+    <string name="m_abstain_sleep_v2_off">needs the V2 sleep stager</string>
+    <string name="m_abstain_stored_stages_differ">stored stages differ from this method</string>
+    <string name="m_abstain_no_location_fix">no recent location fix</string>
+    <string name="m_abstain_no_location_permission">location permission off</string>
+    <string name="m_abstain_fetch_failed">could not reach the weather service</string>
+    <string name="m_abstain_bad_response">weather service reply unreadable</string>
     <string name="m_alert_title">Alertness forecast</string>
     <string name="m_alert_line">Low point %1$s–%2$s (lowest %3$s)</string>
     <string name="m_alert_note">Model output (Åkerstedt–Folkard three-process), unitless, from your last 3 nights and the Shift-Work Mode target sleep. Not a fatigue or safety assessment; it does not know a shifted body clock.</string>
