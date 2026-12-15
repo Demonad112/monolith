@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
 
@@ -125,11 +126,6 @@ android {
         buildConfig = true
     }
 
-    composeOptions {
-        // Compose Compiler extension matched to Kotlin 1.9.24 (see the official
-        // Compose-to-Kotlin compatibility map). Bumping Kotlin requires bumping this.
-        kotlinCompilerExtensionVersion = "1.5.14"
-    }
 
     // MONOLITH L1: lint is back in CI. Existing findings live in the baseline (regenerate with
     // ./gradlew updateLintBaseline); a NEW error fails lintFullDebug. Test sources are not analysed:
