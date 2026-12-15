@@ -33,7 +33,8 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | L1 lint re-enabled: `lintFullDebug` + baseline (571 issues), test sources ignored, lint heap 4g, CI step in `android.yml`; lockfile unchanged (lint configs already locked) | #48 (cold verify PASS 6936 tests, merged 2026-12-15) |
 | Q1 on-device readout fixes (screenshots 2026-12-15): Today calories tile imported-first per day (upstream #616 rule, Health Connect before the strap HR estimate, source shown); Vitals monitor reads the newest scored night (`MonolithReadouts.latestNight`) and names it; abstain reasons in plain words (`AbstainText`, guard test covers every code); absent values drawn neutral, not green | #51 (merged 2026-12-15) |
 | X plan (spec `X_FIX_PLAN.md`): X1-X5 + V6 added from the 2026-12-15 screenshots; X3/X4 rescoped after Q1 | #50 (merged 2026-12-15) |
-| X1 race-free restore: `importFrom` validates then stages to `noop_whoop.db.pending-restore` + marker; `PendingRestore.applyIfPresent` (first in `NoopApplication.onCreate`) snapshots incl. `-wal`, swaps, quick_checks, rolls back, applies settings; outcome Toast via `MonolithBoot`; copy no longer calls a passed backup damaged. Cold verify PASS 6953 tests. Owner check open: restore while LINK UP | #52 |
+| X1 race-free restore: `importFrom` validates then stages to `noop_whoop.db.pending-restore` + marker; `PendingRestore.applyIfPresent` (first in `NoopApplication.onCreate`) snapshots incl. `-wal`, swaps, quick_checks, rolls back, applies settings; outcome Toast via `MonolithBoot`; copy no longer calls a passed backup damaged. Cold verify PASS 6953 tests. Owner check open: restore while LINK UP | #52 (merged 2026-12-15) |
+| X2 strap sync visibility: pure `SyncStatus` (`io.demonad.monolith.ui`) from `LiveState` + the one data-withheld verdict; Live console sync line (offloading/chunks > `lastSyncError` > "history synced N ago", upstream order, `relativeAgo`), Today chip under the day strip (only when there is something to say), hedged 4.0 hint "stored history may be going to another app" when the verdict is not CLEAR, `!ownNotice` and live HR works; `m_sync_*` strings; `SyncStatusTest` | #53 |
 
 ## Open, in order
 
@@ -42,7 +43,6 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| X2 | Strap sync line + Today chip in the MONOLITH shell (4.0 empty-offload hint) | `claude/x2-sync-visibility` | - | copy-function test; sync state visible on Live + Today |
 | X3 | Honest empty states (rest after Q1): NO_NIGHT vs BUILDING readiness state + pillar sub, imported-sleep Restoration brief | `claude/x3-honest-empty-states` | - | `readinessState` table test, gates green |
 | X4 | Optional: share one #616 calorie resolver between upstream Today and `DailyCalories` (Q1 shipped the behaviour as a MONOLITH copy) | `claude/x4-calories-one-definition` | - | one resolver, upstream value pinned; drop if not worth a `com.noop` edit |
 | X5 | Co-resident overnight scoring (WHOOP app stays installed) | tbd | V6 | scope set from the V6 strap log |
@@ -52,7 +52,7 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: X2 -> X4 first (owner-facing bugs), L2 (#49 WIP) alongside; V1-V5 in parallel; B2t when V4 lands; F3 spike after
+Order: X3 -> X4 first (owner-facing bugs), L2 (#49 WIP) alongside; V1-V5 in parallel; B2t when V4 lands; F3 spike after
 V; R1 last.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
@@ -153,12 +153,12 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   fail (PR author).
 - `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
 
-## Handoff (2026-12-15): L1, Q1, X plan merged; X1 in review
+## Handoff (2026-12-15): L1, Q1, X plan, X1 merged; X2 in review
 
 - **L1 = #48** merged 2026-12-15 (cold `tools/verify.sh` PASS, 6936 tests; CI green).
 - **Q1 = #51** and **X plan = #50** merged 2026-12-15.
-- **X1 = #52** (`claude/x1-restore-swap`): staged restore, see the Done row. Until it ships, the owner's
-  workaround is: disconnect the strap, then restore.
+- **X1 = #52** merged 2026-12-15 (CI green). Owner check open: restore while LINK UP.
+- **X2 = #53** (`claude/x2-sync-visibility`): see the Done row. Owner check: the sync line and chip appear after a sync.
 - **L2 = #49** (`claude/l2-kotlin2`, draft, **WIP, never built**): version bumps + Compose plugin + doc rows only.
   CI is expected to fail until the locks are regenerated.
 
@@ -181,17 +181,13 @@ Next, in order:
    lines), `--write-verification-metadata sha256`, KSP1 first (Room 2.6.1); try `ksp.useKSP2=true` only if Room
    builds with it. Done per the Open table: cold §7, `lintFullDebug`, `app/schemas/` unchanged, byte-identity
    tests, Jacoco budgets (re-pin only with the measured value, stated in the PR). STATE row, mark ready.
-2. X plan (`X_FIX_PLAN.md`): X2, X3 remainder, X4 extraction (optional); X5 after V6.
+2. X plan (`X_FIX_PLAN.md`): X3 remainder, X4 extraction (optional); X5 after V6.
 3. V1-V5 (Addy, hardware) in parallel; then B2t, F3 spike, R1.
 
 ## Resume prompt
 
 ```
 Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md (incl. "Handoff"), docs/monolith/X_FIX_PLAN.md,
-then §5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Merge #52 (X1) once CI is green (mark ready, merge
-commit). Then X2 (claude/x2-sync-visibility): pure SyncStatus model in io.demonad.monolith.ui from LiveState
-(backfilling/chunks > lastSyncError > lastSyncAt, reuse com.noop.ui.relativeAgo), sync line on MonolithLiveScreen,
-chip under Today's DayStrip, hedged co-resident WHOOP-app hint when the verdict from rememberDataWithheldState
-is not CLEAR, !ownNotice (= 4.0) and live HR works; m_sync_* strings; keep DataWithheldSingleResolverTest green.
-Then X3, L2 (#49), X4 per Handoff. Keep replies terse.
+then §5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Merge #53 (X2) once CI is green (mark ready, merge
+commit). Then X3 (claude/x3-honest-empty-states) per X_FIX_PLAN.md, L2 (#49), X4 per Handoff. Keep replies terse.
 ```
