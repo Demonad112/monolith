@@ -1,4 +1,4 @@
-# MONOLITH state (2026-12-14)
+# MONOLITH state (2026-12-15)
 
 The only state file. Repo `Demonad112/monolith`: Android-only fork of `ryanbr/noop`, pinned at upstream
 `2a1de76` (`tools/sync-upstream.sh` to check). Hardware: WHOOP 4.0 + Galaxy S23 Ultra only (5/MG paths are
@@ -39,13 +39,18 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
+| X1 | Race-free restore: stage the backup, swap at next launch before the DB opens (spec `X_FIX_PLAN.md`) | `claude/x1-restore-swap` | - | restore while LINK UP succeeds; Robolectric swap/rollback tests |
+| X2 | Strap sync line + Today chip in the MONOLITH shell (4.0 empty-offload hint) | `claude/x2-sync-visibility` | - | copy-function test; sync state visible on Live + Today |
+| X3 | Honest empty states: NO_NIGHT vs BUILDING readiness, abstain-reason copy, skin-temp tint, imported-sleep brief | `claude/x3-honest-empty-states` | - | `readinessState` table test, gates green |
+| X4 | One calorie value: extract upstream #616 resolver, MONOLITH tile uses it | `claude/x4-calories-one-definition` | - | resolver test, upstream value pinned |
+| X5 | Co-resident overnight scoring (WHOOP app stays installed) | tbd | V6 | scope set from the V6 strap log |
 | L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: L2 next; V1-V5 in parallel; B2t when V4 lands; F3 spike after
+Order: X1 -> X4 first (owner-facing bugs; X1 blocks restore), L2 (#49 WIP) alongside; V1-V5 in parallel; B2t when V4 lands; F3 spike after
 V; R1 last.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
@@ -86,6 +91,7 @@ The weather lookup abstains if no fresh location fix is available.
 | V2 | E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker Send Intent, action `io.demonad.monolith.action.BUZZ`, package shown in Settings (`io.demonad.monolith.debug` for the Android CI APK), Broadcast Receiver, extras `token:<token>`, `loops:2`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP` | one buzz + strap-log "Automation buzz: accept loops=2"; a second send within 1.5 s logs `rate_limited`; the Tasker profile fires on double tap |
 | V3 | E2: Settings > MONOLITH > Weather context ON, grant approximate. Start a GPS workout once each Precise / Approximate | Weather card (temp, feels-like, sky, humidity, wind); Precise gives a route, Approximate a route-less workout |
 | V4 | B2: wear with the Lipponen/jitter toggle ON for 7+ nights | jitter-gate log values to tune `JITTER_ACF1_FLOOR` |
+| V6 | X5 input: after one night worn with the WHOOP app still installed, share Settings > Strap log (+ diagnostics export) | offload outcome lines, overnight live-persist coverage, sleep-detection abstain reason |
 | V5 | Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` | tag on `80b8a80` |
 
 Optional: pre-warm Gradle in the "Monolith Android" environment's setup script (after the SDK lines):
