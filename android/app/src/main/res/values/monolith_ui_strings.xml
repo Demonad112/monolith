@@ -31,6 +31,10 @@
     <string name="m_of_scale">OF %1$s</string>
     <string name="m_brief_readiness">// Systemic readiness brief</string>
     <string name="m_brief_readiness_none">Readiness needs a few scored nights to build its HRV baseline. Wear the strap overnight and sync.</string>
+    <string name="m_no_night">NO NIGHT</string>
+    <string name="m_no_night_scored">No night scored</string>
+    <string name="m_brief_readiness_no_night">No night scored for %1$s. Last scored night %2$s. Wear the strap overnight and sync.</string>
+    <string name="m_brief_readiness_no_night_never">No night scored for %1$s. Wear the strap overnight and sync.</string>
     <string name="m_brief_readiness_score">Readiness %1$d%%.</string>
     <string name="m_brief_hrv">HRV %1$d ms (%2$s vs %3$d-night mean).</string>
     <string name="m_brief_rhr">Resting HR %1$d bpm (%2$s).</string>
@@ -39,6 +43,7 @@
     <string name="m_brief_load_body">Systemic Load %1$s of %2$s, integrated from heart rate across the day window. The ratio compares the last 7 days with the last 28.</string>
     <string name="m_brief_restoration">// Restoration</string>
     <string name="m_brief_restoration_none">No scored sleep for this day.</string>
+    <string name="m_brief_restoration_no_stages">Slept %1$s, with no stage detail for this night.</string>
     <string name="m_brief_restoration_body">Slept %1$s with %2$s deep and %3$s REM. Restoration %4$s.</string>
     <string name="m_efficiency_badge">%1$d%% EFFICIENCY</string>
     <string name="m_acwr">ACWR %1$s</string>

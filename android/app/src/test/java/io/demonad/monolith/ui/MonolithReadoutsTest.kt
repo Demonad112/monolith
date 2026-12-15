@@ -161,4 +161,35 @@ class MonolithReadoutsTest {
         assertEquals(nightBefore, MonolithReadouts.sessionForWakeDay(all, "2026-12-06", zone, { it.first }, { it.second }))
         assertNull(MonolithReadouts.sessionForWakeDay(all, "2026-12-04", zone, { it.first }, { it.second }))
     }
+    @Test fun readinessStateTable() {
+        fun d(key: String, rec: Double? = null, hrv: Double? = null) =
+            DailyMetric(deviceId = "my-whoop", day = key, recovery = rec, avgHrv = hrv)
+        val scoredPrior = listOf(
+            d("2026-12-06", rec = 99.0, hrv = 120.0), d("2026-12-05", rec = 70.0, hrv = 60.0),
+            d("2026-12-04", hrv = 61.0), d("2026-12-03", rec = 50.0, hrv = 59.0),
+        )
+        val today = d("2026-12-15")
+        // (day, prior) -> state
+        val table = listOf(
+            Triple(null, scoredPrior, MonolithReadouts.ReadinessState.Building),
+            Triple(today, emptyList(), MonolithReadouts.ReadinessState.Building),
+            Triple(today, scoredPrior.take(3), MonolithReadouts.ReadinessState.Building), // 3 HRV nights < 4
+            Triple(today, scoredPrior.shuffled(), MonolithReadouts.ReadinessState.NoNight("2026-12-15", "2026-12-06")),
+            Triple(today, scoredPrior.map { it.copy(recovery = null) }, MonolithReadouts.ReadinessState.NoNight("2026-12-15", null)),
+            Triple(today.copy(recovery = 64.0), emptyList(), MonolithReadouts.ReadinessState.Scored),
+            Triple(today.copy(recovery = Double.NaN), scoredPrior, MonolithReadouts.ReadinessState.NoNight("2026-12-15", "2026-12-06")),
+        )
+        for ((day, prior, want) in table) assertEquals("$day / ${prior.size}", want, MonolithReadouts.readinessState(day, prior))
+    }
+
+    @Test fun shortDayAndStagelessSleep() {
+        assertEquals("Dec 6", MonolithReadouts.shortDay("2026-12-06"))
+        assertEquals("bogus", MonolithReadouts.shortDay("bogus"))
+        val night = DailyMetric(deviceId = "my-whoop", day = "2026-12-14", totalSleepMin = 470.0)
+        assertTrue(MonolithReadouts.sleepWithoutStages(night, restoration = null))
+        assertFalse(MonolithReadouts.sleepWithoutStages(night, restoration = 80.0))
+        assertFalse(MonolithReadouts.sleepWithoutStages(night.copy(deepMin = 60.0), null))
+        assertFalse(MonolithReadouts.sleepWithoutStages(night.copy(totalSleepMin = null), null))
+        assertFalse(MonolithReadouts.sleepWithoutStages(null, null))
+    }
 }
