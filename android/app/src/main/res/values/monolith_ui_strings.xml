@@ -182,4 +182,21 @@
     <string name="m_withheld_unknown_title">No stored history</string>
     <string name="m_withheld_unknown_body">The strap is connected but has handed over no stored history for %1$d syncs in a row. The cause can\'t be identified from this phone.</string>
     <string name="m_withheld_fw">Strap firmware %1$s.</string>
+    <!-- X1: outcome of a restore applied at app start (PendingRestore). The backup itself passed its check before staging. -->
+    <string name="m_restore_applied">Backup restored.</string>
+    <string name="m_restore_missing">A staged restore had no file, so nothing changed. Run the restore again.</string>
+    <string name="m_restore_copy_failed">The restore could not be applied, so your previous data is unchanged. The backup file passed its check; run the restore again. (%1$s)</string>
+    <string name="m_restore_rolled_back">The restored copy failed its check after landing, so your previous data was put back. The backup file itself passed its check; run the restore again. (SQLite: %1$s)</string>
+    <string name="m_restore_no_previous">The restored copy failed its check after landing and there was no previous data. The backup file itself passed its check; run the restore again. (SQLite: %1$s)</string>
+    <string name="m_restore_rollback_failed">The restored copy failed its check, and putting your previous data back also failed. It is kept as %1$s next to the app database. (SQLite: %2$s)</string>
+    <string name="m_sync_line_syncing">Syncing strap history…</string>
+    <string name="m_sync_line_syncing_n">Syncing strap history… %1$d chunks pulled</string>
+    <string name="m_sync_line_error">%1$s</string>
+    <string name="m_sync_line_synced">History synced %1$s</string>
+    <string name="m_sync_chip_syncing">SYNCING</string>
+    <string name="m_sync_chip_syncing_n">SYNCING · %1$d CHUNKS</string>
+    <string name="m_sync_chip_stalled">SYNC STALLED · SEE LIVE</string>
+    <string name="m_sync_chip_empty">SYNC: NO HISTORY %1$d×</string>
+    <string name="m_sync_chip_synced">SYNCED %1$s</string>
+    <string name="m_sync_empty_hint">%1$d syncs in a row handed over no stored history while live heart rate works. The strap\'s stored history may be going to another app (for example the WHOOP app). MONOLITH scores nights from what it records live, so keep the strap connected overnight.</string>
 </resources>
