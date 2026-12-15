@@ -113,10 +113,10 @@ bump forces matching KSP and Compose-compiler bumps:
 | Component | Version | Notes |
 | --- | --- | --- |
 | Android Gradle Plugin | `8.5.2` | `com.android.application` |
-| Kotlin | `1.9.24` | `org.jetbrains.kotlin.android` |
-| KSP | `1.9.24-1.0.20` | `<kotlinVersion>-<kspVersion>`, must track Kotlin exactly |
+| Kotlin | `2.0.21` | `org.jetbrains.kotlin.android` |
+| KSP | `2.0.21-1.0.28` | `<kotlinVersion>-<kspVersion>`, must track Kotlin exactly |
 | Compose BOM | `2024.06.00` | pins all Compose artifacts in lockstep |
-| Compose compiler extension | `1.5.14` | matched to Kotlin 1.9.24 |
+| Compose compiler | `2.0.21` | `org.jetbrains.kotlin.plugin.compose`, versioned with Kotlin |
 | Room | `2.6.1` | `room-runtime`, `room-ktx`, `room-compiler` (via KSP) |
 | `compileSdk` / `targetSdk` | `34` | |
 | `minSdk` | `26` | Android 8.0 — the floor for the current BLE permission split |

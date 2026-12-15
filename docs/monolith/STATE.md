@@ -35,6 +35,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | X plan (spec `X_FIX_PLAN.md`): X1-X5 + V6 added from the 2026-12-15 screenshots; X3/X4 rescoped after Q1 | #50 (merged 2026-12-15) |
 | X1 race-free restore: `importFrom` validates then stages to `noop_whoop.db.pending-restore` + marker; `PendingRestore.applyIfPresent` (first in `NoopApplication.onCreate`) snapshots incl. `-wal`, swaps, quick_checks, rolls back, applies settings; outcome Toast via `MonolithBoot`; copy no longer calls a passed backup damaged. Cold verify PASS 6953 tests. Owner check open: restore while LINK UP | #52 (merged 2026-12-15) |
 | X2 strap sync visibility: pure `SyncStatus` (`io.demonad.monolith.ui`) from `LiveState` + the one data-withheld verdict; Live console sync line (offloading/chunks > `lastSyncError` > "history synced N ago", upstream order, `relativeAgo`), Today chip under the day strip (only when there is something to say), hedged 4.0 hint "stored history may be going to another app" when the verdict is not CLEAR, `!ownNotice` and live HR works; `m_sync_*` strings; `SyncStatusTest` | #53 |
+| L2 Kotlin 1.9.24 -> 2.0.21, KSP 2.0.21-1.0.28 (KSP1 default; Room 2.6.1 builds), Compose compiler Gradle plugin; AGP 8.5.2 / Gradle 8.7 kept; locks + verification metadata regenerated; `app/schemas` unchanged; cold verify 6941 tests, 0 failed; Jacoco budgets unchanged (pinned by tests) | #49 |
 
 ## Open, in order
 
@@ -46,7 +47,6 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | X3 | Honest empty states (rest after Q1): NO_NIGHT vs BUILDING readiness state + pillar sub, imported-sleep Restoration brief | `claude/x3-honest-empty-states` | - | `readinessState` table test, gates green |
 | X4 | Optional: share one #616 calorie resolver between upstream Today and `DailyCalories` (Q1 shipped the behaviour as a MONOLITH copy) | `claude/x4-calories-one-definition` | - | one resolver, upstream value pinned; drop if not worth a `com.noop` edit |
 | X5 | Co-resident overnight scoring (WHOOP app stays installed) | tbd | V6 | scope set from the V6 strap log |
-| L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
