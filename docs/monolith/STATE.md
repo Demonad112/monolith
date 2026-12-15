@@ -31,7 +31,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | G1 Lab rescore: `lipponenRr` and `personalQuietLoad` (BANISTER only) join the `NightlyHrvMode` pass snapshot, keying the day cache, the watermark and the `detectSleep` memo; all-off key unchanged | #46 |
 | P1 vocabulary prose: `VocabProseGuardTest` scans `com.noop.ui` literals and pins the NOOP-term display count (153 -> 33, ratchet); display prose wrapped in `MonolithVocab.label`, one screen group per commit; floor = keys + other word senses | #47 |
 | L1 lint re-enabled: `lintFullDebug` + baseline (571 issues), test sources ignored, lint heap 4g, CI step in `android.yml`; lockfile unchanged (lint configs already locked) | #48 (cold verify PASS 6936 tests, merged 2026-12-15) |
-| Q1 on-device readout fixes (screenshots 2026-12-15): Today calories tile imported-first per day (upstream #616 rule, Health Connect before the strap HR estimate, source shown); Vitals monitor reads the newest scored night (`MonolithReadouts.latestNight`) and names it; abstain reasons in plain words (`AbstainText`, guard test covers every code); absent values drawn neutral, not green | #50 |
+| Q1 on-device readout fixes (screenshots 2026-12-15): Today calories tile imported-first per day (upstream #616 rule, Health Connect before the strap HR estimate, source shown); Vitals monitor reads the newest scored night (`MonolithReadouts.latestNight`) and names it; abstain reasons in plain words (`AbstainText`, guard test covers every code); absent values drawn neutral, not green | #51 |
 
 ## Open, in order
 
@@ -149,7 +149,7 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
 ## Handoff (2026-12-15): paused after L1 + Q1
 
 - **L1 = #48** merged 2026-12-15 (cold `tools/verify.sh` PASS, 6936 tests; CI green).
-- **Q1 = #50** (`claude/q1-readouts`): fixes from the owner's on-device screenshots, see the Done row.
+- **Q1 = #51** (`claude/q1-readouts`): fixes from the owner's on-device screenshots, see the Done row.
 - **L2 = #49** (`claude/l2-kotlin2`, draft, **WIP, never built**): version bumps + Compose plugin + doc rows only.
   CI is expected to fail until the locks are regenerated.
 
