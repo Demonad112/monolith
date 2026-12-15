@@ -1,4 +1,4 @@
-# MONOLITH state (2026-12-14)
+# MONOLITH state (2026-12-15)
 
 The only state file. Repo `Demonad112/monolith`: Android-only fork of `ryanbr/noop`, pinned at upstream
 `2a1de76` (`tools/sync-upstream.sh` to check). Hardware: WHOOP 4.0 + Galaxy S23 Ultra only (5/MG paths are
@@ -30,7 +30,9 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | H3 continuation plan: D1 confirmed (upstream frozen), F2 dropped, G1 added, Open list reordered | #45 |
 | G1 Lab rescore: `lipponenRr` and `personalQuietLoad` (BANISTER only) join the `NightlyHrvMode` pass snapshot, keying the day cache, the watermark and the `detectSleep` memo; all-off key unchanged | #46 |
 | P1 vocabulary prose: `VocabProseGuardTest` scans `com.noop.ui` literals and pins the NOOP-term display count (153 -> 33, ratchet); display prose wrapped in `MonolithVocab.label`, one screen group per commit; floor = keys + other word senses | #47 |
-| L1 lint re-enabled: `lintFullDebug` + baseline (571 issues), test sources ignored, lint heap 4g, CI step in `android.yml`; lockfile unchanged (lint configs already locked) | #48 |
+| L1 lint re-enabled: `lintFullDebug` + baseline (571 issues), test sources ignored, lint heap 4g, CI step in `android.yml`; lockfile unchanged (lint configs already locked) | #48 (cold verify PASS 6936 tests, merged 2026-12-15) |
+| Q1 on-device readout fixes (screenshots 2026-12-15): Today calories tile imported-first per day (upstream #616 rule, Health Connect before the strap HR estimate, source shown); Vitals monitor reads the newest scored night (`MonolithReadouts.latestNight`) and names it; abstain reasons in plain words (`AbstainText`, guard test covers every code); absent values drawn neutral, not green | #51 |
+| X plan (spec `X_FIX_PLAN.md`): X1-X5 + V6 added from the 2026-12-15 screenshots; X3/X4 rescoped after Q1 | #50 |
 
 ## Open, in order
 
@@ -39,13 +41,18 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
+| X1 | Race-free restore: stage the backup, swap at next launch before the DB opens (spec `X_FIX_PLAN.md`) | `claude/x1-restore-swap` | - | restore while LINK UP succeeds; Robolectric swap/rollback tests |
+| X2 | Strap sync line + Today chip in the MONOLITH shell (4.0 empty-offload hint) | `claude/x2-sync-visibility` | - | copy-function test; sync state visible on Live + Today |
+| X3 | Honest empty states (rest after Q1): NO_NIGHT vs BUILDING readiness state + pillar sub, imported-sleep Restoration brief | `claude/x3-honest-empty-states` | - | `readinessState` table test, gates green |
+| X4 | Optional: share one #616 calorie resolver between upstream Today and `DailyCalories` (Q1 shipped the behaviour as a MONOLITH copy) | `claude/x4-calories-one-definition` | - | one resolver, upstream value pinned; drop if not worth a `com.noop` edit |
+| X5 | Co-resident overnight scoring (WHOOP app stays installed) | tbd | V6 | scope set from the V6 strap log |
 | L2 | Kotlin 2.0.21 + KSP2 + Compose compiler Gradle plugin (now Kotlin 1.9.24, KSP 1.9.24-1.0.20, Compose compiler 1.5.14); keep AGP 8.5.2 / Gradle 8.7; regen locks and `verification-metadata.xml` | `claude/l2-kotlin2` | L1 | cold §7 green, Room schemas unchanged, byte-identity tests pass |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: L2 next; V1-V5 in parallel; B2t when V4 lands; F3 spike after
+Order: X1 -> X4 first (owner-facing bugs; X1 blocks restore), L2 (#49 WIP) alongside; V1-V5 in parallel; B2t when V4 lands; F3 spike after
 V; R1 last.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
@@ -86,6 +93,7 @@ The weather lookup abstains if no fresh location fix is available.
 | V2 | E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker Send Intent, action `io.demonad.monolith.action.BUZZ`, package shown in Settings (`io.demonad.monolith.debug` for the Android CI APK), Broadcast Receiver, extras `token:<token>`, `loops:2`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP` | one buzz + strap-log "Automation buzz: accept loops=2"; a second send within 1.5 s logs `rate_limited`; the Tasker profile fires on double tap |
 | V3 | E2: Settings > MONOLITH > Weather context ON, grant approximate. Start a GPS workout once each Precise / Approximate | Weather card (temp, feels-like, sky, humidity, wind); Precise gives a route, Approximate a route-less workout |
 | V4 | B2: wear with the Lipponen/jitter toggle ON for 7+ nights | jitter-gate log values to tune `JITTER_ACF1_FLOOR` |
+| V6 | X5 input: after one night worn with the WHOOP app still installed, share Settings > Strap log (+ diagnostics export) | offload outcome lines, overnight live-persist coverage, sleep-detection abstain reason |
 | V5 | Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` | tag on `80b8a80` |
 
 Optional: pre-warm Gradle in the "Monolith Android" environment's setup script (after the SDK lines):
@@ -145,32 +153,39 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   fail (PR author).
 - `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
 
-## Handoff (2026-12-14, late): L1 open, then L2
+## Handoff (2026-12-15): paused after L1 + Q1
 
-- **P1 = #47** (`claude/p1-vocab-prose`): CI green, cold `tools/verify.sh` PASS (6936 tests). Merged 2026-12-14. `VocabProseGuardTest` pins 33
-  NOOP-term display literals in `com.noop.ui` (keys, two labels pinned by upstream tests, four other word senses).
-- **L1 = #48** (this branch, draft): lint back with `app/lint-baseline.xml` (571 issues, 40 errors), test sources
-  ignored, `android.experimental.lint.heapSize=4g`, CI `Lint` step. Cold `lintFullDebug` passed; the full cold
-  `tools/verify.sh` was interrupted, so it is **still to run**. `origin/main` (with #47) is merged in.
+- **L1 = #48** merged 2026-12-15 (cold `tools/verify.sh` PASS, 6936 tests; CI green).
+- **Q1 = #51** (`claude/q1-readouts`): fixes from the owner's on-device screenshots, see the Done row.
+- **L2 = #49** (`claude/l2-kotlin2`, draft, **WIP, never built**): version bumps + Compose plugin + doc rows only.
+  CI is expected to fail until the locks are regenerated.
+
+Overlap with **#50** (X plan, docs-only draft from a parallel session, same screenshots): Q1 already ships
+X3's abstain-text mapping and skin-temp tint and X4's MONOLITH side (imported-first calories, source subtitle,
+vs-30d on the same series). Q1 duplicates upstream's #616 merge in `io.demonad.monolith.ui.DailyCalories`
+rather than extracting a shared `com.noop.ui.CaloriesResolver`; X4 shrinks to that extraction plus the
+upstream-unchanged pin. X3 still owes `readinessState` (NO_NIGHT copy) and the imported-night Restoration
+brief. When #50 merges, rebase its STATE rows on this one and mark those parts done. #50 finding: Dec 6 was
+the last scored night, an imported WHOOP export; no on-device night has been scored yet (X1/X2/X5).
+
+Seen on device but NOT fixed (data, not display; investigate on hardware):
+- A night with total sleep (7h50m) but no efficiency and no deep/REM gives Restoration "--": upstream
+  `restFromDaily` needs efficiency. Find which path wrote that row (import vs strap staging) before changing anything.
+- Readiness 99% / HRV 120 ms on Dec 6: per #50 these are WHOOP's own imported figures, not a MONOLITH score.
+- PRSA DC abstains `thin_coverage` on recent nights: check R-R coverage on 4.0 (V4 overlaps).
 
 Next, in order:
-1. #48: if not merged, check CI, run `tools/verify.sh` cold on `claude/l1-lint`, mark ready.
-2. L2 after #48 merges (`claude/l2-kotlin2` from `origin/main`): Kotlin 1.9.24 -> 2.0.21, KSP -> 2.0.21-1.0.2x,
-   Compose compiler -> `org.jetbrains.kotlin.plugin.compose` (drop `composeOptions`), AGP 8.5.2 / Gradle 8.7 kept;
-   `--write-locks` + `--write-verification-metadata sha256`. Done: cold §7 green, `app/schemas/` unchanged,
-   byte-identity tests (HrvSws, LabRescore, PersonalQuietLoad, RrArtifactClassifier) pass, `lintFullDebug` green
-   (fix new MONOLITH findings; re-baseline only upstream's and say so), Jacoco budgets re-pinned only with the
-   measured value, stated in the PR.
+1. L2 on #49: `cd android && ./gradlew --write-locks :app:dependencies` (revert the two lock-exempt Robolectric
+   lines), `--write-verification-metadata sha256`, KSP1 first (Room 2.6.1); try `ksp.useKSP2=true` only if Room
+   builds with it. Done per the Open table: cold §7, `lintFullDebug`, `app/schemas/` unchanged, byte-identity
+   tests, Jacoco budgets (re-pin only with the measured value, stated in the PR). STATE row, mark ready.
+2. #50 X plan: X1 restore race first (owner blocked on Restore), then X2, X3 remainder, X4 extraction.
 3. V1-V5 (Addy, hardware) in parallel; then B2t, F3 spike, R1.
-
-Open decisions: none new. Lint gotchas: `--write-locks` also writes two lines for the lock-exempt Robolectric
-configurations (revert them); 2 GB lint heap OOMs.
 
 ## Resume prompt
 
 ```
 Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md (incl. "Handoff"), then §5/§7 of
-docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. If L1 (#48) is unmerged: tools/verify.sh
-cold, fix CI, mark ready. After #48 merges, do L2 per Handoff on
-claude/l2-kotlin2 from latest origin/main. Draft PR, STATE in the same PR, don't watch. Keep replies terse.
+docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Finish L2 on #49 (claude/l2-kotlin2) per Handoff: locks,
+verification metadata, cold tools/verify.sh, lint, STATE row, mark ready. Keep replies terse.
 ```

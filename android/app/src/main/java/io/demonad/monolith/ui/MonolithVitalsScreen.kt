@@ -73,7 +73,7 @@ fun MonolithVitalsScreen(vm: AppViewModel, nav: MonolithNav) {
     ) {
         item { HrvTrend(days.take(14).reversed(), prior) }
         item { PrsaCard(day?.day) }
-        item { VitalsMonitor(day, prior, nav) }
+        item { VitalsMonitor(days, nav) }
         item { DriftCusumCard(days, day?.day) }
         item { OverreachingCard(days, conjunctionDay) }
         item { PercentileOfYouCard(days, day?.day) }
@@ -147,14 +147,24 @@ private fun HrvTrend(nights: List<DailyMetric>, prior: List<DailyMetric>) {
     }
 }
 
+private fun nightLabel(key: String): String =
+    runCatching { LocalDate.parse(key).format(java.time.format.DateTimeFormatter.ofPattern("EEE MMM dd", Locale.US)).uppercase(Locale.US) }
+        .getOrDefault(key)
+
 private fun shortDay(key: String): String =
     runCatching { LocalDate.parse(key).let { String.format(Locale.US, "%02d/%02d", it.monthValue, it.dayOfMonth) } }.getOrDefault(key)
 
 private data class VitalRow(val nameRes: Int, val value: Double?, val unit: String, val decimals: Int, val history: List<Double?>, val key: String)
 
-/** Last night's vitals against each one's own 30-day range. Out of range = beyond mean +/- 2 SD. */
+/**
+ * Last night's vitals against each one's own 30-day range. Out of range = beyond mean +/- 2 SD. "Last
+ * night" is the newest row with an overnight vital ([MonolithReadouts.latestNight]), not today's row,
+ * which exists before the night is scored, and the plate names that night.
+ */
 @Composable
-private fun VitalsMonitor(day: DailyMetric?, prior: List<DailyMetric>, nav: MonolithNav) {
+private fun VitalsMonitor(days: List<DailyMetric>, nav: MonolithNav) {
+    val day = remember(days) { MonolithReadouts.latestNight(days) }
+    val prior = remember(days, day) { day?.let { MonolithReadouts.priorWindow(days, it.day) }.orEmpty() }
     val rows = listOf(
         VitalRow(R.string.m_hrv, day?.avgHrv, "ms", 0, prior.map { it.avgHrv }, "hrv"),
         VitalRow(R.string.m_rhr_long, day?.restingHr?.toDouble(), "bpm", 0, prior.map { it.restingHr?.toDouble() }, "rhr"),
@@ -167,6 +177,10 @@ private fun VitalsMonitor(day: DailyMetric?, prior: List<DailyMetric>, nav: Mono
     val inRange = scored.count { r -> !MonolithReadouts.outOfRange(r.value!!, MonolithReadouts.baseline(r.history)!!) }
     MPlate {
         Kicker(stringResource(R.string.m_vitals_monitor), if (scored.isEmpty()) null else stringResource(R.string.m_in_range, inRange, scored.size))
+        day?.let {
+            Text(stringResource(R.string.m_night_of, nightLabel(it.day)), style = MonolithText.monoSmall, color = ObsidianPalette.ash,
+                modifier = Modifier.padding(bottom = 6.dp))
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             rows.forEach { r ->
                 val b = MonolithReadouts.baseline(r.history)

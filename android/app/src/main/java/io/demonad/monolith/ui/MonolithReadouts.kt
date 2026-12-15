@@ -123,6 +123,19 @@ object MonolithReadouts {
 
     fun fmt(v: Double, decimals: Int): String = String.format(Locale.US, "%.${decimals}f", v)
 
+    /**
+     * The newest night that carries any overnight vital (HRV, resting HR, SpO2, respiratory rate, skin
+     * temperature), else the newest row. Today's row exists as soon as the phone syncs steps or calories,
+     * before the night is scored; "last night's vitals" must not read that empty row as "--".
+     */
+    fun latestNight(days: List<DailyMetric>): DailyMetric? {
+        val sorted = newestFirst(days)
+        return sorted.firstOrNull {
+            it.avgHrv != null || it.restingHr != null || it.spo2Pct != null || it.respRateBpm != null ||
+                skinTempDeviation(it.skinTempDevC) != null
+        } ?: sorted.firstOrNull()
+    }
+
     /** Fraction of a 0..100 score for a ring. */
     fun ring(score: Double?): Float? = score?.takeIf { it.isFinite() }?.let { (it / 100.0).coerceIn(0.0, 1.0).toFloat() }
 }

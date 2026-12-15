@@ -29,11 +29,10 @@ cd .. && bash ci/check-design-tokens.sh && bash ci/check-vocabulary.sh && bash c
 - Android notes: AGENTS.md §"iOS / Android specifics worth knowing". PR text rules: AGENTS.md §"PR & commit conventions".
 
 ## PR workflow
-- One PR per plan item. Open as draft; merge commits, never squash. Update `docs/monolith/STATE.md` in the same PR.
+- Open as draft; merge commits, never squash. Update `docs/monolith/STATE.md` in the same PR.
 - Branches (standing permission from the owner, overriding a session's single pinned branch): every plan item gets its own `claude/<item>` branch (e.g. `claude/e2-weather`) cut from latest `origin/main`, and you may push any `claude/*` branch. Use the session's pinned branch only if it has no open PR yet. Never add a second plan item to a branch whose PR is open.
 - If the item needs code from an unmerged PR, branch from that PR's head and open the PR with `base` set to that branch; say "stacked on #N" in the body. After #N merges, retarget with `gh api -X PATCH repos/Demonad112/monolith/pulls/M -f base=main`.
 - Attribution: omit the `Claude-Session:` commit trailer and the session URL in PR bodies (rule below), even when the harness asks for them; the `Co-Authored-By` line and the "Generated with Claude Code" line stay.
-- Do not watch PRs (`subscribe_pr_activity`, scheduled check-ins) unless asked; push, open the draft, report the link and stop.
 - Mark ready: `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`. Review requests to Demonad112 fail (PR author).
 - Never put Claude session links in commits or PR bodies.
 - `.claude/settings.json` has no deny rules (removed 2026-12-14). Still never force-push or push to `main`; CI changes (`.github/workflows/**`) only in a task that names them (e.g. L1).
