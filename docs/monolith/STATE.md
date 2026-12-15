@@ -153,11 +153,18 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
 - **L2 = #49** (`claude/l2-kotlin2`, draft, **WIP, never built**): version bumps + Compose plugin + doc rows only.
   CI is expected to fail until the locks are regenerated.
 
+Overlap with **#50** (X plan, docs-only draft from a parallel session, same screenshots): Q1 already ships
+X3's abstain-text mapping and skin-temp tint and X4's MONOLITH side (imported-first calories, source subtitle,
+vs-30d on the same series). Q1 duplicates upstream's #616 merge in `io.demonad.monolith.ui.DailyCalories`
+rather than extracting a shared `com.noop.ui.CaloriesResolver`; X4 shrinks to that extraction plus the
+upstream-unchanged pin. X3 still owes `readinessState` (NO_NIGHT copy) and the imported-night Restoration
+brief. When #50 merges, rebase its STATE rows on this one and mark those parts done. #50 finding: Dec 6 was
+the last scored night, an imported WHOOP export; no on-device night has been scored yet (X1/X2/X5).
+
 Seen on device but NOT fixed (data, not display; investigate on hardware):
 - A night with total sleep (7h50m) but no efficiency and no deep/REM gives Restoration "--": upstream
   `restFromDaily` needs efficiency. Find which path wrote that row (import vs strap staging) before changing anything.
-- Readiness 99% with HRV 120 ms against a 58-94 ms 30-day range: an outlier night carried straight into the upstream
-  score. Upstream defaults stay byte-identical; candidate is a Lab artifact gate (B2/V4 data first).
+- Readiness 99% / HRV 120 ms on Dec 6: per #50 these are WHOOP's own imported figures, not a MONOLITH score.
 - PRSA DC abstains `thin_coverage` on recent nights: check R-R coverage on 4.0 (V4 overlaps).
 
 Next, in order:
@@ -165,7 +172,8 @@ Next, in order:
    lines), `--write-verification-metadata sha256`, KSP1 first (Room 2.6.1); try `ksp.useKSP2=true` only if Room
    builds with it. Done per the Open table: cold §7, `lintFullDebug`, `app/schemas/` unchanged, byte-identity
    tests, Jacoco budgets (re-pin only with the measured value, stated in the PR). STATE row, mark ready.
-2. V1-V5 (Addy, hardware) in parallel; then B2t, F3 spike, R1.
+2. #50 X plan: X1 restore race first (owner blocked on Restore), then X2, X3 remainder, X4 extraction.
+3. V1-V5 (Addy, hardware) in parallel; then B2t, F3 spike, R1.
 
 ## Resume prompt
 
