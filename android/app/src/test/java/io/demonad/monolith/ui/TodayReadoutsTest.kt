@@ -1,7 +1,8 @@
 package io.demonad.monolith.ui
 
 import com.noop.data.DailyMetric
-import io.demonad.monolith.ui.DailyCalories.Source
+import com.noop.ui.CaloriesResolver
+import com.noop.ui.CaloriesResolver.Source
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -13,23 +14,23 @@ import java.io.File
 class TodayReadoutsTest {
 
     @Test fun caloriesPreferImportedThenFallBackToTheStrapEstimate() {
-        val merged = DailyCalories.merge(
+        val merged = CaloriesResolver.merge(
             onDevice = mapOf("2026-12-06" to 410.0, "2026-12-07" to 380.0),
             imported = listOf(
                 Source.APPLE_HEALTH to listOf("2026-12-05" to 90.0),
                 Source.HEALTH_CONNECT to listOf("2026-12-06" to 143.0, "2026-12-05" to 99.0, "2026-12-07" to 0.0),
             ),
         )
-        assertEquals(DailyCalories.Reading(143.0, Source.HEALTH_CONNECT), merged["2026-12-06"])
+        assertEquals(CaloriesResolver.Reading(143.0, Source.HEALTH_CONNECT), merged["2026-12-06"])
         // Apple Health is first in priority; Health Connect's later value for the same day does not replace it.
-        assertEquals(DailyCalories.Reading(90.0, Source.APPLE_HEALTH), merged["2026-12-05"])
+        assertEquals(CaloriesResolver.Reading(90.0, Source.APPLE_HEALTH), merged["2026-12-05"])
         // A zero import is "not covered" (#616), so the strap estimate fills the day.
-        assertEquals(DailyCalories.Reading(380.0, Source.STRAP_ESTIMATE), merged["2026-12-07"])
+        assertEquals(CaloriesResolver.Reading(380.0, Source.STRAP_ESTIMATE), merged["2026-12-07"])
         assertNull(merged["2026-12-08"])
     }
 
     @Test fun caloriesFirstPositiveImportedRowWinsWithinOneSource() {
-        val merged = DailyCalories.merge(emptyMap(), listOf(
+        val merged = CaloriesResolver.merge(emptyMap(), listOf(
             Source.HEALTH_CONNECT to listOf("2026-12-06" to null, "2026-12-06" to 143.0, "2026-12-06" to 200.0),
         ))
         assertEquals(143.0, merged.getValue("2026-12-06").kcal, 0.0)

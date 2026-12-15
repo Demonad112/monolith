@@ -43,6 +43,7 @@ import com.noop.R
 import com.noop.analytics.RestScorer
 import com.noop.data.DailyMetric
 import com.noop.ui.AppViewModel
+import com.noop.ui.CaloriesResolver
 import com.noop.ui.EffortScale
 import com.noop.ui.Palette
 import com.noop.ui.UnitFormatter
@@ -85,7 +86,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
     // Systemic Load: the one MONOLITH resolver, shared with the Live tab (see rememberSystemicLoad).
     val load = rememberSystemicLoad(vm, day, isToday = offset == 0)
     // Calories: imported-first per day (upstream #616), so the tile agrees with the calorie detail screen.
-    val calories by androidx.compose.runtime.produceState(emptyMap<String, DailyCalories.Reading>(), days) {
+    val calories by androidx.compose.runtime.produceState(emptyMap<String, CaloriesResolver.Reading>(), days) {
         value = DailyCalories.load(vm)
     }
     val effortScale = UnitPrefs.effortScale(context)
@@ -290,7 +291,7 @@ private fun LiveStrip(vm: AppViewModel) {
 }
 
 @Composable
-private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, calories: Map<String, DailyCalories.Reading>, nav: MonolithNav) {
+private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, calories: Map<String, CaloriesResolver.Reading>, nav: MonolithNav) {
     val hrvB = MonolithReadouts.baseline(prior.map { it.avgHrv })
     val rhrB = MonolithReadouts.baseline(prior.map { it.restingHr?.toDouble() })
     val calB = MonolithReadouts.baseline(prior.map { calories[it.day]?.kcal })
@@ -338,8 +339,8 @@ private fun MetricsGrid(day: DailyMetric?, prior: List<DailyMetric>, calories: M
                 when {
                     kcal != null && calB != null -> stringResource(R.string.m_vs_30d, MonolithReadouts.signedDelta(kcal, calB.mean), "kcal")
                     cal == null -> stringResource(R.string.m_no_reading)
-                    cal.source == DailyCalories.Source.STRAP_ESTIMATE -> stringResource(R.string.m_hr_estimate)
-                    cal.source == DailyCalories.Source.HEALTH_CONNECT -> stringResource(R.string.m_src_health_connect)
+                    cal.source == CaloriesResolver.Source.STRAP_ESTIMATE -> stringResource(R.string.m_hr_estimate)
+                    cal.source == CaloriesResolver.Source.HEALTH_CONNECT -> stringResource(R.string.m_src_health_connect)
                     else -> stringResource(R.string.m_src_apple_health)
                 },
                 if (cal == null) ObsidianPalette.ash else MonolithSkin.warn,
