@@ -31,6 +31,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | G1 Lab rescore: `lipponenRr` and `personalQuietLoad` (BANISTER only) join the `NightlyHrvMode` pass snapshot, keying the day cache, the watermark and the `detectSleep` memo; all-off key unchanged | #46 |
 | P1 vocabulary prose: `VocabProseGuardTest` scans `com.noop.ui` literals and pins the NOOP-term display count (153 -> 33, ratchet); display prose wrapped in `MonolithVocab.label`, one screen group per commit; floor = keys + other word senses | #47 |
 | L1 lint re-enabled: `lintFullDebug` + baseline (571 issues), test sources ignored, lint heap 4g, CI step in `android.yml`; lockfile unchanged (lint configs already locked) | #48 |
+| X plan (spec `X_FIX_PLAN.md`): X1-X5 + V6 added from the 2026-12-15 screenshots | #50 |
 
 ## Open, in order
 
