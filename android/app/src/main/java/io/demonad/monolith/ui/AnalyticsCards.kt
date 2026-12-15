@@ -37,8 +37,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Phase C cards: one envelope each. A value shows its line; an abstention shows its wire reason, never a
- * stand-in number. [note] is the card's fixed caveat and is always shown.
+ * Phase C cards: one envelope each. A value shows its line; an abstention shows its reason in plain words, never a
+ * stand-in number. [note] is the card's fixed caveat and is always shown. Reasons go through [AbstainText].
  */
 @Composable
 fun EnvelopeCard(title: String, env: MetricEnvelope<*>?, valueLine: String?, note: String) {
@@ -46,7 +46,7 @@ fun EnvelopeCard(title: String, env: MetricEnvelope<*>?, valueLine: String?, not
         Kicker(title, env?.method, ObsidianPalette.slate)
         val line = when (env) {
             null -> "--"
-            is MetricEnvelope.Abstain -> stringResource(R.string.m_env_abstain, env.reason.wire)
+            is MetricEnvelope.Abstain -> stringResource(R.string.m_env_abstain, AbstainText.of(env.reason))
             is MetricEnvelope.Value -> valueLine ?: "--"
         }
         Text(line, style = MonolithText.mono, color = ObsidianPalette.bone)
@@ -254,7 +254,7 @@ fun PercentileOfYouCard(days: List<DailyMetric>, today: String?) {
         }
         for ((label, env) in rows) {
             if (env !is MetricEnvelope.Abstain) continue
-            Text(stringResource(R.string.m_pct_abstain, stringResource(label), env.reason.wire),
+            Text(stringResource(R.string.m_pct_abstain, stringResource(label), AbstainText.of(env.reason)),
                 style = MonolithText.monoSmall, color = ObsidianPalette.slate, modifier = Modifier.padding(top = 4.dp))
         }
         Text(stringResource(R.string.m_pct_note), style = MonolithText.monoSmall, color = ObsidianPalette.slate, modifier = Modifier.padding(top = 6.dp))
