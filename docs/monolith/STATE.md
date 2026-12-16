@@ -41,6 +41,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | X4 one calorie definition: upstream #616 merge extracted to `com.noop.ui.CaloriesResolver` (verbatim + per-day `Source`); upstream Today and the MONOLITH tile (`DailyCalories`) both call `byDay`; `CaloriesResolverPinTest` pins upstream values and order against the pre-X4 block; `UPSTREAM.md` row | #55 |
 | Y1 Lab `monolith.lab.ownOnlyChargeBaseline` (off): `ChargeBaselines.seedFromImport` hook drops the imported seed in `history()` (engine pass 2 + dashboard `resolve`); joins the `NightlyHrvMode` snapshot (`+ownbase`, all-off key unchanged); pass-1 recovery never persisted, left alone; Settings Lab switch; `OwnOnlyChargeBaselineTest` (golden seed + handoff pins). Owner check open: backup restored + ON, Dec 9-12 readiness normal, logLine `hrv=own/N` | #57 |
 | Y2 readiness seed honesty: `MonolithReadouts.seed` reads `AppViewModel.chargeBaselines.hrvHistory` (no new resolver); `ReadinessState.Scored`/`NoNight` carry a SEEDED `seed`; Today pillar sub "Seeded X/14", brief badge SEEDED, brief "Compared against N imported nights until 14 own nights (X so far)." + pointer to Recalibrate (restarts from tonight) or the Y1 Lab switch; newest day only; absent when not seeded (incl. Y1 ON). `readinessStateTable` seeded rows, `ReadinessSeedCopyTest` (copy + no-line pin). Owner check open: line shows on a seeded day, gone with Y1 ON | #58 |
+| Y4a RHR/HRV gap spike, code-read half: 4.0 RR is read from one channel per UTC hour (ch8 > ch9 > ch10); HRV = mean 5-min RMSSD over the whole detected session; RHR = lowest gated 5-min bin, which session over-calling cannot raise, so the 15-20 bpm gap to HC is data (O1/O2), not method; PRSA `thin_coverage` = no strap night on that wake day. Report: "Y4 report" below; numeric half is Y4b | #62 |
 | F3 code read (100 Hz pedometer spike): the 4.0 raw 6-axis IMU exists only on the type-43 R10/R11 realtime stream (variant 1917, 100 Hz, 1 pkt/s), which MONOLITH stops on every connect and never arms; arming it is a command write Android never sends, realtime-only and costly. **F3 dropped (D3).** Report: "F3 report" below | #61 |
 | Y3a sleep over-detection spike, code-read half: the live HR gate compares each still run with the median HR of the whole 54 h read window (no personal sleep band is passed), widened to x1.30 on posture-stable runs; overnight-centred runs face no dip test; the daytime guard accepts one 5-min dip below 0.95 x median; the Dec 4 overlap (26 min, 27 % of the shorter) sits under both dedup bars. Report: "Y3 report" below; O4 added; numeric half is Y3b | #59 |
 | Y5 Lab `monolith.lab.hcSleepGuard` (off): `HealthConnectImporter.sleepGuard` hook (collects records only while installed); `io.demonad.monolith.ingest.HcSleepGuard` drops stage-less records whose local clock start and end repeat (±2 min, same source) on ≥ 3 of the 7 prior wake days, collapses same-source overlaps to min(union, sum), takes the max across sources (#589 rule); session rows follow the drop. Settings Lab switch; `HcSleepGuardTest` (Dec 3/4 shape: 470 schedule + 467 night reads 467). Built before O1 (the rule is source-agnostic). Owner check open: O1 package, and after the next import with it ON the 7h50m nights read their real minutes. Schedule sessions imported earlier are not deleted | #60 |
@@ -53,13 +54,13 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
 | Y3b | Y3 numeric half: per-session HR vs the day's own sustained-low HR, z-angle (van Hees 2015), gravity density, gate verdicts. Input: the 84 MB backup (offline script, never committed) **or** O4 traces. Report only | docs PR | O4 or backup | Y3 report table filled; gates Y6 |
-| Y4 | Spike: RHR/HRV gap vs WHOOP (ch8/ch10/ch9 RR, Lipponen classes, RMSSD windows, nadir HR, PRSA `thin_coverage`). No scoring change without evidence | docs PR | O1, O2 | report in this file |
+| Y4b | Y4 numeric half: per night, the RR channel chosen per UTC hour and each channel's coverage ratio; RMSSD whole-session vs SWS-only vs last-SWS; lowest 5-min HR vs the HC RHR row and its writer; ch10 beats that duplicate ch8 at a 1-2 s offset. Input: the backup (offline, never committed) plus O1/O2. Report only | docs PR | O1, O2, backup | Y4 report table filled; a scoring change only with evidence |
 | Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 (candidates in the Y3 report) | tbd | Y3b | dropped if Y3 finds nothing |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data (V4 can be an offline replay of the backup's RR, after Y3) | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (after O4 or with the backup) → Y4 (after O1/O2) → Y6? → V4 replay → B2t → R1
+Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (after O4 or with the backup) → Y4a (shipped) → Y4b (after O1/O2) → Y6? → V4 replay → B2t → R1
 (F3 dropped after its code read, D3). V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
 
 Owner checks (no PR): **O1** Health Connect app → Browse data → HRV, Resting HR, Sleep: which app wrote
@@ -171,6 +172,39 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   fail (PR author).
 - `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
 
+## Y4 report: RHR/HRV gap vs WHOOP on 4.0, code-read half (2026-12-16)
+
+O1/O2 and the backup are not available here, so the numeric half is Y4b. Upstream defaults only (all Lab
+toggles off). Gap from Y0: strap nights RHR 63-78 / HRV 26-65 vs the HC rows' RHR 45-56 / HRV 61-89.
+
+1. **RR channel (`WHOOP4_RR_INTERVALS_SQL`, `WhoopDao.kt:164`).** A WHOOP 4 scores one RR source per UTC
+   hour, in order ch8 (type-47 history) > ch9 (type-40 live) > ch10 (0x2A37, stamped on receipt) > untagged.
+   Channels never mix inside an hour, and an exact `(ts, rrMs, seq)` collision is promoted to ch8. Side
+   effects: an hour with any ch8 beat drops all its ch9/ch10 beats, even if ch8 covers only minutes of it;
+   an hour without ch8 scores ch10, where every beat of one notification shares a second. Y0's ch10 (~5x
+   ch8's count, median-RR HR +4-5 bpm) is one of these: if ch10 over-counts, the #1118 gate (beat-time /
+   wall-clock > 1.10, `HrvAnalyzer.kt:439`) blanks the **whole session's** HRV, not just that hour.
+2. **HRV (`SleepStager.sessionAvgHRV`).** Mean of per-5-min-window RMSSD over the whole detected session,
+   Malik-cleaned and gap-aware, ≥ `MIN_BEATS` clean beats per window; daily = in-bed-weighted mean across the
+   session pool. Lipponen (B2) and SWS-only (F1) apply only with their Lab toggles. Over-called wake (Y3)
+   enters every window average, so HRV is pulled down by it. That matches the direction of the gap, but the
+   size needs Y4b (whole-session vs SWS vs last-SWS on the same nights).
+3. **RHR (`SleepStager.sessionRestingHR`).** Lowest 5-min bin mean (≥ 5 samples, ≥ 25 bpm) inside the
+   longest physiology session (#2522). That is a **minimum**: adding wake time to a session cannot raise it,
+   and any longer-window definition (stage mean, last-SWS mean) sits at or above it. So neither Y3's
+   over-detection nor the method can produce a 15-20 bpm gap. Y0 also found the whole-day lowest 5-min mean
+   at 61-75 and ch8 RR-derived HR agreeing with the stored bpm. Either the HC RHR rows are not this
+   strap's nights (O1: which app wrote them) or the strap reads high on the wrist (O2). **No scoring change
+   follows from the code.** Nadir HR is the same number.
+4. **PRSA `thin_coverage` (`Prsa.kt:82`).** Abstains below 200 DC anchors after B2 cleaning, over the
+   wake day's main-sleep RR (`PrsaResolver`). A real 4.0 night has tens of thousands of beats, so this
+   abstain means that day has no strap session with RR (after the Dec 15 re-pair the phone DB has no Dec
+   3-13 nights; HC schedule or stage-less sessions carry no RR). It is not an RR-density problem.
+
+Y4b, per night: hour-by-hour chosen channel and each channel's coverage ratio; whether #1118 blanked the
+session; RMSSD whole-session / SWS / last-SWS; lowest 5-min HR vs the HC RHR row and its writer (O1);
+WHOOP app RHR/HRV for the same nights (O2); the fraction of ch10 beats that repeat a ch8 beat 1-2 s off.
+Candidate if Y4b shows partial-hour loss: choose the channel per 5-min window instead of per hour (Lab, off).
 ## F3 report: 100 Hz pedometer on 4.0, code read (2026-12-16)
 
 Question: does the WHOOP 4.0 path already deliver a raw IMU / accelerometer stream at a usable rate without a
