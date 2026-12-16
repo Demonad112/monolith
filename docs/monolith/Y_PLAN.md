@@ -89,10 +89,10 @@ Scope set by the Y3 report (e.g. a wake veto on sustained HR with no dip, or a s
 | V6 | **Mostly answered:** live persist 16-20 h/day, ch8 history reaches MONOLITH, nights are detected. Still missing: strap-log offload lines (banked nothing / trim cursor), whether nights after the Dec 15 re-pair score, and whether the history keeps arriving with the WHOOP app installed. One strap-log share after a night is enough. |
 | X5 | Superseded by Y1-Y6. |
 | B2t | After the V4 replay (and Y4's channel finding). |
-| F3 | The backup shows ≤1 Hz gravity, `dynAccel` null and `v18AuxSample` empty, so there is no raw IMU on the current path. The spike becomes a code read; likely dropped (D3). |
+| F3 | Dropped (D3) after the code read: raw 4.0 IMU only on the R10/R11 realtime stream, which needs a command Android never sends. See "F3 report" in STATE.md. |
 | R1 | Last. Adds keep/flip/remove calls for Y1, Y5 and Y6. |
 
-**Order:** Y0 → Y1 → Y2 → Y3 → Y5 (after O1) → Y4 (after O1/O2) → Y6? → V4 replay → B2t → F3 code read → R1. V1-V3/V5/V6 run in parallel.
+**Order:** Y0 → Y1 → Y2 → Y3 → Y5 (after O1) → Y4 (after O1/O2) → Y6? → V4 replay → B2t → R1 (F3 dropped). V1-V3/V5/V6 run in parallel.
 
 ## Verification (each code PR)
 `tools/verify.sh` (cold), or the §7 commands, plus `lintFullDebug` for UI PRs. Pin tests prove that the upstream defaults are byte-identical. Backup data stays outside the repo, opened read-only, and is never committed or sent anywhere.
