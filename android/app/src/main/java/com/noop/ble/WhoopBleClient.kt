@@ -3287,6 +3287,7 @@ class WhoopBleClient(
                         nightlyHrvHook = nightlyHrvMode.hook,
                         rrWindowCleaner = nightlyHrvMode.rrCleaner,
                         dailyBanisterHook = nightlyHrvMode.banisterHook,
+                        ownOnlyChargeBaseline = nightlyHrvMode.ownOnlyCharge,
                         // #691: route the engine's per-day diagnostics (incl. the new RHR floor-vs-mean
                         // line) into THIS sync's strap log, so a "NOOP RHR reads lower than my sleeping-HR
                         // app" report carries the proof — the floor (NOOP's WHOOP-style resting HR) beside

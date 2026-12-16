@@ -35,6 +35,14 @@ object ChargeBaselines {
     const val windowDays: Int = 21
 
     /**
+     * MONOLITH Y1 (additive hook): while true (the default) imported vendor nights seed the baseline exactly
+     * as above. Set to false only by `io.demonad.monolith.lab.MonolithLab` (`monolith.lab.ownOnlyChargeBaseline`),
+     * which makes [history] read no imported nights at all: own nights only, honest BUILDING below the seed.
+     */
+    @Volatile
+    var seedFromImport: Boolean = true
+
+    /**
      * One metric's nightly history for a Charge baseline, oldest first, ready for
      * [Baselines.foldHistory] with day keys, plus the counts the diagnostic line reports.
      */
@@ -79,7 +87,11 @@ object ChargeBaselines {
         baselineEpoch: Double,
         windowDays: Int = ChargeBaselines.windowDays,
         handoffNights: Int = Baselines.minNightsTrust,
+        // MONOLITH Y1: the engine passes its pass snapshot; every other caller reads the installed hook.
+        seedFromImport: Boolean = ChargeBaselines.seedFromImport,
     ): History {
+        @Suppress("NAME_SHADOWING")
+        val imported = if (seedFromImport) imported else emptyList()
         val empty = History(emptyList(), emptyList(), seededByImport = false, ownValidNights = 0, importedNights = 0)
         if (windowDays <= 0) return empty
         val anchor = Baselines.isoEpochDay(anchorDay) ?: return empty

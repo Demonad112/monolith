@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.noop.analytics.ChargeBaselines
 import com.noop.analytics.HrvAnalyzer
 import com.noop.analytics.StrainScorer
 import io.demonad.monolith.analytics.HrvSws
@@ -25,6 +26,7 @@ object MonolithLab {
     const val KEY_CAUSAL_ALARM = "monolith.lab.causalAlarm"
     const val KEY_CVHR_SCREEN = "monolith.lab.cvhrScreen"
     const val KEY_HRV_SWS = "monolith.lab.hrvSws"
+    const val KEY_OWN_ONLY_CHARGE_BASELINE = "monolith.lab.ownOnlyChargeBaseline"
     private const val KEY_QUIET_HISTORY = "monolith.lab.quietHrrHistory"
     private const val HISTORY_KEEP_DAYS = 60L
 
@@ -42,6 +44,20 @@ object MonolithLab {
         val app = ctx.applicationContext
         hrvSws = on
         NoopPrefs.of(app).edit().putBoolean(KEY_HRV_SWS, on).apply()
+        install(app)
+    }
+
+    /**
+     * Y1: Charge baselines from own nights only (no imported seed). Installs
+     * [ChargeBaselines.seedFromImport] = false; joins the pass snapshot, so the next pass re-scores.
+     */
+    var ownOnlyChargeBaseline by mutableStateOf(false)
+        private set
+
+    fun setOwnOnlyChargeBaseline(ctx: Context, on: Boolean) {
+        val app = ctx.applicationContext
+        ownOnlyChargeBaseline = on
+        NoopPrefs.of(app).edit().putBoolean(KEY_OWN_ONLY_CHARGE_BASELINE, on).apply()
         install(app)
     }
 
@@ -87,6 +103,7 @@ object MonolithLab {
         causalAlarm = NoopPrefs.of(app).getBoolean(KEY_CAUSAL_ALARM, false)
         hrvSws = NoopPrefs.of(app).getBoolean(KEY_HRV_SWS, false)
         cvhrScreen = NoopPrefs.of(app).getBoolean(KEY_CVHR_SCREEN, false)
+        ownOnlyChargeBaseline = NoopPrefs.of(app).getBoolean(KEY_OWN_ONLY_CHARGE_BASELINE, false)
         install(app)
     }
 
@@ -105,6 +122,7 @@ object MonolithLab {
         lipponenCleaner = cleaner
         HrvAnalyzer.windowCleaner = cleaner
         HrvAnalyzer.nightlyHook = if (hrvSws) HrvSws.Hook() else null
+        ChargeBaselines.seedFromImport = !ownOnlyChargeBaseline
     }
 
     /** `day=value;day=value`, trimmed to the last [HISTORY_KEEP_DAYS] days on every write. */
