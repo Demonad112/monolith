@@ -46,6 +46,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | R1 prep: "R1 decision table" (every opt-in switch: change, seam, default-pin test, evidence item, current evidence, provisional call per D7; pin gaps for B3/C5/E1 outbound) + README change list; no code, no flips | #63 |
 | Y3a sleep over-detection spike, code-read half: the live HR gate compares each still run with the median HR of the whole 54 h read window (no personal sleep band is passed), widened to x1.30 on posture-stable runs; overnight-centred runs face no dip test; the daytime guard accepts one 5-min dip below 0.95 x median; the Dec 4 overlap (26 min, 27 % of the shorter) sits under both dedup bars. Report: "Y3 report" below; O4 added; numeric half is Y3b | #59 |
 | Y5 Lab `monolith.lab.hcSleepGuard` (off): `HealthConnectImporter.sleepGuard` hook (collects records only while installed); `io.demonad.monolith.ingest.HcSleepGuard` drops stage-less records whose local clock start and end repeat (±2 min, same source) on ≥ 3 of the 7 prior wake days, collapses same-source overlaps to min(union, sum), takes the max across sources (#589 rule); session rows follow the drop. Settings Lab switch; `HcSleepGuardTest` (Dec 3/4 shape: 470 schedule + 467 night reads 467). Built before O1 (the rule is source-agnostic). Owner check open: O1 package, and after the next import with it ON the 7h50m nights read their real minutes. Schedule sessions imported earlier are not deleted | #60 |
+| Y3b/Y4b night 1: Dec 16 one-night backup read offline (aggregates only, "Y3b night 1" / "Y4b night 1"). Window confirmed by the owner, not flagged (0/1 toward Y6); the hour rule keeps ch8 at 4-51 % coverage and drops ch10 at 83-97 %, which costs HRV coverage (46 vs 106 windows), not level; strap HR ~82 asleep on both channels; O2 replaced by O2', O5 added | this PR |
 | R1a opt-in defaults pin: `OptInDefaultsTest` (Robolectric, `io.demonad.monolith.lab`) reads every switch on a fresh `noop_prefs`: the 7 `monolith.lab.*` keys, `monolith.weather.enabled`, `monolith.automation.inboundBuzz` / `outboundDoubleTap` are unstored and `false`, the loaded state is off (after first turning all ON, so stale memory fails), the all-off load leaves the upstream hooks at upstream values, and reflection fails on an 8th unpinned `monolith.lab.*` key. Tests only, no default flips | #64 |
 
 ## Open, in order
@@ -55,8 +56,8 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| Y3b | Y3 numeric half: per-session HR vs the day's own sustained-low HR, z-angle (van Hees 2015), gravity density, gate verdicts. Input: the 84 MB backup (offline script, never committed) **or** O4 traces. Report only | docs PR | O4 or backup | Y3 report table filled; gates Y6 |
-| Y4b | Y4 numeric half: per night, the RR channel chosen per UTC hour and each channel's coverage ratio; RMSSD whole-session vs SWS-only vs last-SWS; lowest 5-min HR vs the HC RHR row and its writer; ch10 beats that duplicate ch8 at a 1-2 s offset. Input: the backup (offline, never committed) plus O1/O2. Report only | docs PR | O1, O2, backup | Y4 report table filled; a scoring change only with evidence |
+| Y3b | Y3 numeric half: per-session HR vs the day's own sustained-low HR, z-angle (van Hees 2015), gravity density, gate verdicts. Input: one-night backups (O5, offline script, never committed), the 84 MB backup **or** O4 traces. Report only. **Night 1 (Dec 16) recorded: not flagged, 0/1** | docs PR | O5, O4 or backup | Y3 report table filled for ≥ 3 nights; gates Y6 |
+| Y4b | Y4 numeric half: per night, the RR channel chosen per UTC hour and each channel's coverage ratio; RMSSD whole-session vs SWS-only vs last-SWS; lowest 5-min HR vs the HC RHR row and its writer; ch10 beats that duplicate ch8 at a 1-2 s offset. Input: one-night backups (O5, offline, never committed) plus O1/O2'. Report only. **Night 1 (Dec 16) recorded** | docs PR | O1, O2', O5 | Y4 report table filled for ≥ 3 nights; a scoring change only with evidence |
 | Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 (candidates in the Y3 report) | tbd | Y3b | dropped if Y3 finds nothing |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data (V4 can be an offline replay of the backup's RR, after Y3) | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
@@ -66,8 +67,13 @@ Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (a
 (F3 dropped after its code read, D3). V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
 
 Owner checks (no PR): **O1** Health Connect app → Browse data → HRV, Resting HR, Sleep: which app wrote
-each, and the schedule record's source and clock. **O2** WHOOP app vs MONOLITH for 2-3 nights: RHR, HRV,
-sleep window. **O3** pick one: restore the 84 MB backup (loses data after its export; then Y1 ON once it
+each, and the schedule record's source and clock. ~~**O2** WHOOP app vs MONOLITH for 2-3 nights: RHR, HRV,
+sleep window.~~ Not possible: the WHOOP app is not in use (owner, 2026-12-16). **O2'** (replaces O2) one night
+with an independent HR reference against the strap: a chest strap (e.g. Polar H10) worn overnight, or at least a
+60 s manual pulse count on waking before getting up; record it next to that night's lowest 5-min HR. Check strap
+fit first (snug, a finger's width above the wrist bone): night 1 reads ~82 bpm asleep on both RR channels.
+**O5** send a one-night backup after 2 more nights (same export as Dec 16), with actual sleep/wake times; feeds
+Y3b/Y4b nights 2-3. **O3** pick one: restore the 84 MB backup (loses data after its export; then Y1 ON once it
 ships), or no restore and Recalibrate now. **O4** Test Centre (More tab) → Sleep & Rest, 3+ nights, answer the
 questionnaire (actual sleep/wake times, awake-but-still windows), share the report: per-run gate lines
 (`accepted` / `hrConfirm` / `daytimeGuard`, `restingHR`, `baseline`) and the `sleep-detect summary` (`sparse=`).
@@ -249,6 +255,40 @@ Y4b, per night: hour-by-hour chosen channel and each channel's coverage ratio; w
 session; RMSSD whole-session / SWS / last-SWS; lowest 5-min HR vs the HC RHR row and its writer (O1);
 WHOOP app RHR/HRV for the same nights (O2); the fraction of ch10 beats that repeat a ch8 beat 1-2 s off.
 Candidate if Y4b shows partial-hour loss: choose the channel per 5-min window instead of per hour (Lab, off).
+
+### Y4b night 1 (Dec 16 one-night backup, 2026-12-16)
+
+One-night `.noopbak` (schema 42, ~5 MB, exported Dec 16 17:12 local), read read-only outside the repo; aggregates
+only. One `my-whoop-noop` session, 01:14-10:09 local (535 min, UTC-7 assumed), stored eff 0.975, RHR 69,
+HRV 21.3 ms, readiness 1.1 %, `hrv_rr_overcount` 0. Owner: the WHOOP app is not in use, so O2 cannot run (O2').
+
+| Measure | ch8 (history) | ch10 (0x2A37) |
+|---|---|---|
+| Chosen by the hour rule | all 10 UTC hours (ch8 has beats in each) | never |
+| Per-hour coverage (seconds with a beat / seconds) | 0.04-0.51 (session 0.22) | 0.60-0.97 (0.83-0.97 before the last hour) |
+| 5-min windows with ≥ 20 clean diffs (of 107) | 46 | 106 |
+| RMSSD whole session, mean / median of windows (ms) | 20.8 / 17.5 | 18.6 / 16.5 |
+| RMSSD inside deep stages, mean (windows) | 16.7 (9) | 12.6 (26) |
+| RMSSD last deep stage (6 min, 2 windows) | 22.9 | 21.8 |
+| HR from median RR (bpm) | 81.7 | 86.2 |
+| ch10 beats repeating a ch8 beat (same RR, ±2 s) | - | 0.5 % |
+
+HR stream: session median 82, p10 72, lowest 5-min mean 69.2 (= stored RHR). Stages: light 301, deep 102,
+REM 108, wake 10 min. Readings:
+1. **Partial-hour loss is real but does not move the level.** The hour rule scores ch8 at 4-51 % coverage and
+   discards a ch10 stream that covers almost every second; RMSSD agrees within ~2 ms either way. A per-5-min
+   channel choice would more than double HRV's windows (stability), not change readiness inputs.
+   Not worth a Lab switch on one night.
+2. **ch10 is not ch8 duplicated** (0.5 %). Its median-RR HR sits +4.5 bpm above ch8 again (Y0: +4-5), with
+   more beats per second covered, so short extra intervals remain the likely cause; it does not reach the score
+   while ch8 exists in the hour.
+3. **The strap itself reads ~82 asleep.** Both channels and the bpm stream agree; the #1118 gate did not fire.
+   The gap to the HC RHR rows (45-56, Nov 24-Dec 6, writer unknown, O1) is data, as Y4a §3 said. Only an
+   independent reference (O2') can tell a high wrist reading from a real high night HR.
+4. **Deep-stage RMSSD below whole-night** (both channels) is the reverse of the usual SWS pattern (vagal
+   dominance in N3); either deep is mis-staged on this night or HRV is depressed. Last-SWS (Herzig et al. 2017)
+   rests on 6 min here and is not usable. Note for F1: SWS-only HRV would read lower, not higher, on this night.
+5. **Readiness 1 % is the Y1 seed artifact**: own HRV 21 vs imported seed rows 60-121. Y1 ON is the fix to try.
 ## F3 report: 100 Hz pedometer on 4.0, code read (2026-12-16)
 
 Question: does the WHOOP 4.0 path already deliver a raw IMU / accelerometer stream at a usable rate without a
@@ -334,6 +374,24 @@ Y6 candidates, not decided (Lab, off; each is a test on the existing seam, upstr
 - **Overnight dip test**: apply the daytime guard's dip rule to overnight runs too, on a sustained dip
   (e.g. the median of the run's lowest third vs its first 30 min), per Trinder 2001.
 - **Sparse gate**: below a gravity density floor, require the dip test before the sparse bridges stitch.
+
+### Y3b night 1 (Dec 16 one-night backup, 2026-12-16)
+
+Same backup as "Y4b night 1". The read window holds only ~20 h of data (the DB starts at the Dec 15 re-pair), so
+the gate `baseline` is mostly this night.
+
+| Session | Min | HR median / p10 | Gate baseline, ratio, mult | Posture-stable | Sparse | Grav/HR | z-angle Δ < 5° | Dip | Owner window | Flag |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Dec 16 01:14-10:09 | 535 | 82 / 72 | 83, 0.99, × 1.05 | no (0.887 of 151 judged min, bar 0.90) | yes (gravity gaps to 25.6 min) | 0.25 | 0.63 of 27 adjacent 5-min pairs (50/107 blocks have gravity) | 0.119 | about right, no long awake stretch | no |
+
+Column notes: ratio = session median / window median HR; mult = the multiplier `confirmSleepWithHR` applies
+(posture-stable gives × 1.30); dip = 1 − (median of the lowest third of 5-min HR bins / median HR of the first
+30 min), the Trinder 2001 candidate from the Y6 list; daytime guard does not apply (overnight-centred).
+
+Readings: the run passed the strict × 1.05 band only because the window is mostly the run itself, the failure
+mode the code read names; the night is still real (owner-confirmed, 12 % sustained dip, staged with 10 min
+wake). The candidate dip test would have accepted it. **0/1 sessions flagged toward the Y6 gate (≥ 3).** Gravity
+covers under half the 5-min blocks, so the z-angle column is thin; the HR side carries this night.
 
 ## Findings from the 2026-12-15 backup (2026-12-16, Y0)
 
