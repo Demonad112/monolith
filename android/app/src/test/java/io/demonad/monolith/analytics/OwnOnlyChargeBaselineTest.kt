@@ -18,6 +18,10 @@ import org.junit.Test
  * Method: a composition rule, not a new score. An individual HRV baseline must come from one measurement
  * method (Plews et al. 2012, 2013); imported and strap values disagree beyond any agreement band (Bland &
  * Altman 1986). The hook drops the imported seed in [ChargeBaselines.history]; the fold is unchanged.
+ *
+ * R1b: the app default is ON (`MonolithLab.load`, pinned in `OptInDefaultsTest`). The upstream hook default
+ * ([ChargeBaselines.seedFromImport] = true) is unchanged, so the default-case pins below still compare
+ * against the upstream (hook-null) path byte for byte.
  */
 class OwnOnlyChargeBaselineTest {
     @After fun reset() {

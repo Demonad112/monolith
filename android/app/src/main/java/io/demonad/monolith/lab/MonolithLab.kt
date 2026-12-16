@@ -18,8 +18,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * MONOLITH Lab: scoring upgrades behind `monolith.lab.*` keys in `noop_prefs`, every one default OFF.
- * Not in the `.noopbak` whitelist. Loaded once per process from `NoopApplication.onCreate`, so the daily
+ * MONOLITH Lab: scoring upgrades behind `monolith.lab.*` keys in `noop_prefs`, default OFF except Y1
+ * (`ownOnlyChargeBaseline`) and Y5 (`hcSleepGuard`), flipped ON in R1b (STATE "R1 decision table"); their
+ * Settings switches still turn them off. The upstream hooks keep their upstream defaults; only [load] installs
+ * the Y1/Y5 values. Not in the `.noopbak` whitelist. Loaded once per process from `NoopApplication.onCreate`, so the daily
  * pass in the BLE service sees the same switches as the screens.
  */
 object MonolithLab {
@@ -30,6 +32,10 @@ object MonolithLab {
     const val KEY_HRV_SWS = "monolith.lab.hrvSws"
     const val KEY_OWN_ONLY_CHARGE_BASELINE = "monolith.lab.ownOnlyChargeBaseline"
     const val KEY_HC_SLEEP_GUARD = "monolith.lab.hcSleepGuard"
+
+    /** R1b: default ON (evidence: the 2026-12-15 and Dec 16 backups, STATE "R1 decision table"). */
+    const val DEFAULT_OWN_ONLY_CHARGE_BASELINE = true
+    const val DEFAULT_HC_SLEEP_GUARD = true
     private const val KEY_QUIET_HISTORY = "monolith.lab.quietHrrHistory"
     private const val HISTORY_KEEP_DAYS = 60L
 
@@ -117,8 +123,8 @@ object MonolithLab {
         causalAlarm = NoopPrefs.of(app).getBoolean(KEY_CAUSAL_ALARM, false)
         hrvSws = NoopPrefs.of(app).getBoolean(KEY_HRV_SWS, false)
         cvhrScreen = NoopPrefs.of(app).getBoolean(KEY_CVHR_SCREEN, false)
-        ownOnlyChargeBaseline = NoopPrefs.of(app).getBoolean(KEY_OWN_ONLY_CHARGE_BASELINE, false)
-        hcSleepGuard = NoopPrefs.of(app).getBoolean(KEY_HC_SLEEP_GUARD, false)
+        ownOnlyChargeBaseline = NoopPrefs.of(app).getBoolean(KEY_OWN_ONLY_CHARGE_BASELINE, DEFAULT_OWN_ONLY_CHARGE_BASELINE)
+        hcSleepGuard = NoopPrefs.of(app).getBoolean(KEY_HC_SLEEP_GUARD, DEFAULT_HC_SLEEP_GUARD)
         install(app)
     }
 
