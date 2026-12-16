@@ -1376,6 +1376,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         nightlyHrvHook = nightlyHrvMode.hook,
                         rrWindowCleaner = nightlyHrvMode.rrCleaner,
                         dailyBanisterHook = nightlyHrvMode.banisterHook,
+                        ownOnlyChargeBaseline = nightlyHrvMode.ownOnlyCharge,
                         // #103: SpO₂ candidate @82 display toggle — when ON, the engine computes and
                         // persists the nightly @82 mean as "spo2_candidate" in metricSeries.
                         spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(appContext),

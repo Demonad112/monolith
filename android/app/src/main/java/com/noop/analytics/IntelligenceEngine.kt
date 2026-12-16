@@ -507,6 +507,8 @@ object IntelligenceEngine {
         // MONOLITH G1: B2 cleaner and B1 hook for this pass (callers pass their watermark snapshot).
         rrWindowCleaner: HrvAnalyzer.RrWindowCleaner? = HrvAnalyzer.windowCleaner,
         dailyBanisterHook: StrainScorer.BanisterDailyHook? = StrainScorer.dailyBanisterHook,
+        // MONOLITH Y1: own-only Charge baselines for this pass (callers pass their watermark snapshot).
+        ownOnlyChargeBaseline: Boolean = !ChargeBaselines.seedFromImport,
     ): List<Computed> = withContext(Dispatchers.Default) {
         // #1005: time the whole pass so a re-score STORM is visible in the strap log (the trigger lines
         // record WHY each pass runs; this records how many nights and how long — the CPU cost per run).
@@ -536,7 +538,7 @@ object IntelligenceEngine {
                 }
             }
             val nightlyHrvMode = HrvAnalyzer.NightlyHrvMode(deepHrvWindow, nightlyHrvHook, rrWindowCleaner,
-                dailyBanisterHook?.takeIf { effortMethod == StrainScorer.Method.BANISTER })
+                dailyBanisterHook?.takeIf { effortMethod == StrainScorer.Method.BANISTER }, ownOnlyChargeBaseline)
             val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
                 nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
                 recoveryEpoch, diag, useExperimentalSleepV2, useMotionAwareWake, sleepTraceSink, recoveryTraceSink,
@@ -1568,12 +1570,15 @@ object IntelligenceEngine {
         // Recalibrate restarts the whole Charge build-up together. A 0.0 epoch drops nothing.
         val hrvHistory = ChargeBaselines.history(
             importedNights { it.avgHrv }, ownNights(nightlyHrvByDay), newestDay, hrvCfg, baselineEpoch,
+            seedFromImport = !nightlyHrvMode.ownOnlyCharge,
         )
         val rhrHistory = ChargeBaselines.history(
             importedNights { it.restingHr?.toDouble() }, ownNights(nightlyRhrByDay), newestDay, rhrCfg, recoveryEpoch,
+            seedFromImport = !nightlyHrvMode.ownOnlyCharge,
         )
         val respHistory = ChargeBaselines.history(
             importedNights { it.respRateBpm }, ownNights(nightlyRespByDay), newestDay, respCfg, respEpoch,
+            seedFromImport = !nightlyHrvMode.ownOnlyCharge,
         )
         // Skin temperature has no imported counterpart (imported rows carry skinTempDevC, not the raw mean),
         // so its history is the own nights alone. (PR #85)

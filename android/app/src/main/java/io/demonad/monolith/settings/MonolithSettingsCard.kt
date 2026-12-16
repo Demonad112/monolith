@@ -122,6 +122,12 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
                 onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setHrvSws(context, it) },
             )
             SettingsToggleRow(
+                title = stringResource(R.string.m_lab_ownbase_toggle),
+                detail = stringResource(R.string.m_lab_ownbase_detail),
+                checked = io.demonad.monolith.lab.MonolithLab.ownOnlyChargeBaseline,
+                onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setOwnOnlyChargeBaseline(context, it) },
+            )
+            SettingsToggleRow(
                 title = stringResource(R.string.m_lab_alarm_toggle),
                 detail = stringResource(R.string.m_lab_alarm_detail),
                 checked = io.demonad.monolith.lab.MonolithLab.causalAlarm,

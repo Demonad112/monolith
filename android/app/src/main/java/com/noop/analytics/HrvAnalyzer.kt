@@ -76,19 +76,23 @@ object HrvAnalyzer {
         val hook: NightlyHrvHook?,
         val rrCleaner: RrWindowCleaner? = null,
         val banisterHook: StrainScorer.BanisterDailyHook? = null,
+        // MONOLITH Y1: Charge baselines from own nights only (ChargeBaselines.seedFromImport off).
+        val ownOnlyCharge: Boolean = false,
     ) {
         val cacheKey: String
             get() = when {
                 deep -> "deep"
                 hook != null -> "sws"
                 else -> "whole"
-            } + (if (rrCleaner != null) "+lipponen" else "") + (if (banisterHook != null) "+pql" else "")
+            } + (if (rrCleaner != null) "+lipponen" else "") + (if (banisterHook != null) "+pql" else "") +
+                (if (ownOnlyCharge) "+ownbase" else "")
 
         companion object {
             /** The installed Lab seams for one pass; the Banister hook only counts under BANISTER. */
             fun current(deep: Boolean, effortMethod: StrainScorer.Method): NightlyHrvMode = NightlyHrvMode(
                 deep, nightlyHook, windowCleaner,
                 StrainScorer.dailyBanisterHook?.takeIf { effortMethod == StrainScorer.Method.BANISTER },
+                ownOnlyCharge = !ChargeBaselines.seedFromImport,
             )
         }
 

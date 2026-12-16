@@ -39,6 +39,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | X3 honest empty states (rest after Q1): `MonolithReadouts.readinessState` (BUILDING < 4 prior HRV nights / NO_NIGHT with last scored night / SCORED; NaN = unscored), Today pillar sub + badge "NO NIGHT" vs "CALIBRATING", readiness brief "No night scored for Dec 14. Last scored night Dec 6", stageless-night Restoration brief ("Slept 7h50m, with no stage detail"), HRV/RHR tiles "No night scored" when the baseline exists; no "(imported)" tag (`DailyMetric` has no source; import and strap share `my-whoop`); `readinessStateTable` test | #54 |
 | Y0 findings from the 2026-12-15 backup recorded (this file, `Y_PLAN.md`); X5 superseded by Y1-Y6; V6 mostly answered | #56 |
 | X4 one calorie definition: upstream #616 merge extracted to `com.noop.ui.CaloriesResolver` (verbatim + per-day `Source`); upstream Today and the MONOLITH tile (`DailyCalories`) both call `byDay`; `CaloriesResolverPinTest` pins upstream values and order against the pre-X4 block; `UPSTREAM.md` row | #55 |
+| Y1 Lab `monolith.lab.ownOnlyChargeBaseline` (off): `ChargeBaselines.seedFromImport` hook drops the imported seed in `history()` (engine pass 2 + dashboard `resolve`); joins the `NightlyHrvMode` snapshot (`+ownbase`, all-off key unchanged); pass-1 recovery never persisted, left alone; Settings Lab switch; `OwnOnlyChargeBaselineTest` (golden seed + handoff pins). Owner check open: backup restored + ON, Dec 9-12 readiness normal, logLine `hrv=own/N` | #57 |
 
 ## Open, in order
 
@@ -47,7 +48,6 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| Y1 | Lab `monolith.lab.ownOnlyChargeBaseline` (off): Charge baselines from own nights only, no imported seed. One additive hook in `ChargeBaselines.history` (engine pass 2 + dashboard `resolve`), joins the pass snapshot | `claude/y1-own-only-charge-baseline` | - | default pinned byte-identical; toggle ON gives `hrv=own/N`; owner: Dec 9-12 readiness normal with the backup restored |
 | Y2 | Readiness says when the baseline is seeded by import ("compared against N imported nights until 14 own nights"), pointer to Recalibrate / Y1 | `claude/y2-readiness-seed-honesty` | Y1 (copy) | table + copy tests; line absent when not seeded |
 | Y3 | Spike: sleep over-detection on 4.0 (per-session HR vs own distribution, van Hees 2015 z-angle, gravity density, Dec 4 overlap). Report only | docs PR | - | report in this file; gates Y6 |
 | Y5 | Lab `monolith.lab.hcSleepGuard` (off): HC sleep per-source interval union + max across sources (#589 rule), drop schedule-shaped stage-less records | `claude/y5-hc-sleep-guard` | O1 | fixture tests + default pin; Dec 3/4 replay reads ~467 not 933 |
@@ -58,7 +58,7 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order (spec `Y_PLAN.md`): Y1 → Y2 → Y3 → Y5 (after O1) → Y4 (after O1/O2) → Y6? → V4 replay → B2t →
+Order (spec `Y_PLAN.md`): Y1 (shipped) → Y2 → Y3 → Y5 (after O1) → Y4 (after O1/O2) → Y6? → V4 replay → B2t →
 F3 code read → R1. V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
 
 Owner checks (no PR): **O1** Health Connect app → Browse data → HRV, Resting HR, Sleep: which app wrote
