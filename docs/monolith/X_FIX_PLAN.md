@@ -80,6 +80,8 @@ This decides X5 (below). If the live stream is banked all night, the engine shou
   - pin that upstream Today's value is unchanged for a fixture.
 
 ### X5 (gated on Step 0): co-resident overnight scoring
+
+> **Superseded (2026-12-16) by `Y_PLAN.md` (Y1-Y6).** The 2026-12-15 backup shows MONOLITH does score nights from the 4.0 with the WHOOP app installed (stored history arrives on RR channel 8 daily; 11 nights Dec 3-13). Readiness reads 1-14 % because the Charge baseline is seeded with Health Connect rows about 2x off the strap's own HRV/RHR. Context #1 below ("never scored a night") and "Not a bug: the Dec 6 values" are wrong: every `my-whoop` row is a Health Connect backfill, not a WHOOP export, and Dec 2-6 readiness is NOOP's own score.
 Scope decided by the diagnostics:
 - **Live stream banked all night, but the engine abstains on coverage:** document the abstain reason in-app (X3 already surfaces it) and evaluate whether the engine's coverage floor is reached. No threshold changes without evidence.
 - **Link drops overnight:** a keep-alive / reconnect investigation. This is a BLE change, so it needs hardware evidence per AGENTS.md.

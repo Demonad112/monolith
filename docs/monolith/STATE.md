@@ -1,4 +1,4 @@
-# MONOLITH state (2026-12-15)
+# MONOLITH state (2026-12-16)
 
 The only state file. Repo `Demonad112/monolith`: Android-only fork of `ryanbr/noop`, pinned at upstream
 `2a1de76` (`tools/sync-upstream.sh` to check). Hardware: WHOOP 4.0 + Galaxy S23 Ultra only (5/MG paths are
@@ -37,6 +37,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | X2 strap sync visibility: pure `SyncStatus` (`io.demonad.monolith.ui`) from `LiveState` + the one data-withheld verdict; Live console sync line (offloading/chunks > `lastSyncError` > "history synced N ago", upstream order, `relativeAgo`), Today chip under the day strip (only when there is something to say), hedged 4.0 hint "stored history may be going to another app" when the verdict is not CLEAR, `!ownNotice` and live HR works; `m_sync_*` strings; `SyncStatusTest` | #53 (merged 2026-12-15) |
 | L2 Kotlin 1.9.24 -> 2.0.21, KSP 2.0.21-1.0.28 (KSP1 default; Room 2.6.1 builds), Compose compiler Gradle plugin; AGP 8.5.2 / Gradle 8.7 kept; locks + verification metadata regenerated; `app/schemas` unchanged; cold verify 6941 tests, 0 failed; Jacoco budgets unchanged (pinned by tests) | #49 (merged 2026-12-15) |
 | X3 honest empty states (rest after Q1): `MonolithReadouts.readinessState` (BUILDING < 4 prior HRV nights / NO_NIGHT with last scored night / SCORED; NaN = unscored), Today pillar sub + badge "NO NIGHT" vs "CALIBRATING", readiness brief "No night scored for Dec 14. Last scored night Dec 6", stageless-night Restoration brief ("Slept 7h50m, with no stage detail"), HRV/RHR tiles "No night scored" when the baseline exists; no "(imported)" tag (`DailyMetric` has no source; import and strap share `my-whoop`); `readinessStateTable` test | #54 |
+| Y0 findings from the 2026-12-15 backup recorded (this file, `Y_PLAN.md`); X5 superseded by Y1-Y6; V6 mostly answered | #56 |
 | X4 one calorie definition: upstream #616 merge extracted to `com.noop.ui.CaloriesResolver` (verbatim + per-day `Source`); upstream Today and the MONOLITH tile (`DailyCalories`) both call `byDay`; `CaloriesResolverPinTest` pins upstream values and order against the pre-X4 block; `UPSTREAM.md` row | #55 |
 
 ## Open, in order
@@ -46,14 +47,25 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| X5 | Co-resident overnight scoring (WHOOP app stays installed) | tbd | V6 | scope set from the V6 strap log |
+| Y1 | Lab `monolith.lab.ownOnlyChargeBaseline` (off): Charge baselines from own nights only, no imported seed. One additive hook in `ChargeBaselines.history` (engine pass 2 + dashboard `resolve`), joins the pass snapshot | `claude/y1-own-only-charge-baseline` | - | default pinned byte-identical; toggle ON gives `hrv=own/N`; owner: Dec 9-12 readiness normal with the backup restored |
+| Y2 | Readiness says when the baseline is seeded by import ("compared against N imported nights until 14 own nights"), pointer to Recalibrate / Y1 | `claude/y2-readiness-seed-honesty` | Y1 (copy) | table + copy tests; line absent when not seeded |
+| Y3 | Spike: sleep over-detection on 4.0 (per-session HR vs own distribution, van Hees 2015 z-angle, gravity density, Dec 4 overlap). Report only | docs PR | - | report in this file; gates Y6 |
+| Y5 | Lab `monolith.lab.hcSleepGuard` (off): HC sleep per-source interval union + max across sources (#589 rule), drop schedule-shaped stage-less records | `claude/y5-hc-sleep-guard` | O1 | fixture tests + default pin; Dec 3/4 replay reads ~467 not 933 |
+| Y4 | Spike: RHR/HRV gap vs WHOOP (ch8/ch10/ch9 RR, Lipponen classes, RMSSD windows, nadir HR, PRSA `thin_coverage`). No scoring change without evidence | docs PR | O1, O2 | report in this file |
+| Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 | tbd | Y3 | dropped if Y3 finds nothing |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
-| B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
+| B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data (V4 can be an offline replay of the backup's RR, after Y3) | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order: V1-V6 (hardware) gate everything left; X5 after V6; B2t when V4 lands; F3 spike after
-V; R1 last.
+Order (spec `Y_PLAN.md`): Y1 → Y2 → Y3 → Y5 (after O1) → Y4 (after O1/O2) → Y6? → V4 replay → B2t →
+F3 code read → R1. V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
+
+Owner checks (no PR): **O1** Health Connect app → Browse data → HRV, Resting HR, Sleep: which app wrote
+each, and the schedule record's source and clock. **O2** WHOOP app vs MONOLITH for 2-3 nights: RHR, HRV,
+sleep window. **O3** pick one: restore the 84 MB backup (loses data after its export; then Y1 ON once it
+ships), or no restore and Recalibrate now. Never Recalibrate after a restore: epoch = now drops the
+restored own nights too.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
 `GpsSession` track, activity-file import), so per-segment speed does not exist; low value for physique training.
@@ -93,7 +105,7 @@ The weather lookup abstains if no fresh location fix is available.
 | V2 | E1: Settings > MONOLITH > Inbound strap buzz ON, copy token. Tasker Send Intent, action `io.demonad.monolith.action.BUZZ`, package shown in Settings (`io.demonad.monolith.debug` for the Android CI APK), Broadcast Receiver, extras `token:<token>`, `loops:2`. Outbound: Tasker event Intent Received `io.demonad.monolith.event.DOUBLE_TAP` | one buzz + strap-log "Automation buzz: accept loops=2"; a second send within 1.5 s logs `rate_limited`; the Tasker profile fires on double tap |
 | V3 | E2: Settings > MONOLITH > Weather context ON, grant approximate. Start a GPS workout once each Precise / Approximate | Weather card (temp, feels-like, sky, humidity, wind); Precise gives a route, Approximate a route-less workout |
 | V4 | B2: wear with the Lipponen/jitter toggle ON for 7+ nights | jitter-gate log values to tune `JITTER_ACF1_FLOOR` |
-| V6 | X5 input: after one night worn with the WHOOP app still installed, share Settings > Strap log (+ diagnostics export) | offload outcome lines, overnight live-persist coverage, sleep-detection abstain reason |
+| V6 | Mostly answered by the 2026-12-15 backup (live persist 16-20 h/day, ch8 history arrives, nights detected). Still: after one night since the Dec 15 re-pair, share Settings > Strap log | offload outcome lines (banked nothing / trim cursor); nights after the re-pair score |
 | V5 | Tag `legacy-edge-final` -> **`80b8a80`** (not `869ea20`), from a local clone (the sandbox proxy blocks tag pushes): `git fetch origin main && git tag legacy-edge-final 80b8a80 && git push origin legacy-edge-final` | tag on `80b8a80` |
 
 Optional: pre-warm Gradle in the "Monolith Android" environment's setup script (after the SDK lines):
@@ -153,6 +165,41 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   fail (PR author).
 - `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
 
+## Findings from the 2026-12-15 backup (2026-12-16, Y0)
+
+Backup: 84 MB `.noopbak`, schema 42, exported 2026-12-15 17:31 UTC, opened read-only outside the repo
+(private, never committed). Aggregates only. Spec and corrections: `Y_PLAN.md`.
+
+- **MONOLITH scores nights on the 4.0.** 14 `my-whoop-noop` sessions over 11 nights (Dec 3-13), staged,
+  efficiency 0.87-0.99; strap HR 16-20 h/day Dec 7-13. Stored history reaches MONOLITH while the WHOOP app
+  is installed: RR channel 8 (historical) every day, plus 10 (standard) and 9 (realtime). The #50 claim
+  "no on-device night scored" was wrong.
+- **Readiness 1.4-13.9 % on Dec 4, 7-12 is a baseline-seed artifact.** `ChargeBaselines.history` (#2525)
+  seeds HRV/RHR with imported nights until 14 valid own nights in the 21-day window. The imported rows
+  (Nov 23-Dec 2, HRV 61-89 ms, RHR 45-56) sit about 2x off the strap's own nights (HRV 26-65, RHR 63-78),
+  so every own night scores as a crash. `deviceEraEpoch` (#459) buckets both to WHOOP. Self-heal at ~Dec 23
+  is conditional: the HC importer backfills a `my-whoop` row on any day without a computed row, and each
+  re-seeds while own valid nights < 14.
+- **Every `my-whoop` row is a Health Connect backfill**, not a WHOOP export (no recovery/strain/stages; the
+  importer writes under the same id). Which app wrote HRV/RHR to Health Connect is not recorded (O1). The
+  Dec 6 "99 % / 120 ms" note was not WHOOP's figure; Dec 2-6 readiness in the later backup is NOOP's own
+  score from those rows.
+- **"7h50m, no stages" is a schedule-shaped HC SleepSessionRecord**: 470 min at 14:10-22:00 local
+  (21:10-05:00 UTC) every day, the #993 pattern (or a writer storing local time as UTC). The importer sums
+  every session on the wake day with no per-source max or interval union, so a schedule plus a real night
+  doubles `totalSleepMin` (Dec 3 ~934 in the later backup). #993 demotes bare totals on read only when a
+  computed night exists.
+- **Strap HR is high during detected sleep**: session median 73-98 bpm, p10 65-85; lowest 5-min mean per
+  day 61-75 vs Health Connect RHR 45-56. HR from ch8 RR matches stored bpm. RMSSD agrees across ch8/ch10,
+  but ch10 holds ~5x ch8's RR count and its median-RR HR is 4-5 bpm higher (extra short intervals?). Y4.
+- **Sleep probably over-calls on 4.0**: e.g. Dec 10 23:14 → Dec 11 09:13 local, 599 min at median 94 bpm;
+  Dec 8 14:02-18:06 at median 98. Gravity density fell to ~1/3 of HR samples in December, `dynAccel` null.
+  Two own sessions overlap on Dec 4 (02:00-03:37 and 03:11-09:03 local). Y3.
+- **F3**: gravity at ≤1 Hz, `v18AuxSample` empty: no raw IMU on the current path.
+- **Later backup (Dec 16 00:53 UTC, ~1 MB)**: the phone DB no longer holds the strap raw data or the Dec 3-13
+  nights; strap data restarts at a re-pair on Dec 15 20:51 UTC. Restoring the 84 MB backup (X1) brings them
+  back (O3).
+
 ## Handoff (2026-12-15): L1, Q1, X plan, X1, X2, L2, X3 merged; X4 in review
 
 - **L1 = #48** merged 2026-12-15 (cold `tools/verify.sh` PASS, 6936 tests; CI green).
@@ -172,18 +219,18 @@ the last scored night, an imported WHOOP export; no on-device night has been sco
 
 Seen on device but NOT fixed (data, not display; investigate on hardware):
 - A night with total sleep (7h50m) but no efficiency and no deep/REM gives Restoration "--" (the brief now says "no stage detail", #54): upstream
-  `restFromDaily` needs efficiency. Find which path wrote that row (import vs strap staging) before changing anything.
-- Readiness 99% / HRV 120 ms on Dec 6: per #50 these are WHOOP's own imported figures, not a MONOLITH score.
+  `restFromDaily` needs efficiency. **Answered (Y0):** the Health Connect schedule record, not sleep (Y5).
+- Readiness 99% / HRV 120 ms on Dec 6: ~~WHOOP's own imported figures~~ **Corrected (Y0):** NOOP's own score from Health Connect rows.
 - PRSA DC abstains `thin_coverage` on recent nights: check R-R coverage on 4.0 (V4 overlaps).
 
-Next, in order:
-1. V1-V6 (Addy, hardware). Nothing else in the Open list is unblocked without them.
-2. X5 after V6; B2t after V4; F3 spike; R1.
+Next, in order (superseded 2026-12-16 by the Open list order above, spec `Y_PLAN.md`):
+1. Y1, Y2 (code, unblocked); owner checks O1-O3.
+2. Y3 spike; Y5 after O1; Y4 after O1/O2; then V4 replay, B2t, F3 code read, R1.
 
 ## Resume prompt
 
 ```
 Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md (incl. "Handoff"), docs/monolith/X_FIX_PLAN.md,
-then §5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Merge #55 (X4) once CI is green if not merged. Then wait
-for V results (hardware-result template above) and record them via claude/v-hardware-results. Keep replies terse.
+docs/monolith/Y_PLAN.md, then §5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Take the next open Y item in
+order (one branch + draft PR each). Record V results via claude/v-hardware-results. Keep replies terse.
 ```
