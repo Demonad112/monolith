@@ -56,10 +56,10 @@ Status (2026-12-16): code-read half done (Y3a, STATE "Y3 report"); numeric half 
 - **Per session on this backup:** HR median and p10 against the day's own HR distribution; minutes with z-angle change < 5° per 5 min (van Hees et al. 2015, HDCZA); gravity density per HR sample; overlap with the HC schedule; the Dec 4 overlapping sessions; which upstream detector path fired (read `SleepStager`/detector thresholds).
 - **Physiology check:** NREM HR falls below quiet wake (Trinder et al. 2001). A 10 h block at median 94 with no dip counts as evidence of wake.
 - **Script:** outside the repo, never committed; only aggregates go into STATE.
-- **Gate for any fix (Y6):** at least 3 sessions flagged on stated criteria, plus O2 agreeing on the wake time.
+- **Gate for any fix (Y6):** at least 3 sessions flagged on stated criteria, plus the owner's stated wake time (STATE D8; O2 is not possible).
 
 ### Y4 spike: RHR/HRV gap vs WHOOP (report only)
-- **Split (2026-12-16):** Y4a code read shipped (STATE "Y4 report"); Y4b numeric half gated on O1, O2 and the backup. Night 1 recorded in STATE "Y4b night 1". O2 is not possible (WHOOP app not in use, 2026-12-16); replaced by O2' (independent HR reference, STATE owner checks).
+- **Split (2026-12-16):** Y4a code read shipped (STATE "Y4 report"); Y4b numeric half gated on O1, O2 and the backup. Night 1 recorded in STATE "Y4b night 1". O2 is not possible (WHOOP app not in use, 2026-12-16); no reference will exist (STATE D8): Y4b closes on strap-internal data.
 - **Raw data:**
   - ch8 vs ch10 vs ch9 per night: RR counts, the short-RR fraction, the Lipponen & Tarvainen 2019 artifact classes (B2's classifier, offline).
   - RMSSD per Task Force 1996 on whole-night, last-SWS (Herzig et al. 2017) and lowest-HR windows.
@@ -92,7 +92,7 @@ Scope set by the Y3 report (e.g. a wake veto on sustained HR with no dip, or a s
 | F3 | Dropped (D3) after the code read: raw 4.0 IMU only on the R10/R11 realtime stream, which needs a command Android never sends. See "F3 report" in STATE.md. |
 | R1 | Last. Adds keep/flip/remove calls for Y1, Y5 and Y6. |
 
-**Order:** Y0 → Y1 → Y2 → Y3 → Y5 (after O1) → Y4a → Y4b (after O1/O2) → Y6? → V4 replay → B2t → R1 (F3 dropped). V1-V3/V5/V6 run in parallel.
+**Order:** Y0 → Y1 → Y2 → Y3 → Y5 (after O1) → Y4a → Y4b (with O5, D8) → Y6? → V4 replay → B2t → R1 (F3 dropped). V1-V3/V5/V6 run in parallel.
 
 ## Verification (each code PR)
 `tools/verify.sh` (cold), or the §7 commands, plus `lintFullDebug` for UI PRs. Pin tests prove that the upstream defaults are byte-identical. Backup data stays outside the repo, opened read-only, and is never committed or sent anywhere.

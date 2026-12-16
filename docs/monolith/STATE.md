@@ -46,7 +46,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | R1 prep: "R1 decision table" (every opt-in switch: change, seam, default-pin test, evidence item, current evidence, provisional call per D7; pin gaps for B3/C5/E1 outbound) + README change list; no code, no flips | #63 |
 | Y3a sleep over-detection spike, code-read half: the live HR gate compares each still run with the median HR of the whole 54 h read window (no personal sleep band is passed), widened to x1.30 on posture-stable runs; overnight-centred runs face no dip test; the daytime guard accepts one 5-min dip below 0.95 x median; the Dec 4 overlap (26 min, 27 % of the shorter) sits under both dedup bars. Report: "Y3 report" below; O4 added; numeric half is Y3b | #59 |
 | Y5 Lab `monolith.lab.hcSleepGuard` (off): `HealthConnectImporter.sleepGuard` hook (collects records only while installed); `io.demonad.monolith.ingest.HcSleepGuard` drops stage-less records whose local clock start and end repeat (±2 min, same source) on ≥ 3 of the 7 prior wake days, collapses same-source overlaps to min(union, sum), takes the max across sources (#589 rule); session rows follow the drop. Settings Lab switch; `HcSleepGuardTest` (Dec 3/4 shape: 470 schedule + 467 night reads 467). Built before O1 (the rule is source-agnostic). Owner check open: O1 package, and after the next import with it ON the 7h50m nights read their real minutes. Schedule sessions imported earlier are not deleted | #60 |
-| Y3b/Y4b night 1: Dec 16 one-night backup read offline (aggregates only, "Y3b night 1" / "Y4b night 1"). Window confirmed by the owner, not flagged (0/1 toward Y6); the hour rule keeps ch8 at 4-51 % coverage and drops ch10 at 83-97 %, which costs HRV coverage (46 vs 106 windows), not level; strap HR ~82 asleep on both channels; O2 replaced by O2', O5 added | this PR |
+| Y3b/Y4b night 1: Dec 16 one-night backup read offline (aggregates only, "Y3b night 1" / "Y4b night 1"). Window confirmed by the owner, not flagged (0/1 toward Y6); the hour rule keeps ch8 at 4-51 % coverage and drops ch10 at 83-97 %, which costs HRV coverage (46 vs 106 windows), not level; strap HR ~82 asleep on both channels; O2 dropped, D8 (strap data + owner times only), O5 added | this PR |
 | R1a opt-in defaults pin: `OptInDefaultsTest` (Robolectric, `io.demonad.monolith.lab`) reads every switch on a fresh `noop_prefs`: the 7 `monolith.lab.*` keys, `monolith.weather.enabled`, `monolith.automation.inboundBuzz` / `outboundDoubleTap` are unstored and `false`, the loaded state is off (after first turning all ON, so stale memory fails), the all-off load leaves the upstream hooks at upstream values, and reflection fails on an 8th unpinned `monolith.lab.*` key. Tests only, no default flips | #64 |
 
 ## Open, in order
@@ -57,27 +57,25 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
 | Y3b | Y3 numeric half: per-session HR vs the day's own sustained-low HR, z-angle (van Hees 2015), gravity density, gate verdicts. Input: one-night backups (O5, offline script, never committed), the 84 MB backup **or** O4 traces. Report only. **Night 1 (Dec 16) recorded: not flagged, 0/1** | docs PR | O5, O4 or backup | Y3 report table filled for ≥ 3 nights; gates Y6 |
-| Y4b | Y4 numeric half: per night, the RR channel chosen per UTC hour and each channel's coverage ratio; RMSSD whole-session vs SWS-only vs last-SWS; lowest 5-min HR vs the HC RHR row and its writer; ch10 beats that duplicate ch8 at a 1-2 s offset. Input: one-night backups (O5, offline, never committed) plus O1/O2'. Report only. **Night 1 (Dec 16) recorded** | docs PR | O1, O2', O5 | Y4 report table filled for ≥ 3 nights; a scoring change only with evidence |
+| Y4b | Y4 numeric half: per night, the RR channel chosen per UTC hour and each channel's coverage ratio; RMSSD whole-session vs SWS-only vs last-SWS; lowest 5-min HR vs the HC RHR row and its writer; ch10 beats that duplicate ch8 at a 1-2 s offset. Input: one-night backups (O5, offline, never committed) Strap-internal only (D8). Report only. **Night 1 (Dec 16) recorded** | docs PR | O5 (O1 optional) | Y4 report table filled for ≥ 3 nights; a scoring change only with evidence |
 | Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 (candidates in the Y3 report) | tbd | Y3b | dropped if Y3 finds nothing |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data (V4 can be an offline replay of the backup's RR, after Y3) | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | R1 | v1: apply the "R1 decision table" below (keep off / flip default / remove per toggle, each call confirmed by its evidence item) and its README list; STATE "Done" final. Prep done (table + README list) | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (after O4 or with the backup) → Y4a (shipped) → Y4b (after O1/O2) → Y6? → V4 replay → B2t → R1
+Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (after O4 or with the backup) → Y4a (shipped) → Y4b (with O5, D8) → Y6? → V4 replay → B2t → R1
 (F3 dropped after its code read, D3). V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
 
 Owner checks (no PR): **O1** Health Connect app → Browse data → HRV, Resting HR, Sleep: which app wrote
 each, and the schedule record's source and clock. ~~**O2** WHOOP app vs MONOLITH for 2-3 nights: RHR, HRV,
-sleep window.~~ Not possible: the WHOOP app is not in use (owner, 2026-12-16). **O2'** (replaces O2) one night
-with an independent HR reference against the strap: a chest strap (e.g. Polar H10) worn overnight, or at least a
-60 s manual pulse count on waking before getting up; record it next to that night's lowest 5-min HR. Check strap
-fit first (snug, a finger's width above the wrist bone): night 1 reads ~82 bpm asleep on both RR channels.
-**O5** send a one-night backup after 2 more nights (same export as Dec 16), with actual sleep/wake times; feeds
+sleep window.~~ Not possible: the WHOOP app is not in use (owner, 2026-12-16). No independent reference will exist either (owner, 2026-12-16: WHOOP 4.0 only, no chest strap or
+other tests; personal project). **Rule (D8): strap data plus the owner's stated sleep/wake times are the only
+evidence; the strap's HR is taken as the wearer's HR.** **O5** send a one-night backup after 2 more nights (same export as Dec 16), with actual sleep/wake times; feeds
 Y3b/Y4b nights 2-3. **O3** pick one: restore the 84 MB backup (loses data after its export; then Y1 ON once it
 ships), or no restore and Recalibrate now. **O4** Test Centre (More tab) → Sleep & Rest, 3+ nights, answer the
 questionnaire (actual sleep/wake times, awake-but-still windows), share the report: per-run gate lines
 (`accepted` / `hrConfirm` / `daytimeGuard`, `restingHR`, `baseline`) and the `sleep-detect summary` (`sparse=`).
-Feeds Y3b and O2. Never Recalibrate after a restore: epoch = now drops the
+Feeds Y3b. Never Recalibrate after a restore: epoch = now drops the
 restored own nights too.
 
 Dropped: F3 100 Hz pedometer (2026-12-16, D3): raw IMU on 4.0 needs arming the R10/R11 realtime stream
@@ -92,6 +90,9 @@ Decisions:
 - D4: E1 shipped without BLE hardware evidence; V2 closes it. v1 is not done without it.
 - D5: light mode under Obsidian: dark-only for v1, unless used outdoors.
 - D6 (done): Open-Meteo CC BY 4.0 attribution is in `m_wx_note`.
+- D8 (2026-12-16): no external reference (WHOOP app, chest strap, lab tests) will exist. Evidence for any
+  item is strap data plus the owner's stated times; gates that named O2 use that instead. Personal project:
+  a plausible, consistent result is enough, not a validation study.
 - D7: every Lab feature (B2, B3, C5, E2, F1) gets a keep/flip/remove call at R1; no wear data = stays off.
 
 ### R1 decision table (prep, 2026-12-16)
@@ -114,7 +115,7 @@ the switch ON = stays off. "Seam" = the upstream hook (`UPSTREAM.md` row) or the
 | E2 `monolith.weather.enabled` | Vitals weather card (Open-Meteo, 0.1° grid, COARSE location); the app's only extra network call | `WeatherPrefs` / `WeatherCard` in `MonolithVitalsScreen` (MONOLITH-only; manifest COARSE row in `UPSTREAM.md` E2) | `WeatherContextTest.cardIsOffByDefault` | V3 (card renders; Precise vs Approximate GPS workout) | none (V3 open) | keep off (pending V3; opt-in network use stays off by default even after V3) |
 | E1 `monolith.automation.inboundBuzz` | Tasker intent -> one curated strap buzz (token, 1.5 s rate limit, loops 1-3) | `TaskerBridge` receiver (manifest row in `UPSTREAM.md` E1) | `TaskerBridgeTest.disabledByDefaultRefusesEvenAValidToken` (gate only; the pref default in `load` is not pinned) | V2 (D4: v1 not done without it) | none (V2 open) | keep off (pending V2; remove if V2 fails) |
 | E1 `monolith.automation.outboundDoubleTap` | Broadcasts strap DOUBLE_TAP to Tasker | `AppViewModel.dispatchDoubleTap` -> `TaskerBridge.onDoubleTap` | **none** (no-op when off is code-only) | V2 outbound half | partial: DOUBLE_TAP events exist in the Y0 backup; the Tasker side is unproven (Y_PLAN status table) | keep off (pending V2) |
-| Y6 (not built) | Sleep-detection guard on 4.0 | tbd (Y3 report candidates) | tbd | Y3b, then O2 on the wake time | none | not built unless Y3b flags ≥ 3 sessions |
+| Y6 (not built) | Sleep-detection guard on 4.0 | tbd (Y3 report candidates) | tbd | Y3b, with the owner's stated wake time (D8) | none | not built unless Y3b flags ≥ 3 sessions |
 
 Gaps for R1 (no code in this prep): B3, C5 and the E1 outbound switch had no test pinning the default; E1 inbound
 pinned only the gate. **Closed by R1a (#64):** `OptInDefaultsTest` pins every key in this table to `false` on a fresh
@@ -260,7 +261,7 @@ Candidate if Y4b shows partial-hour loss: choose the channel per 5-min window in
 
 One-night `.noopbak` (schema 42, ~5 MB, exported Dec 16 17:12 local), read read-only outside the repo; aggregates
 only. One `my-whoop-noop` session, 01:14-10:09 local (535 min, UTC-7 assumed), stored eff 0.975, RHR 69,
-HRV 21.3 ms, readiness 1.1 %, `hrv_rr_overcount` 0. Owner: the WHOOP app is not in use, so O2 cannot run (O2').
+HRV 21.3 ms, readiness 1.1 %, `hrv_rr_overcount` 0. Owner: the WHOOP app is not in use and no reference exists, so O2 cannot run (D8).
 
 | Measure | ch8 (history) | ch10 (0x2A37) |
 |---|---|---|
@@ -283,8 +284,8 @@ REM 108, wake 10 min. Readings:
    more beats per second covered, so short extra intervals remain the likely cause; it does not reach the score
    while ch8 exists in the hour.
 3. **The strap itself reads ~82 asleep.** Both channels and the bpm stream agree; the #1118 gate did not fire.
-   The gap to the HC RHR rows (45-56, Nov 24-Dec 6, writer unknown, O1) is data, as Y4a §3 said. Only an
-   independent reference (O2') can tell a high wrist reading from a real high night HR.
+   The gap to the HC RHR rows (45-56, Nov 24-Dec 6, writer unknown, O1) is data, as Y4a §3 said. No
+   independent reference exists (D8), so the strap value is taken as the wearer's HR: **no scoring change**.
 4. **Deep-stage RMSSD below whole-night** (both channels) is the reverse of the usual SWS pattern (vagal
    dominance in N3); either deep is mis-staged on this night or HRV is depressed. Last-SWS (Herzig et al. 2017)
    rests on 6 min here and is not usable. Note for F1: SWS-only HRV would read lower, not higher, on this night.
@@ -365,7 +366,7 @@ Dec 5 windows) with different window medians and gravity reads cutting the run d
 Y3b, per session (backup offline or O4 traces): median and p10 HR vs the window `baseline` the gate saw and vs
 the day's own lowest sustained HR; posture-stable yes/no (which multiplier applied); `sparse` yes/no;
 5-min z-angle change < 5° fraction (van Hees et al. 2015); minutes inside the HC schedule; the gate verdict.
-The Y6 gate stays as written in `Y_PLAN.md`: ≥ 3 sessions flagged on stated criteria plus O2 on the wake time.
+The Y6 gate stays as written in `Y_PLAN.md`: ≥ 3 sessions flagged on stated criteria plus the owner's stated sleep/wake times (D8; O2 is not possible).
 
 Y6 candidates, not decided (Lab, off; each is a test on the existing seam, upstream default pinned):
 - **Own-sleep band**: thread `sleepHRBaseline` from `adaptiveOvernightHRBaseline` over the trailing nights'
