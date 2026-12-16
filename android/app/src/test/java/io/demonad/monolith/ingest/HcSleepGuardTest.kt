@@ -104,6 +104,7 @@ class HcSleepGuardTest {
     }
 
     /** Default path: no hook installed, so the importer sums exactly as upstream. */
+    /** The upstream hook stays null by default; the app default (ON since R1b) is pinned in `OptInDefaultsTest`. */
     @Test fun hookDefaultsOff() {
         assertNull(HealthConnectImporter.sleepGuard)
     }

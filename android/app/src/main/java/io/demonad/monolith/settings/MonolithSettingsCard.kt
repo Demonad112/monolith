@@ -100,7 +100,7 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
             )
             SettingsRowDivider()
 
-            // MONOLITH Lab: scoring upgrades, all default off.
+            // MONOLITH Lab: scoring upgrades, default off except Y1 own-only baseline and Y5 HC sleep guard (R1b).
             Text(stringResource(R.string.m_lab_title), style = NoopType.footnote, color = Palette.textTertiary)
             Text(stringResource(R.string.m_lab_detail), style = NoopType.footnote, color = Palette.textTertiary)
             SettingsToggleRow(
