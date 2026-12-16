@@ -68,6 +68,21 @@ import kotlin.reflect.KClass
  * [ImportSummary.failure].
  */
 object HealthConnectImporter {
+    /** MONOLITH Y5: one Health Connect sleep record as read, for [sleepGuard]. Minutes = asleep stages, else span. */
+    data class HcSleepRecord(
+        val day: String, val source: String, val startTs: Long, val endTs: Long,
+        val minutes: Double, val staged: Boolean, val localStartMin: Int, val localEndMin: Int,
+    )
+
+    /** MONOLITH Y5: guarded per-day minutes and the indices of records whose sessions are kept. */
+    fun interface SleepGuard {
+        fun apply(records: List<HcSleepRecord>): Pair<Map<String, Double>, Set<Int>>
+    }
+
+    /** MONOLITH Y5: set only by `io.demonad.monolith.lab.MonolithLab` (`monolith.lab.hcSleepGuard`). Null = upstream. */
+    @Volatile
+    var sleepGuard: SleepGuard? = null
+
 
     const val SOURCE = "Health Connect"
 
@@ -405,6 +420,8 @@ object HealthConnectImporter {
         // screen (which reads repo.sleepSessions) fell to its empty state. Keep each night's bounds +
         // per-stage minutes here, paired with its wake day for the coveredDays gate at write-out.
         val hcSleepSessions = ArrayList<Pair<String, SleepSession>>()
+        val guard = sleepGuard   // MONOLITH Y5: one snapshot per import
+        val hcSleepRecords = ArrayList<HcSleepRecord>()   // MONOLITH Y5: parallel to hcSleepSessions
 
         try {
             // --- Steps ---
@@ -481,6 +498,17 @@ object HealthConnectImporter {
                     endTs = r.endTime.epochSecond,
                     stagesJSON = hcStagesJson(r),
                 ))
+                if (guard != null) {   // MONOLITH Y5
+                    fun localMin(t: Instant, o: ZoneOffset?): Int =
+                        Math.floorMod(t.epochSecond + (o ?: zone.rules.getOffset(t)).totalSeconds, 86_400L).toInt() / 60
+                    hcSleepRecords.add(HcSleepRecord(
+                        day = day, source = r.metadata.dataOrigin.packageName,
+                        startTs = r.startTime.epochSecond, endTs = r.endTime.epochSecond,
+                        minutes = totalMin, staged = r.stages.isNotEmpty(),
+                        localStartMin = localMin(r.startTime, r.startZoneOffset),
+                        localEndMin = localMin(r.endTime, r.endZoneOffset ?: r.startZoneOffset),
+                    ))
+                }
             }
             // --- SpO2 (%) -> per-day average ---
             readSelected(OxygenSaturationRecord::class) { r ->
@@ -763,6 +791,16 @@ object HealthConnectImporter {
         // in WhoopRepository.sourceCandidates.
         val metricSeriesRows = ArrayList<MetricSeriesRow>(acc.size)
 
+        // MONOLITH Y5: the guard replaces the summed sleep minutes and filters the session rows.
+        val keptSleep: Set<Int>? = guard?.apply(hcSleepRecords)?.let { (minutes, kept) ->
+            for ((d, a) in acc) if (a.hasSleep) {
+                val m = minutes[d]
+                a.sleepMin = m ?: 0.0
+                a.hasSleep = m != null
+            }
+            kept
+        }
+
         for ((day, a) in acc) {
             // #589: de-overlap the per-source maps by MAX (sum within a source, max across sources) so a
             // phone+watch pair doesn't double-count the day's steps / calories. Mirrors the iOS/macOS and
@@ -851,7 +889,9 @@ object HealthConnectImporter {
             }
             // #983: write the collected sleep sessions under WHOOP, but ONLY for days the strap does not
             // already cover (same guard as the daily rows) so a real strap night is never shadowed.
-            val sleepRows = hcSleepSessions.filter { it.first !in coveredDays }.map { it.second }
+            val sleepRows = hcSleepSessions
+                .filterIndexed { i, _ -> keptSleep == null || i in keptSleep }   // MONOLITH Y5
+                .filter { it.first !in coveredDays }.map { it.second }
             if (sleepRows.isNotEmpty()) {
                 repo.upsertDevice(WHOOP, name = "WHOOP")
                 repo.upsertSleepSessions(sleepRows)

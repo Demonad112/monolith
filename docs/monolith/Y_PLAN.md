@@ -68,6 +68,7 @@ Status (2026-12-16): code-read half done (Y3a, STATE "Y3 report"); numeric half 
 - **No scoring changes without evidence.** Possible outcomes: an ingest bug (ch10 duplicates), a different window definition (Lab candidate), or real physiology/over-detection (Y3).
 
 ### Y5 `claude/y5-hc-sleep-guard`: Health Connect sleep total
+Status (2026-12-16): shipped as #60 before O1 (the rule is source-agnostic); O1 and the backup replay remain owner checks.
 - **Facts (code read):**
   - `HealthConnectImporter` sums every SleepSessionRecord on the wake day (`b.sleepMin += totalMin`). There is no per-source max (unlike steps, #589) and no interval union.
   - A stage-less record contributes its full span. Sessions are written under `my-whoop`.
