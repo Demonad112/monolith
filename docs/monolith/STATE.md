@@ -41,6 +41,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | X4 one calorie definition: upstream #616 merge extracted to `com.noop.ui.CaloriesResolver` (verbatim + per-day `Source`); upstream Today and the MONOLITH tile (`DailyCalories`) both call `byDay`; `CaloriesResolverPinTest` pins upstream values and order against the pre-X4 block; `UPSTREAM.md` row | #55 |
 | Y1 Lab `monolith.lab.ownOnlyChargeBaseline` (off): `ChargeBaselines.seedFromImport` hook drops the imported seed in `history()` (engine pass 2 + dashboard `resolve`); joins the `NightlyHrvMode` snapshot (`+ownbase`, all-off key unchanged); pass-1 recovery never persisted, left alone; Settings Lab switch; `OwnOnlyChargeBaselineTest` (golden seed + handoff pins). Owner check open: backup restored + ON, Dec 9-12 readiness normal, logLine `hrv=own/N` | #57 |
 | Y2 readiness seed honesty: `MonolithReadouts.seed` reads `AppViewModel.chargeBaselines.hrvHistory` (no new resolver); `ReadinessState.Scored`/`NoNight` carry a SEEDED `seed`; Today pillar sub "Seeded X/14", brief badge SEEDED, brief "Compared against N imported nights until 14 own nights (X so far)." + pointer to Recalibrate (restarts from tonight) or the Y1 Lab switch; newest day only; absent when not seeded (incl. Y1 ON). `readinessStateTable` seeded rows, `ReadinessSeedCopyTest` (copy + no-line pin). Owner check open: line shows on a seeded day, gone with Y1 ON | #58 |
+| Y3a sleep over-detection spike, code-read half: the live HR gate compares each still run with the median HR of the whole 54 h read window (no personal sleep band is passed), widened to x1.30 on posture-stable runs; overnight-centred runs face no dip test; the daytime guard accepts one 5-min dip below 0.95 x median; the Dec 4 overlap (26 min, 27 % of the shorter) sits under both dedup bars. Report: "Y3 report" below; O4 added; numeric half is Y3b | #59 |
 
 ## Open, in order
 
@@ -49,22 +50,25 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
-| Y3 | Spike: sleep over-detection on 4.0 (per-session HR vs own distribution, van Hees 2015 z-angle, gravity density, Dec 4 overlap). Report only | docs PR | - | report in this file; gates Y6 |
+| Y3b | Y3 numeric half: per-session HR vs the day's own sustained-low HR, z-angle (van Hees 2015), gravity density, gate verdicts. Input: the 84 MB backup (offline script, never committed) **or** O4 traces. Report only | docs PR | O4 or backup | Y3 report table filled; gates Y6 |
 | Y5 | Lab `monolith.lab.hcSleepGuard` (off): HC sleep per-source interval union + max across sources (#589 rule), drop schedule-shaped stage-less records | `claude/y5-hc-sleep-guard` | O1 | fixture tests + default pin; Dec 3/4 replay reads ~467 not 933 |
 | Y4 | Spike: RHR/HRV gap vs WHOOP (ch8/ch10/ch9 RR, Lipponen classes, RMSSD windows, nadir HR, PRSA `thin_coverage`). No scoring change without evidence | docs PR | O1, O2 | report in this file |
-| Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 | tbd | Y3 | dropped if Y3 finds nothing |
+| Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 (candidates in the Y3 report) | tbd | Y3b | dropped if Y3 finds nothing |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data (V4 can be an offline replay of the backup's RR, after Y3) | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order (spec `Y_PLAN.md`): Y1, Y2 (shipped) → Y3 → Y5 (after O1) → Y4 (after O1/O2) → Y6? → V4 replay → B2t →
+Order (spec `Y_PLAN.md`): Y1, Y2, Y3a (shipped) → Y3b (after O4 or with the backup) → Y5 (after O1) → Y4 (after O1/O2) → Y6? → V4 replay → B2t →
 F3 code read → R1. V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
 
 Owner checks (no PR): **O1** Health Connect app → Browse data → HRV, Resting HR, Sleep: which app wrote
 each, and the schedule record's source and clock. **O2** WHOOP app vs MONOLITH for 2-3 nights: RHR, HRV,
 sleep window. **O3** pick one: restore the 84 MB backup (loses data after its export; then Y1 ON once it
-ships), or no restore and Recalibrate now. Never Recalibrate after a restore: epoch = now drops the
+ships), or no restore and Recalibrate now. **O4** Test Centre (More tab) → Sleep & Rest, 3+ nights, answer the
+questionnaire (actual sleep/wake times, awake-but-still windows), share the report: per-run gate lines
+(`accepted` / `hrConfirm` / `daytimeGuard`, `restingHR`, `baseline`) and the `sleep-detect summary` (`sparse=`).
+Feeds Y3b and O2. Never Recalibrate after a restore: epoch = now drops the
 restored own nights too.
 
 Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
@@ -164,6 +168,53 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`. Review requests to Demonad112
   fail (PR author).
 - `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
+
+## Y3 report: sleep over-detection on 4.0, code-read half (2026-12-16)
+
+Backup not in the cloud container, so the numeric half (Y3b) is open. Path read: `IntelligenceEngine` →
+`AnalyticsEngine.analyzeDay` (`AnalyticsEngine.kt:480`) → `SleepStager.detectSleep` (`SleepStager.kt:1501`).
+Live call passes no `sleepHRBaseline`; `useSleepStagerV2` only changes staging, not detection.
+
+Detection ladder for one still run (constants in `SleepStager.kt`):
+1. **Spine.** Gravity delta between consecutive samples < 0.01 g; a sample is "still" when ≥ 70 % of a rolling
+   15-min window is still; runs break on class change or a gravity gap > 20 min; runs < 15 min merge into
+   neighbours. Per-sample deltas, not angles: at ≤ 1 Hz with gaps, desk sitting reads still as easily as sleep.
+2. **Sparse path.** `isGravitySparse` is true when gravity spans < 50 % of the HR span **or** any gravity gap
+   > 20 min. With December's density (~1/3 of HR samples) the 4.0 nights very likely take it, which lets
+   `buildRuns` and `bridgeSparseSleep` (gap ≤ 90 min, active ≤ 30/60 min) stitch runs while HR stays "in band".
+3. **Length.** > 60 min and ≤ 16 h. A 10 h block passes.
+4. **HR confirm (`confirmSleepWithHR`).** Run median HR ≤ `baseline` × 1.05, or × 1.30 when the run is
+   posture-stable (≥ 90 % of ≥ 20 judged minutes with gravity variance < 0.05 g²). **`baseline` is the median
+   HR of the whole read window**: day start − 30 h to the next local midnight (54 h for a past day,
+   `StreamReadCap.LOOKBACK_SECONDS`, `sleepReadWindowEnd`). It mixes wake and sleep and moves with how much
+   of the day was sedentary. At × 1.30, a run at median 94 passes whenever the window median is ≥ 72.3; at
+   × 1.05, whenever it is ≥ 89.5. The same `baseline` × 1.05 decides "in band" for the sparse bridges.
+5. **Off-wrist.** Drop at ≥ 50 % off-wrist coverage. Irrelevant here (HR present).
+6. **Daytime guard, only if the run's centre is 11:00-20:00 local.** ≥ 90 min and `restingHR` (the lowest
+   well-populated 5-min mean in the run) ≤ 0.95 × `baseline`. One quiet 5-min bin clears it, so a 4 h sedentary
+   afternoon (Dec 8 14:02-18:06) can pass. Inside 3 h of an overnight wake the bar is 0.90 × (H7).
+   **Overnight-centred runs face no dip test at all**: the Dec 10 23:14 → 09:13 block only had to pass step 4.
+
+So the code admits exactly the shape Y0 reported: a long, still, overnight run whose HR never falls below
+quiet wake (Trinder et al. 2001) is accepted as long as its median is within 5-30 % of a 54 h median that
+itself includes that run. Nothing compares the run with the wearer's **own sleep HR**.
+
+Dec 4 overlap (02:00-03:37 and 03:11-09:03 local): 26 min overlap, 27 % of the shorter session, under both
+`SleepSessionDedup` bars (30 min, 50 % of the shorter), so both survive. Likely two day passes (Dec 4 and
+Dec 5 windows) with different window medians and gravity reads cutting the run differently. To confirm in Y3b.
+
+Y3b, per session (backup offline or O4 traces): median and p10 HR vs the window `baseline` the gate saw and vs
+the day's own lowest sustained HR; posture-stable yes/no (which multiplier applied); `sparse` yes/no;
+5-min z-angle change < 5° fraction (van Hees et al. 2015); minutes inside the HC schedule; the gate verdict.
+The Y6 gate stays as written in `Y_PLAN.md`: ≥ 3 sessions flagged on stated criteria plus O2 on the wake time.
+
+Y6 candidates, not decided (Lab, off; each is a test on the existing seam, upstream default pinned):
+- **Own-sleep band**: thread `sleepHRBaseline` from `adaptiveOvernightHRBaseline` over the trailing nights'
+  overnight medians (the parameter already exists, upstream never passes it live). Risk: circular on an
+  over-calling history; seed it from nights that pass a dip test.
+- **Overnight dip test**: apply the daytime guard's dip rule to overnight runs too, on a sustained dip
+  (e.g. the median of the run's lowest third vs its first 30 min), per Trinder 2001.
+- **Sparse gate**: below a gravity density floor, require the dip test before the sparse bridges stitch.
 
 ## Findings from the 2026-12-15 backup (2026-12-16, Y0)
 
