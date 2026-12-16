@@ -52,6 +52,7 @@ The 84 MB backup (schema 42, exported 2026-12-15 17:31 UTC) shows that MONOLITH 
 - **Done when:** §7 passes. Owner check: the line shows on a seeded day and disappears with Y1 ON.
 
 ### Y3 spike: sleep over-detection on 4.0 (report only, results into STATE via a docs PR)
+Status (2026-12-16): code-read half done (Y3a, STATE "Y3 report"); numeric half is Y3b, from the backup offline or owner check O4 (Test Centre → Sleep & Rest traces).
 - **Per session on this backup:** HR median and p10 against the day's own HR distribution; minutes with z-angle change < 5° per 5 min (van Hees et al. 2015, HDCZA); gravity density per HR sample; overlap with the HC schedule; the Dec 4 overlapping sessions; which upstream detector path fired (read `SleepStager`/detector thresholds).
 - **Physiology check:** NREM HR falls below quiet wake (Trinder et al. 2001). A 10 h block at median 94 with no dip counts as evidence of wake.
 - **Script:** outside the repo, never committed; only aggregates go into STATE.
