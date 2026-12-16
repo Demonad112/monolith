@@ -42,6 +42,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | Y1 Lab `monolith.lab.ownOnlyChargeBaseline` (off): `ChargeBaselines.seedFromImport` hook drops the imported seed in `history()` (engine pass 2 + dashboard `resolve`); joins the `NightlyHrvMode` snapshot (`+ownbase`, all-off key unchanged); pass-1 recovery never persisted, left alone; Settings Lab switch; `OwnOnlyChargeBaselineTest` (golden seed + handoff pins). Owner check open: backup restored + ON, Dec 9-12 readiness normal, logLine `hrv=own/N` | #57 |
 | Y2 readiness seed honesty: `MonolithReadouts.seed` reads `AppViewModel.chargeBaselines.hrvHistory` (no new resolver); `ReadinessState.Scored`/`NoNight` carry a SEEDED `seed`; Today pillar sub "Seeded X/14", brief badge SEEDED, brief "Compared against N imported nights until 14 own nights (X so far)." + pointer to Recalibrate (restarts from tonight) or the Y1 Lab switch; newest day only; absent when not seeded (incl. Y1 ON). `readinessStateTable` seeded rows, `ReadinessSeedCopyTest` (copy + no-line pin). Owner check open: line shows on a seeded day, gone with Y1 ON | #58 |
 | Y4a RHR/HRV gap spike, code-read half: 4.0 RR is read from one channel per UTC hour (ch8 > ch9 > ch10); HRV = mean 5-min RMSSD over the whole detected session; RHR = lowest gated 5-min bin, which session over-calling cannot raise, so the 15-20 bpm gap to HC is data (O1/O2), not method; PRSA `thin_coverage` = no strap night on that wake day. Report: "Y4 report" below; numeric half is Y4b | #62 |
+| F3 code read (100 Hz pedometer spike): the 4.0 raw 6-axis IMU exists only on the type-43 R10/R11 realtime stream (variant 1917, 100 Hz, 1 pkt/s), which MONOLITH stops on every connect and never arms; arming it is a command write Android never sends, realtime-only and costly. **F3 dropped (D3).** Report: "F3 report" below | #61 |
 | Y3a sleep over-detection spike, code-read half: the live HR gate compares each still run with the median HR of the whole 54 h read window (no personal sleep band is passed), widened to x1.30 on posture-stable runs; overnight-centred runs face no dip test; the daytime guard accepts one 5-min dip below 0.95 x median; the Dec 4 overlap (26 min, 27 % of the shorter) sits under both dedup bars. Report: "Y3 report" below; O4 added; numeric half is Y3b | #59 |
 | Y5 Lab `monolith.lab.hcSleepGuard` (off): `HealthConnectImporter.sleepGuard` hook (collects records only while installed); `io.demonad.monolith.ingest.HcSleepGuard` drops stage-less records whose local clock start and end repeat (±2 min, same source) on ≥ 3 of the 7 prior wake days, collapses same-source overlaps to min(union, sum), takes the max across sources (#589 rule); session rows follow the drop. Settings Lab switch; `HcSleepGuardTest` (Dec 3/4 shape: 470 schedule + 467 night reads 467). Built before O1 (the rule is source-agnostic). Owner check open: O1 package, and after the next import with it ON the 7h50m nights read their real minutes. Schedule sessions imported earlier are not deleted | #60 |
 
@@ -57,11 +58,10 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 (candidates in the Y3 report) | tbd | Y3b | dropped if Y3 finds nothing |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data (V4 can be an offline replay of the backup's RR, after Y3) | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
-| F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (after O4 or with the backup) → Y4a (shipped) → Y4b (after O1/O2) → Y6? → V4 replay → B2t →
-F3 code read → R1. V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
+Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (after O4 or with the backup) → Y4a (shipped) → Y4b (after O1/O2) → Y6? → V4 replay → B2t → R1
+(F3 dropped after its code read, D3). V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
 
 Owner checks (no PR): **O1** Health Connect app → Browse data → HRV, Resting HR, Sleep: which app wrote
 each, and the schedule record's source and clock. **O2** WHOOP app vs MONOLITH for 2-3 nights: RHR, HRV,
@@ -72,13 +72,15 @@ questionnaire (actual sleep/wake times, awake-but-still windows), share the repo
 Feeds Y3b and O2. Never Recalibrate after a restore: epoch = now drops the
 restored own nights too.
 
-Dropped: F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
+Dropped: F3 100 Hz pedometer (2026-12-16, D3): raw IMU on 4.0 needs arming the R10/R11 realtime stream
+(a command write Android never sends), streams only while connected and costs airtime, strap flash and battery.
+"F3 report" below. F2 running VO2max (2026-12-13). Stored routes keep `LatLng` only (`WorkoutRow.routePolyline`,
 `GpsSession` track, activity-file import), so per-segment speed does not exist; low value for physique training.
 
 Decisions:
 - D1 (confirmed 2026-12-13): upstream frozen at `2a1de76`; L1 -> L2 now. Re-sync only for BLE/security fixes.
 - D2: the my-whoop audit below is a verification note only; don't "fix" `W_HRV` to match it.
-- D3: drop F3 if it needs a new BLE command.
+- D3: drop F3 if it needs a new BLE command. Applied 2026-12-16: dropped.
 - D4: E1 shipped without BLE hardware evidence; V2 closes it. v1 is not done without it.
 - D5: light mode under Obsidian: dark-only for v1, unless used outdoors.
 - D6 (done): Open-Meteo CC BY 4.0 attribution is in `m_wx_note`.
@@ -203,6 +205,44 @@ Y4b, per night: hour-by-hour chosen channel and each channel's coverage ratio; w
 session; RMSSD whole-session / SWS / last-SWS; lowest 5-min HR vs the HC RHR row and its writer (O1);
 WHOOP app RHR/HRV for the same nights (O2); the fraction of ch10 beats that repeat a ch8 beat 1-2 s off.
 Candidate if Y4b shows partial-hour loss: choose the channel per 5-min window instead of per hour (Lab, off).
+## F3 report: 100 Hz pedometer on 4.0, code read (2026-12-16)
+
+Question: does the WHOOP 4.0 path already deliver a raw IMU / accelerometer stream at a usable rate without a
+new BLE command? **No. F3 is dropped (D3).** Code read only (`com.noop.ble`, `com.noop.protocol`, step paths);
+no firmware or decompiled code.
+
+Where 4.0 motion can come from:
+
+| Carrier | What it holds | Rate | Sent today? |
+|---|---|---|---|
+| Type-47 `HISTORICAL_DATA` v24/v12 (`HIST_V24`, `HistoricalStreams.kt`) | DSP gravity vector `gravity_x/y/z` @40/44/48 (f32); HR, RR, SpO2/skin/resp raw. **No** dynamic acceleration, step counter or raw axes | ≤ 1 record/s (Y0: ≤ 1 Hz, ~1/3 of HR samples in December) | yes, every offload |
+| Type-47 v25 (4.0 fw ≥ 1.92) | gravity i16 @73/75/77 + PPG; no HR | ≤ 1/s | decoded if the strap sends it; this strap sends v24 |
+| Type-43 `REALTIME_RAW_DATA`, data_len 1917 ("R10/R11" IMU variant) | 100 samples/axis of accel (1/4096 g) + gyro (±2000 dps), columnar i16, plus HR/RR header (upstream schema note `whoop_protocol.json` `packets/REALTIME_RAW_DATA/variants/1917`, "Gen4-verified") | **100 Hz**, 1 pkt/s; the flood (IMU + 1921 optical) runs ~2.1 frames/s, ~3.8 KB/s | **stopped**: `runConnectHandshake` sends `SEND_R10_R11_REALTIME` (63) `[0x00]` on every connect (`WhoopBleClient.kt:9343`); Android never arms it (`WhoopBleClient.kt:9461`) and has no 1917 decoder. Swift notes the stop persists across reconnects |
+| `REALTIME_IMU_DATA_STREAM` (51) / `HISTORICAL_IMU_DATA_STREAM` (52), `TOGGLE_IMU_MODE` (106), `Whoop5RawImu` | 1244-B 100 Hz 6-axis buffer | 100 Hz | 5/MG only (`startGroundTruthImuCapture` refuses other families; 52 is "never seen from a WHOOP 4") |
+| v18 `dynamic_acceleration` @41, `step_motion_counter` @57, `V18AuxSample` | gravity-removed magnitude, strap step counter, aux slots | 1/s | 5/MG v18 decode only, so on 4.0 `dynAccel` stays null and `v18AuxSample` empty (matches Y0) |
+
+Step paths: `StepSample` rows come only from the 5/MG v18 `step_motion_counter` (`HistoricalStreams.kt:1143`);
+`SleepAwareStepCounter` wraps `StepsCounter` over those ticks and only counts gravity/aux availability. On a 4.0
+there is no strap step counter at all, so there is nothing to refine either.
+
+Why this trips D3:
+- **It needs a command Android never sends.** Raw IMU on 4.0 means arming R10/R11 (`63 [0x01]`, the Swift
+  Live-tab / continuous-capture arm) instead of the connect-time stop. Opcode 63 is in the enum and written
+  every connect, but only as "off"; turning it on is a new BLE write path with the BLE-safety hardware-evidence
+  rule attached.
+- **Realtime only.** The 1917 frames are not banked in history, so steps would exist only while the phone holds
+  the link. Disconnected stretches (16-20 h/day of live persist in Y0 at best) count zero; that is not a
+  pedometer.
+- **Cost.** Upstream stops the flood on connect because it "eats BLE airtime and dominates the strap's flash
+  (blocking dense biometric retention + disconnected operation)" and slows offload (the 60 s backfill idle
+  watchdog exists for it); Swift calls it the battery-hungry part and has a marginal-radio fallback (#80) that
+  stops arming it after repeated drops. 24/7 at ~3.8 KB/s is ~330 MB/day over BLE.
+- **Not reachable from gravity.** ≤ 1 Hz gravity is far below gait frequency (~1.6-2.2 Hz, Nyquist ≥ 5 Hz
+  for a usable pedometer); it cannot carry steps.
+
+Follow-up: none opened. If ever wanted, the only scoped variant is a bounded, user-started 4.0 raw capture
+(the Swift `captureRawAccel` shape) for a workout window, with a Phase 6 hardware log and a battery delta. That
+is a new BLE command under D3, so it stays out of v1.
 
 ## Y3 report: sleep over-detection on 4.0, code-read half (2026-12-16)
 
@@ -281,7 +321,8 @@ Backup: 84 MB `.noopbak`, schema 42, exported 2026-12-15 17:31 UTC, opened read-
 - **Sleep probably over-calls on 4.0**: e.g. Dec 10 23:14 → Dec 11 09:13 local, 599 min at median 94 bpm;
   Dec 8 14:02-18:06 at median 98. Gravity density fell to ~1/3 of HR samples in December, `dynAccel` null.
   Two own sessions overlap on Dec 4 (02:00-03:37 and 03:11-09:03 local). Y3.
-- **F3**: gravity at ≤1 Hz, `v18AuxSample` empty: no raw IMU on the current path.
+- **F3**: gravity at ≤1 Hz, `v18AuxSample` empty: no raw IMU on the current path. Confirmed by the code read
+  ("F3 report"); F3 dropped.
 - **Later backup (Dec 16 00:53 UTC, ~1 MB)**: the phone DB no longer holds the strap raw data or the Dec 3-13
   nights; strap data restarts at a re-pair on Dec 15 20:51 UTC. Restoring the 84 MB backup (X1) brings them
   back (O3).
