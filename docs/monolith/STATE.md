@@ -46,6 +46,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | R1 prep: "R1 decision table" (every opt-in switch: change, seam, default-pin test, evidence item, current evidence, provisional call per D7; pin gaps for B3/C5/E1 outbound) + README change list; no code, no flips | #63 |
 | Y3a sleep over-detection spike, code-read half: the live HR gate compares each still run with the median HR of the whole 54 h read window (no personal sleep band is passed), widened to x1.30 on posture-stable runs; overnight-centred runs face no dip test; the daytime guard accepts one 5-min dip below 0.95 x median; the Dec 4 overlap (26 min, 27 % of the shorter) sits under both dedup bars. Report: "Y3 report" below; O4 added; numeric half is Y3b | #59 |
 | Y5 Lab `monolith.lab.hcSleepGuard` (off): `HealthConnectImporter.sleepGuard` hook (collects records only while installed); `io.demonad.monolith.ingest.HcSleepGuard` drops stage-less records whose local clock start and end repeat (±2 min, same source) on ≥ 3 of the 7 prior wake days, collapses same-source overlaps to min(union, sum), takes the max across sources (#589 rule); session rows follow the drop. Settings Lab switch; `HcSleepGuardTest` (Dec 3/4 shape: 470 schedule + 467 night reads 467). Built before O1 (the rule is source-agnostic). Owner check open: O1 package, and after the next import with it ON the 7h50m nights read their real minutes. Schedule sessions imported earlier are not deleted | #60 |
+| R1a opt-in defaults pin: `OptInDefaultsTest` (Robolectric, `io.demonad.monolith.lab`) reads every switch on a fresh `noop_prefs`: the 7 `monolith.lab.*` keys, `monolith.weather.enabled`, `monolith.automation.inboundBuzz` / `outboundDoubleTap` are unstored and `false`, the loaded state is off (after first turning all ON, so stale memory fails), the all-off load leaves the upstream hooks at upstream values, and reflection fails on an 8th unpinned `monolith.lab.*` key. Tests only, no default flips | #PR |
 
 ## Open, in order
 
@@ -109,9 +110,9 @@ the switch ON = stays off. "Seam" = the upstream hook (`UPSTREAM.md` row) or the
 | E1 `monolith.automation.outboundDoubleTap` | Broadcasts strap DOUBLE_TAP to Tasker | `AppViewModel.dispatchDoubleTap` -> `TaskerBridge.onDoubleTap` | **none** (no-op when off is code-only) | V2 outbound half | partial: DOUBLE_TAP events exist in the Y0 backup; the Tasker side is unproven (Y_PLAN status table) | keep off (pending V2) |
 | Y6 (not built) | Sleep-detection guard on 4.0 | tbd (Y3 report candidates) | tbd | Y3b, then O2 on the wake time | none | not built unless Y3b flags ≥ 3 sessions |
 
-Gaps for R1 (no code in this prep): B3, C5 and the E1 outbound switch have no test pinning the default; E1 inbound
-pins only the gate. R1 should add one `MonolithLab`/`TaskerBridge`/`WeatherPrefs` defaults test (every key reads
-`false` on a fresh `noop_prefs`) before flipping anything. A flip means changing the `getBoolean(..., false)`
+Gaps for R1 (no code in this prep): B3, C5 and the E1 outbound switch had no test pinning the default; E1 inbound
+pinned only the gate. **Closed by R1a (#PR):** `OptInDefaultsTest` pins every key in this table to `false` on a fresh
+`noop_prefs` (stored default and loaded state) and fails on a new unpinned `monolith.lab.*` key. A flip means changing the `getBoolean(..., false)`
 default and its pin test in the same PR; upstream defaults stay byte-identical either way (the pin tests compare
 against the hook-null path, not the switch default).
 
