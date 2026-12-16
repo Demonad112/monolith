@@ -42,6 +42,7 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | Y1 Lab `monolith.lab.ownOnlyChargeBaseline` (off): `ChargeBaselines.seedFromImport` hook drops the imported seed in `history()` (engine pass 2 + dashboard `resolve`); joins the `NightlyHrvMode` snapshot (`+ownbase`, all-off key unchanged); pass-1 recovery never persisted, left alone; Settings Lab switch; `OwnOnlyChargeBaselineTest` (golden seed + handoff pins). Owner check open: backup restored + ON, Dec 9-12 readiness normal, logLine `hrv=own/N` | #57 |
 | Y2 readiness seed honesty: `MonolithReadouts.seed` reads `AppViewModel.chargeBaselines.hrvHistory` (no new resolver); `ReadinessState.Scored`/`NoNight` carry a SEEDED `seed`; Today pillar sub "Seeded X/14", brief badge SEEDED, brief "Compared against N imported nights until 14 own nights (X so far)." + pointer to Recalibrate (restarts from tonight) or the Y1 Lab switch; newest day only; absent when not seeded (incl. Y1 ON). `readinessStateTable` seeded rows, `ReadinessSeedCopyTest` (copy + no-line pin). Owner check open: line shows on a seeded day, gone with Y1 ON | #58 |
 | Y3a sleep over-detection spike, code-read half: the live HR gate compares each still run with the median HR of the whole 54 h read window (no personal sleep band is passed), widened to x1.30 on posture-stable runs; overnight-centred runs face no dip test; the daytime guard accepts one 5-min dip below 0.95 x median; the Dec 4 overlap (26 min, 27 % of the shorter) sits under both dedup bars. Report: "Y3 report" below; O4 added; numeric half is Y3b | #59 |
+| Y5 Lab `monolith.lab.hcSleepGuard` (off): `HealthConnectImporter.sleepGuard` hook (collects records only while installed); `io.demonad.monolith.ingest.HcSleepGuard` drops stage-less records whose local clock start and end repeat (±2 min, same source) on ≥ 3 of the 7 prior wake days, collapses same-source overlaps to min(union, sum), takes the max across sources (#589 rule); session rows follow the drop. Settings Lab switch; `HcSleepGuardTest` (Dec 3/4 shape: 470 schedule + 467 night reads 467). Built before O1 (the rule is source-agnostic). Owner check open: O1 package, and after the next import with it ON the 7h50m nights read their real minutes. Schedule sessions imported earlier are not deleted | #60 |
 
 ## Open, in order
 
@@ -51,7 +52,6 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
 | Y3b | Y3 numeric half: per-session HR vs the day's own sustained-low HR, z-angle (van Hees 2015), gravity density, gate verdicts. Input: the 84 MB backup (offline script, never committed) **or** O4 traces. Report only | docs PR | O4 or backup | Y3 report table filled; gates Y6 |
-| Y5 | Lab `monolith.lab.hcSleepGuard` (off): HC sleep per-source interval union + max across sources (#589 rule), drop schedule-shaped stage-less records | `claude/y5-hc-sleep-guard` | O1 | fixture tests + default pin; Dec 3/4 replay reads ~467 not 933 |
 | Y4 | Spike: RHR/HRV gap vs WHOOP (ch8/ch10/ch9 RR, Lipponen classes, RMSSD windows, nadir HR, PRSA `thin_coverage`). No scoring change without evidence | docs PR | O1, O2 | report in this file |
 | Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 (candidates in the Y3 report) | tbd | Y3b | dropped if Y3 finds nothing |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
@@ -59,7 +59,7 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | F3 | 100 Hz pedometer. **Spike first**: does the 4.0 path already deliver a raw IMU stream without a new BLE command? Report only, no PR, if a new command or a big battery cost is needed | `claude/f3-pedometer` | V1-V4 | spike report here; a PR only with Phase 6 hardware log + battery delta. May be dropped |
 | R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
-Order (spec `Y_PLAN.md`): Y1, Y2, Y3a (shipped) → Y3b (after O4 or with the backup) → Y5 (after O1) → Y4 (after O1/O2) → Y6? → V4 replay → B2t →
+Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (after O4 or with the backup) → Y4 (after O1/O2) → Y6? → V4 replay → B2t →
 F3 code read → R1. V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
 
 Owner checks (no PR): **O1** Health Connect app → Browse data → HRV, Resting HR, Sleep: which app wrote

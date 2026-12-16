@@ -128,6 +128,12 @@ fun MonolithSettingsCard(dayCycleMode: DayCycleMode) {
                 onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setOwnOnlyChargeBaseline(context, it) },
             )
             SettingsToggleRow(
+                title = stringResource(R.string.m_lab_hcsleep_toggle),
+                detail = stringResource(R.string.m_lab_hcsleep_detail),
+                checked = io.demonad.monolith.lab.MonolithLab.hcSleepGuard,
+                onCheckedChange = { io.demonad.monolith.lab.MonolithLab.setHcSleepGuard(context, it) },
+            )
+            SettingsToggleRow(
                 title = stringResource(R.string.m_lab_alarm_toggle),
                 detail = stringResource(R.string.m_lab_alarm_detail),
                 checked = io.demonad.monolith.lab.MonolithLab.causalAlarm,

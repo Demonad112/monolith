@@ -216,6 +216,8 @@
     <string name="m_lab_sws_detail">Averages the 5-minute RMSSD windows staged as deep sleep (at least 3), falls back to the pooled whole night, and keeps the standard value when under 6 windows. The next analysis pass re-scores recent nights. The Deep sleep setting still takes priority.</string>
     <string name="m_lab_ownbase_toggle">Readiness baseline from own nights only</string>
     <string name="m_lab_ownbase_detail">Builds the HRV, resting HR and respiration baselines from nights this strap measured, and drops imported nights from the start-up seed. Imported values come from other algorithms and can sit far from the strap\'s own. Under 4 own nights, readiness waits for more nights. The next analysis pass re-scores the last 21 days.</string>
+    <string name="m_lab_hcsleep_toggle">Health Connect sleep without double counting</string>
+    <string name="m_lab_hcsleep_detail">Ignores sleep records with no stages that repeat the same clock times every day (a bedtime schedule, not sleep), merges overlapping records from one app, and takes the largest app per night instead of adding them up. Totals are rewritten on the next Health Connect import; schedule sessions imported before then stay in the sleep list.</string>
     <string name="m_lab_cvhr_toggle">CVHR apnea screen</string>
     <string name="m_lab_cvhr_detail">Shows a card on the Sleep tab counting cyclic heart-rate rises (25 to 120 s apart) per hour of last night\'s cleaned R-R. A screen, not a diagnosis; display only, nothing is stored.</string>
     <string name="m_cvhr_title">CVHR screen (Lab)</string>
