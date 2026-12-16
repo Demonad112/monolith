@@ -57,7 +57,7 @@ Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `c
 | Y6 | Sleep-detection guard on 4.0 (Lab, off), scope from Y3 (candidates in the Y3 report) | tbd | Y3b | dropped if Y3 finds nothing |
 | V1-V5 | Hardware evidence (Addy lane, below). Gates v1; runs in parallel. V4 unblocked (G1 shipped) | `claude/v-hardware-results` | - | results recorded here, Addy to-dos moved to Done with dates |
 | B2t | Tune `JITTER_ACF1_FLOOR` (-0.40) from V4 data (V4 can be an offline replay of the backup's RR, after Y3) | `claude/b2-jitter-tune` | V4 | value + rationale in PR, test updated, default path unchanged |
-| R1 | v1: decide each Lab toggle (keep off / flip default / remove) from V results; README; STATE "Done" final | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
+| R1 | v1: apply the "R1 decision table" below (keep off / flip default / remove per toggle, each call confirmed by its evidence item) and its README list; STATE "Done" final. Prep done (table + README list) | `claude/r1-v1` | all above | merged; tag `v1.0` pushed from a local clone |
 
 Order (spec `Y_PLAN.md`): Y1, Y2, Y3a, Y5 (shipped; Y5 O1 check open) → Y3b (after O4 or with the backup) → Y4 (after O1/O2) → Y6? → V4 replay → B2t → R1
 (F3 dropped after its code read, D3). V1-V3/V5/V6 run in parallel. X5 is superseded by Y1-Y6.
@@ -84,6 +84,48 @@ Decisions:
 - D5: light mode under Obsidian: dark-only for v1, unless used outdoors.
 - D6 (done): Open-Meteo CC BY 4.0 attribution is in `m_wx_note`.
 - D7: every Lab feature (B2, B3, C5, E2, F1) gets a keep/flip/remove call at R1; no wear data = stays off.
+
+### R1 decision table (prep, 2026-12-16)
+
+Every opt-in switch MONOLITH ships, read from `io.demonad.monolith.lab.MonolithLab` (7 `monolith.lab.*` keys;
+`monolith.lab.quietHrrHistory` is B1's storage, not a switch) plus E2 (`WeatherPrefs`) and E1 (`TaskerBridge`),
+which sit outside `MonolithLab` under their own keys. All default `false` in `noop_prefs`, outside the `.noopbak`
+whitelist. Calls are provisional; R1 confirms each one against its evidence item. D7 applied: no wear data with
+the switch ON = stays off. "Seam" = the upstream hook (`UPSTREAM.md` row) or the MONOLITH-only reader.
+
+| Switch (key) | What it changes | Seam / hook | Default-pin test | Evidence it needs | Current evidence | Provisional call |
+|---|---|---|---|---|---|---|
+| B1 `monolith.lab.personalQuietLoad` | Daily Banister TRIMP (Effort / Systemic Load) counts personal quiet minutes; BANISTER method only | `StrainScorer.dailyBanisterHook`, read in `AnalyticsEngine` daily Effort + `TodayScreen` live recompute; joins the G1 pass snapshot (`+pql`) | `PersonalQuietLoadTest.defaultArgsAreByteIdentical`, `LabRescoreTest.allOffKeyAndWatermarkAreByteIdentical` | None assigned (not in D7's list, no V item). Needs 14+ days ON with BANISTER, vs the incumbent Effort | none | keep off (pending a V item; none planned, so off at R1) |
+| B2 `monolith.lab.lipponenRr` | Per-window RR cleaning: Lipponen & Tarvainen 2019 classes + RMSSD jitter gate replace the Malik clean for stored nightly HRV (feeds Readiness) | `HrvAnalyzer.windowCleaner` -> `SleepStager.sessionHrvWindows` / `sessionAvgHRV` / `detectSleep` memo; G1 snapshot (`+lipponen`) | `RrArtifactClassifierTest.defaultCleanerIsByteIdentical`, `LabRescoreTest.allOffKeyAndWatermarkAreByteIdentical` | V4 (7+ nights or the offline backup replay, after Y3b), then B2t (`JITTER_ACF1_FLOOR`); Y4 (ch8/ch10 RR finding) | none: V4 not run; backup holds 11 nights of RR (Y0 findings), replay waits on Y3b | keep off (pending V4, B2t) |
+| B3 `monolith.lab.causalAlarm` | Smart alarm: causal arousal detector may fire earlier (clamped to the window); the legacy watcher's fire is suppressed only while the detector holds a baseline | `WhoopConnectionService` `causalAlarm?.suppressLegacy()`; `CausalAlarmRunner` reads the flag each 30 s tick | **none for the default.** Off-path is code-only (`suppressLegacy()` returns false when off); `CausalArousalDetectorTest` covers the detector, not the switch | V1 (7 mornings ON: causal vs legacy vs actual wake) | none (V1 open) | keep off (pending V1) |
+| C5 `monolith.lab.cvhrScreen` | Shows the CVHR card on the Sleep tab. Display only; nothing stored or re-scored | `MonolithSleepScreen` reads the flag (MONOLITH-only, no upstream hook) | **none for the default** (`CvhrScreenTest` covers the method only) | None assigned (in D7, no V item). A screening display needs nights ON plus a reference; none planned | none | keep off (no evidence path; R1 may remove the switch, code stays) |
+| F1 `monolith.lab.hrvSws` | Nightly HRV from SWS windows, pooled fallback, upstream value kept under 6 windows | `HrvAnalyzer.nightlyHook` in `AnalyticsEngine.analyzeDay`; nightly mode in the pass snapshot / watermark | `HrvSwsTest.defaultPathIsByteIdentical` | None assigned in V. Closest: Y4 (RMSSD whole-night vs last-SWS, Herzig et al. 2017) after O1/O2 | none (Y4 gated on O1/O2) | keep off (pending Y4) |
+| Y1 `monolith.lab.ownOnlyChargeBaseline` | Charge baselines from own nights only; no imported seed (BUILDING under 4 own nights) | `ChargeBaselines.seedFromImport` -> `history()` (engine pass 2 + `resolve`); G1 snapshot (`+ownbase`) | `OwnOnlyChargeBaselineTest.defaultSeedCaseIsPinned`, `.defaultHandoffCaseIsPinned`, `.allOffSnapshotKeyIsUnchanged` | O3 (restore) + the Y1 owner check: Dec 9-12 readiness in a normal band, logLine `hrv=own/N` | partial: the Y0 backup shows the imported seed ~2x off own nights and readiness 1.4-13.9 % (Done Y0/Y1 rows, "Findings ... Y0"); owner check open | flip (pending O3 + Y1 owner check) |
+| Y5 `monolith.lab.hcSleepGuard` | HC import: drops schedule-shaped stage-less sleep records, same-source union, max across sources | `HealthConnectImporter.sleepGuard` (collects records only while installed) | `HcSleepGuardTest.hookDefaultsOff` | O1 (writer package) + the Y5 owner check: after an import with it ON the 7h50m nights read their real minutes | partial: Y0 backup shows the 470-min schedule record and the Dec 3 double count (~934); fixture reads 467 (Done Y5 row); O1 open | flip (pending O1 + Y5 owner check) |
+| E2 `monolith.weather.enabled` | Vitals weather card (Open-Meteo, 0.1° grid, COARSE location); the app's only extra network call | `WeatherPrefs` / `WeatherCard` in `MonolithVitalsScreen` (MONOLITH-only; manifest COARSE row in `UPSTREAM.md` E2) | `WeatherContextTest.cardIsOffByDefault` | V3 (card renders; Precise vs Approximate GPS workout) | none (V3 open) | keep off (pending V3; opt-in network use stays off by default even after V3) |
+| E1 `monolith.automation.inboundBuzz` | Tasker intent -> one curated strap buzz (token, 1.5 s rate limit, loops 1-3) | `TaskerBridge` receiver (manifest row in `UPSTREAM.md` E1) | `TaskerBridgeTest.disabledByDefaultRefusesEvenAValidToken` (gate only; the pref default in `load` is not pinned) | V2 (D4: v1 not done without it) | none (V2 open) | keep off (pending V2; remove if V2 fails) |
+| E1 `monolith.automation.outboundDoubleTap` | Broadcasts strap DOUBLE_TAP to Tasker | `AppViewModel.dispatchDoubleTap` -> `TaskerBridge.onDoubleTap` | **none** (no-op when off is code-only) | V2 outbound half | partial: DOUBLE_TAP events exist in the Y0 backup; the Tasker side is unproven (Y_PLAN status table) | keep off (pending V2) |
+| Y6 (not built) | Sleep-detection guard on 4.0 | tbd (Y3 report candidates) | tbd | Y3b, then O2 on the wake time | none | not built unless Y3b flags ≥ 3 sessions |
+
+Gaps for R1 (no code in this prep): B3, C5 and the E1 outbound switch have no test pinning the default; E1 inbound
+pins only the gate. R1 should add one `MonolithLab`/`TaskerBridge`/`WeatherPrefs` defaults test (every key reads
+`false` on a fresh `noop_prefs`) before flipping anything. A flip means changing the `getBoolean(..., false)`
+default and its pin test in the same PR; upstream defaults stay byte-identical either way (the pin tests compare
+against the hook-null path, not the switch default).
+
+README changes R1 needs (`README.md`, not edited yet):
+1. **Status** paragraph: replace "v2 Phases 0 to 5 ... Phase A" with v1: what ships on by default, and the R1
+   outcome per switch.
+2. **Hardware**: the title line says "WHOOP 4.0 / 5.0 / MG"; say tested on WHOOP 4.0 + Galaxy S23 Ultra only,
+   5.0/MG paths unit-tested only.
+3. **Lab section** (new): each surviving switch, where it is (Settings > MONOLITH), what it changes, default.
+4. **Network and permissions** (new): no telemetry; the weather card is the only extra call (Open-Meteo,
+   0.1° grid, CC BY 4.0, D6) and needs approximate location; the Tasker bridge (token, package
+   `io.demonad.monolith` / `.debug`).
+5. **Build**: point at `tools/verify.sh` and the §7 gates; platform 35 + build-tools 35.0.0; lint runs in CI.
+6. **License** line: "has not been pushed yet (see the handoff)" -> the `legacy-edge-final` tag on `80b8a80`
+   once V5 is done (the handoff is archived); add the `v1.0` tag.
+7. **Upstream**: "NOOP 12.1" checked against the `UPSTREAM.md` pin (`2a1de76`, frozen, D1).
 
 ### Verification note: accuracy audit vs my-whoop (2026-12-11)
 
