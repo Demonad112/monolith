@@ -176,10 +176,23 @@ class MonolithReadoutsTest {
             Triple(today, scoredPrior.take(3), MonolithReadouts.ReadinessState.Building), // 3 HRV nights < 4
             Triple(today, scoredPrior.shuffled(), MonolithReadouts.ReadinessState.NoNight("2026-12-15", "2026-12-06")),
             Triple(today, scoredPrior.map { it.copy(recovery = null) }, MonolithReadouts.ReadinessState.NoNight("2026-12-15", null)),
-            Triple(today.copy(recovery = 64.0), emptyList(), MonolithReadouts.ReadinessState.Scored),
+            Triple(today.copy(recovery = 64.0), emptyList(), MonolithReadouts.ReadinessState.Scored()),
             Triple(today.copy(recovery = Double.NaN), scoredPrior, MonolithReadouts.ReadinessState.NoNight("2026-12-15", "2026-12-06")),
         )
         for ((day, prior, want) in table) assertEquals("$day / ${prior.size}", want, MonolithReadouts.readinessState(day, prior))
+
+        // Y2: SEEDED rows. The flag rides on Scored / NO_NIGHT; BUILDING has no baseline to be seeded.
+        val seed = MonolithReadouts.Seed(importedNights = 9, ownNights = 3, ownTarget = 14)
+        val seededTable = listOf(
+            Triple(today.copy(recovery = 64.0), scoredPrior, MonolithReadouts.ReadinessState.Scored(seed)),
+            Triple(today, scoredPrior, MonolithReadouts.ReadinessState.NoNight("2026-12-15", "2026-12-06", seed)),
+            Triple(today, emptyList(), MonolithReadouts.ReadinessState.Building),
+        )
+        for ((day, prior, want) in seededTable) {
+            val got = MonolithReadouts.readinessState(day, prior, seed)
+            assertEquals("seeded $day / ${prior.size}", want, got)
+            assertEquals(want !is MonolithReadouts.ReadinessState.Building, got.seeded)
+        }
     }
 
     @Test fun shortDayAndStagelessSleep() {

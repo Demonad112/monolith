@@ -1,5 +1,7 @@
 package io.demonad.monolith.ui
 
+import com.noop.analytics.Baselines
+import com.noop.analytics.ChargeBaselines
 import com.noop.analytics.ReadinessEngine
 import com.noop.data.DailyMetric
 import java.util.Locale
@@ -136,25 +138,59 @@ object MonolithReadouts {
         } ?: sorted.firstOrNull()
     }
 
-    /** What the Readiness pillar can honestly say about a day (X3). */
+    /**
+     * Y2: the HRV baseline is still seeded by imported vendor nights. [importedNights] take part until
+     * [ownTarget] valid own nights exist; [ownNights] is the count so far.
+     */
+    data class Seed(val importedNights: Int, val ownNights: Int, val ownTarget: Int)
+
+    /**
+     * The seed state from the one Charge-baseline resolver ([com.noop.ui.AppViewModel.chargeBaselines],
+     * `hrvHistory`); no second resolver. Null when the history is not seeded by import (handed off, no
+     * import in the window, or the Y1 Lab own-only switch on), so no seed line can show.
+     */
+    fun seed(h: ChargeBaselines.History?, ownTarget: Int = Baselines.minNightsTrust): Seed? =
+        h?.takeIf { it.seededByImport && it.importedNights > 0 }?.let { Seed(it.importedNights, it.ownValidNights, ownTarget) }
+
+    /** What the Readiness pillar can honestly say about a day (X3), plus the import-seed flag (Y2). */
     sealed class ReadinessState {
+        /** Non-null (SEEDED) while the baseline this state was judged against is seeded by imported nights. */
+        open val seed: Seed? get() = null
+        val seeded: Boolean get() = seed != null
+
         /** Fewer than [MIN_BASELINE_SAMPLES] prior nights with HRV: the baseline is still building. */
         object Building : ReadinessState()
 
         /** The baseline exists but this day has no score. [lastScored] is the newest prior scored day key. */
-        data class NoNight(val day: String, val lastScored: String?) : ReadinessState()
+        data class NoNight(val day: String, val lastScored: String?, override val seed: Seed? = null) : ReadinessState()
 
-        object Scored : ReadinessState()
+        data class Scored(override val seed: Seed? = null) : ReadinessState()
     }
 
     /**
      * [prior] is the day's prior window ([priorWindow]). Scored when the row carries a readiness score;
      * otherwise NO_NIGHT once the HRV baseline exists (same bar as the tiles' baseline), else BUILDING.
+     * [seed] ([seed]) marks Scored / NO_NIGHT as SEEDED; BUILDING has no baseline to be seeded.
      */
-    fun readinessState(day: DailyMetric?, prior: List<DailyMetric>): ReadinessState = when {
-        day?.recovery?.isFinite() == true -> ReadinessState.Scored
+    fun readinessState(day: DailyMetric?, prior: List<DailyMetric>, seed: Seed? = null): ReadinessState = when {
+        day?.recovery?.isFinite() == true -> ReadinessState.Scored(seed)
         day == null || baseline(prior.map { it.avgHrv }) == null -> ReadinessState.Building
-        else -> ReadinessState.NoNight(day.day, newestFirst(prior).firstOrNull { it.recovery?.isFinite() == true }?.day)
+        else -> ReadinessState.NoNight(day.day, newestFirst(prior).firstOrNull { it.recovery?.isFinite() == true }?.day, seed)
+    }
+
+    /** A string resource and its format args. */
+    data class Copy(val res: Int, val args: List<Any> = emptyList())
+
+    /**
+     * Y2 brief lines for a seeded baseline: "Compared against N imported nights until 14 own nights (X so far)."
+     * then the way out (Recalibrate restarts from tonight, or the Y1 Lab switch). Empty when not seeded.
+     */
+    fun seedCopy(state: ReadinessState): List<Copy> {
+        val s = state.seed ?: return emptyList()
+        return listOf(
+            Copy(com.noop.R.string.m_brief_readiness_seed, listOf(s.importedNights, s.ownTarget, s.ownNights)),
+            Copy(com.noop.R.string.m_brief_readiness_seed_pointer),
+        )
     }
 
     /** "Dec 6" from a day key; the key itself if it does not parse. */

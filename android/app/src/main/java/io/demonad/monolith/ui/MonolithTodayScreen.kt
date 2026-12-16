@@ -92,7 +92,10 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
     val effortScale = UnitPrefs.effortScale(context)
     val readiness = day?.recovery
     val restoration = day?.let { RestScorer.restFromDaily(it) }
-    val readinessState = MonolithReadouts.readinessState(day, prior)
+    // Y2: the seed state describes today's baseline (the resolver anchors on today), so only the newest day shows it.
+    val chargeBaselines by vm.chargeBaselines.collectAsStateWithLifecycle()
+    val seed = if (offset == 0) MonolithReadouts.seed(chargeBaselines?.hrvHistory) else null
+    val readinessState = MonolithReadouts.readinessState(day, prior, seed)
 
     var pillar by remember { mutableStateOf(Pillar.READINESS) }
     // Strap sync chip (X2): same LiveState fields and data-withheld verdict as the Live tab's sync line.
@@ -116,7 +119,7 @@ fun MonolithTodayScreen(vm: AppViewModel, nav: MonolithNav) {
             EvenRow {
                 PillarPlate(
                     name = stringResource(R.string.m_readiness), value = readiness?.let { "${it.toInt()}%" } ?: "--",
-                    sub = readiness?.let { Palette.recoveryState(it) } ?: readinessSub(readinessState),
+                    sub = pillarSub(readiness, readinessState),
                     fraction = MonolithReadouts.ring(readiness),
                     ringColor = readiness?.let { MonolithSkin.readinessTint(it) } ?: ObsidianPalette.slate,
                     active = pillar == Pillar.READINESS, onClick = { pillar = Pillar.READINESS }, modifier = Modifier.weight(1f),
@@ -172,6 +175,18 @@ private fun DayStrip(label: String, canBack: Boolean, canForward: Boolean, onBac
     }
 }
 
+/** Pillar sub: NO NIGHT first, then the Y2 seed count ("Seeded 3/14"), then the score band or Calibrating. */
+@Composable
+private fun pillarSub(readiness: Double?, state: MonolithReadouts.ReadinessState): String {
+    val seed = state.seed
+    return when {
+        state is MonolithReadouts.ReadinessState.NoNight -> readinessSub(state)
+        seed != null -> stringResource(R.string.m_seeded_sub, seed.ownNights, seed.ownTarget)
+        readiness != null -> Palette.recoveryState(readiness)
+        else -> readinessSub(state)
+    }
+}
+
 /** Pillar/brief badge when there is no readiness score: NO NIGHT once the baseline exists. */
 @Composable
 private fun readinessSub(state: MonolithReadouts.ReadinessState): String =
@@ -211,8 +226,9 @@ private fun PillarBrief(
             val r = day?.recovery
             Triple(
                 stringResource(R.string.m_brief_readiness),
-                r?.let { Palette.recoveryState(it) } ?: readinessSub(readinessState),
-                if (r == null) readinessNone(readinessState)
+                if (r != null && readinessState.seeded) stringResource(R.string.m_seeded)
+                else r?.let { Palette.recoveryState(it) } ?: readinessSub(readinessState),
+                (if (r == null) readinessNone(readinessState)
                 else buildString {
                     append(stringResource(R.string.m_brief_readiness_score, r.toInt()))
                     val hrv = day.avgHrv
@@ -221,7 +237,8 @@ private fun PillarBrief(
                     val rhr = day.restingHr
                     if (rhr != null && rhrB != null) append(" ").append(stringResource(R.string.m_brief_rhr,
                         rhr, MonolithReadouts.signedDelta(rhr.toDouble(), rhrB.mean)))
-                },
+                }) + MonolithReadouts.seedCopy(readinessState).map { " " + stringResource(it.res, *it.args.toTypedArray()) }
+                    .joinToString(""),
             )
         }
         Pillar.LOAD -> {
