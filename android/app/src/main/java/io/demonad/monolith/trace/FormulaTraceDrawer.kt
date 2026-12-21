@@ -238,7 +238,9 @@ private fun LoadSection(t: LoadTrace?) {
         Note(stringResource(R.string.monolith_trace_load_none))
     } else {
         if (disagrees(t.effort, t.shown)) {
-            Note(stringResource(R.string.monolith_trace_load_mismatch, t.shown!!.roundToInt().toString()), critical = true)
+            // The hero prints Effort on the user's scale (0..21 under WHOOP), so name the same number here.
+            val scale = com.noop.ui.UnitPrefs.effortScale(androidx.compose.ui.platform.LocalContext.current)
+            Note(stringResource(R.string.monolith_trace_load_mismatch, com.noop.ui.UnitFormatter.effortDisplay(t.shown!!, scale)), critical = true)
         }
         Note(stringResource(
             if (t.source == EffortSource.LIVE_TODAY) R.string.monolith_trace_load_source_live

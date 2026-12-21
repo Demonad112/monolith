@@ -31,9 +31,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.noop.R
+import com.noop.ui.EffortScale
 import com.noop.ui.Metrics
 import com.noop.ui.NoopType
 import com.noop.ui.Palette
+import com.noop.ui.UnitFormatter
 import kotlin.math.roundToInt
 
 // MONOLITH instruments, ported from the pre-rebase MONOLITH TelemetryComponents (tag
@@ -299,7 +301,9 @@ private fun PhaseSpacePlot(reading: InstrumentReading, phase: TrainingPhase, mod
 /**
  * Dual-rail tension bars: readiness filling left to right on top, systemic load filling right to left
  * underneath, and the phase's MRV ceiling as a vertical hairline across both. [strain] is NOOP's native
- * 0..100 Effort, so pass the live in-progress value on Today/Live and the stored value otherwise.
+ * 0..100 Effort, so pass the live in-progress value on Today/Live and the stored value otherwise. The
+ * rail always fills on 0..100; the printed value follows the user's [effortScale] (Settings > Units), like
+ * every other Effort read-out.
  */
 @Composable
 fun DualRailTensionBars(
@@ -309,6 +313,7 @@ fun DualRailTensionBars(
     phase: TrainingPhase,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    effortScale: EffortScale = EffortScale.HUNDRED,
 ) {
     val readinessFrac = ((readiness ?: 0.0) / 100.0).coerceIn(0.0, 1.0).toFloat()
     val strainFrac = ((strain ?: 0.0) / 100.0).coerceIn(0.0, 1.0).toFloat()
@@ -331,8 +336,7 @@ fun DualRailTensionBars(
             )
             Text(
                 "${stringResource(R.string.monolith_systemic_load).uppercase()} " +
-                    (strain?.let { String.format(java.util.Locale.getDefault(), "%.1f", it) }
-                        ?: stringResource(R.string.monolith_no_value)),
+                    (effortReadout(strain, effortScale) ?: stringResource(R.string.monolith_no_value)),
                 style = NoopType.captionNumber, color = trace,
             )
         }
@@ -378,6 +382,7 @@ fun LoadManometer(
     phase: TrainingPhase,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    effortScale: EffortScale = EffortScale.HUNDRED,
 ) {
     val over = acwr != null && acwr > phase.mrvCeilingAcwr
     val mrvPct = acwr?.let { ((it / phase.mrvCeilingAcwr) * 100.0).coerceIn(0.0, 199.0).roundToInt() }
@@ -412,8 +417,8 @@ fun LoadManometer(
                 )
                 Text(
                     stringResource(R.string.monolith_load_line,
-                        strain?.let { String.format(java.util.Locale.getDefault(), "%.1f", it) }
-                            ?: stringResource(R.string.monolith_no_value)),
+                        effortReadout(strain, effortScale) ?: stringResource(R.string.monolith_no_value),
+                        UnitFormatter.effortScaleMax(effortScale)),
                     style = NoopType.captionNumber, color = bone,
                 )
                 Text(
@@ -457,3 +462,11 @@ fun LoadManometer(
         }
     }
 }
+
+/**
+ * A stored 0..100 Effort as the instruments print it: the shared [UnitFormatter.effortDisplay] on the
+ * user's scale (one decimal; WHOOP's 0..21 when chosen). Null for no value. Only the printed number
+ * converts; bar fills and ACWR stay on 0..100.
+ */
+internal fun effortReadout(strain: Double?, scale: EffortScale): String? =
+    strain?.takeIf { it.isFinite() }?.let { UnitFormatter.effortDisplay(it, scale) }

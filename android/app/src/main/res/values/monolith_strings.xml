@@ -28,7 +28,7 @@
     <string name="monolith_mrv_pressure">MRV pressure</string>
     <string name="monolith_over_mrv">Over MRV</string>
     <string name="monolith_mrv_pct">MRV %1$d%%</string>
-    <string name="monolith_load_line">Load %1$s / 100</string>
+    <string name="monolith_load_line">Load %1$s / %2$s</string>
     <string name="monolith_ceiling_line">ACWR %1$s · ceiling %2$.2f</string>
     <string name="monolith_scale_top">1.8</string>
     <string name="monolith_scale_bottom">0.0</string>

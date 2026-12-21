@@ -178,7 +178,10 @@ fun MonolithLiveScreen(vm: AppViewModel, nav: MonolithNav) {
                         phase = phase,
                         onClick = { nav.toTab(MonolithTab.TODAY) },
                     )
-                    DualRailTensionBars(readiness = newest?.recovery, strain = load, acwr = reading.acwr, phase = phase)
+                    DualRailTensionBars(
+                        readiness = newest?.recovery, strain = load, acwr = reading.acwr, phase = phase,
+                        effortScale = effortScale,
+                    )
                 }
             }
         }
