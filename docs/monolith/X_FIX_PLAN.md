@@ -31,7 +31,7 @@ After one more night, the owner shares the strap log and the diagnostics export 
 
 This decides X5 (below). If the live stream is banked all night, the engine should be able to score from it. If the link drops overnight, the fix is connection keep-alive, not scoring.
 
-## Items (one branch and one draft PR each, from latest `origin/main`; STATE.md row in the same PR)
+## Items (one branch and one PR each, from latest `origin/main`; STATE.md row in the same PR)
 
 ### X1 `claude/x1-restore-swap`: race-free restore (do first, owner is blocked)
 - `importFrom` keeps steps 1 to 3c (validate and quick_check the staged file). Then it stops swapping live:
@@ -84,7 +84,7 @@ This decides X5 (below). If the live stream is banked all night, the engine shou
 > **Superseded (2026-12-16) by `Y_PLAN.md` (Y1-Y6).** The 2026-12-15 backup shows MONOLITH does score nights from the 4.0 with the WHOOP app installed (stored history arrives on RR channel 8 daily; 11 nights Dec 3-13). Readiness reads 1-14 % because the Charge baseline is seeded with Health Connect rows about 2x off the strap's own HRV/RHR. Context #1 below ("never scored a night") and "Not a bug: the Dec 6 values" are wrong: every `my-whoop` row is a Health Connect backfill, not a WHOOP export, and Dec 2-6 readiness is NOOP's own score.
 Scope decided by the diagnostics:
 - **Live stream banked all night, but the engine abstains on coverage:** document the abstain reason in-app (X3 already surfaces it) and evaluate whether the engine's coverage floor is reached. No threshold changes without evidence.
-- **Link drops overnight:** a keep-alive / reconnect investigation. This is a BLE change, so it needs hardware evidence per AGENTS.md.
+- **Link drops overnight:** a keep-alive / reconnect investigation. This is a BLE change; name in the PR what still needs a strap to confirm.
 
 Recorded in STATE.md as a hardware-lane item if it needs nights of data.
 

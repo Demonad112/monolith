@@ -25,7 +25,7 @@ The 84 MB backup (schema 42, exported 2026-12-15 17:31 UTC) shows that MONOLITH 
 - **O2:** WHOOP app vs MONOLITH for Dec 4, 7 and 12 (or 2-3 new nights): RHR, HRV and sleep window.
 - **O3, pick one:** (a) restore the 84 MB backup, then turn Y1 on once it ships; or (b) no restore, Recalibrate now.
 
-## Items, in order (one branch and one draft PR each, from latest `origin/main`; STATE.md row in the same PR)
+## Items, in order (one branch and one PR each, from latest `origin/main`; STATE.md row in the same PR)
 
 ### Y0 `claude/y0-findings-docs`: docs only
 - STATE.md: fix #50's "no on-device night scored", "WHOOP's own figures" (Dec 6) and the "7h50m" note (HC schedule record). Add the verified findings and corrections 1-7. Readiness Dec 2-6 in the 1 MB backup is NOOP's own score.
