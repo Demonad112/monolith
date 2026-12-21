@@ -2977,6 +2977,10 @@ class WhoopBleClient(
     /** True while a scan is active, so we never start a second scan (Android scanner is stateful). */
     private var scanning = false
 
+    /** MONOLITH (BLE audit #5): true while the running scan was started by an automatic path
+     *  ([connectFromSystem]), so its timeout re-arms the backoff instead of ending the reconnect. */
+    private var systemInitiatedScan = false
+
     /** All BLE work hops onto the main looper, matching CBCentralManager(queue: .main). */
     private val handler = Handler(Looper.getMainLooper())
 
@@ -3044,6 +3048,14 @@ class WhoopBleClient(
                     "official WHOOP app isn't connected to it (a strap will only pair with one app " +
                     "at a time). Then tap Connect again.",
             ) }
+            // MONOLITH (BLE audit #5): an automatic rescan used to be a single shot, so a strap out of
+            // range at that moment stayed disconnected for good. Re-arm the backoff (the scan mode drops
+            // to lower power as the attempts grow); a user Connect that timed out still stops here.
+            if (systemInitiatedScan && !intentionalDisconnect && !autoReconnectPausedForBondLoop) {
+                val delay = nextReconnectDelayMs()
+                log("Automatic rescan found nothing; trying again in ${delay / 1000}s (attempt $failedReconnectAttempts)")
+                scheduleReconnect(delay) { connectFromSystem(selectedModel) }
+            }
         }
     }
 
@@ -3831,7 +3843,10 @@ class WhoopBleClient(
         // PR #588: an explicit user-driven Connect is never an out-of-range retry — clear the involuntary-
         // reconnect streak so this scan (and any reconnects it spawns) starts back at the snappy
         // LOW_LATENCY scan mode + the 3s backoff base, never inheriting a backed-off lower-power scan.
-        resetReconnectBackoff()
+        // MONOLITH (BLE audit #5): user Connect only, as the comment says. Upstream reset it on every
+        // automatic rescan too, so the rescan backoff never grew past 3s and never left LOW_LATENCY.
+        if (userInitiated) resetReconnectBackoff()
+        systemInitiatedScan = !userInitiated
         // #1030 (ryanbr): an explicit user Connect supersedes any pending involuntary reconnect timer.
         cancelPendingReconnect()
         selectedModel = model
@@ -4046,7 +4061,7 @@ class WhoopBleClient(
                 return@post
             }
             log("Bluetooth radio turned off — tearing down the orphaned link (#314)")
-            teardownAfterGattFailure()
+            teardownAfterGattFailure(stopReconnect = true)
             // teardownAfterGattFailure → handleDisconnect already publishes connected=false; make the
             // "off" reason explicit for the UI so it reads "Bluetooth is off" rather than "Reconnecting…".
             _state.update { it.copy(
@@ -4076,6 +4091,14 @@ class WhoopBleClient(
                 intentionalDisconnect = false
                 connectToDevice(dev, autoConnect = true)
             } else {
+                // MONOLITH (BLE audit #5): after a cold start with no in-memory strap (launch reconnect
+                // skipped), try the persisted last device directly before falling back to a scan.
+                val saved = if (dev == null) runCatching { com.noop.ui.NoopPrefs.lastDevice(context) }.getOrNull() else null
+                if (saved != null) {
+                    log("Bluetooth radio back on — reconnecting to the saved strap")
+                    reconnectToAddress(saved.first, saved.second)
+                    if (gatt != null) return@post
+                }
                 log("Bluetooth radio back on — rescanning for your ${selectedModel.displayName}")
                 connectFromSystem(selectedModel)
             }
@@ -7273,6 +7296,48 @@ class WhoopBleClient(
      *  lets that constant be tuned down later with capture DATA rather than a guess. Reset per connection. */
     @Volatile private var mtuRequestedAtMs = 0L
 
+    /** MONOLITH (BLE audit #8): true once this link has spent its one discovery retry. Cleared in [reset]. */
+    @Volatile private var discoveryRetriedThisLink = false
+
+    /**
+     * MONOLITH (BLE audit #8): upstream logged a failed discovery and returned, so a stale GATT cache (the
+     * usual shape after a strap firmware update) left a WHOOP 4.0 connected with no data, and once the bond
+     * watchdog stood down, nothing bounced it. First failure: refresh the OS GATT cache and retry once after
+     * the MTU settle delay. Second failure on the same link: drop it so the backoff reconnect starts clean.
+     */
+    @SuppressLint("MissingPermission")
+    private fun onServiceDiscoveryFailed(g: BluetoothGatt) {
+        val gen = connectGeneration
+        if (!discoveryRetriedThisLink) {
+            discoveryRetriedThisLink = true
+            val refreshed = refreshGattCache(g)
+            log("Service discovery: GATT cache refresh=${if (refreshed) "ok" else "refused"}; retrying once in ${MTU_DISCOVERY_SETTLE_MS}ms")
+            handler.postDelayed({
+                if (gatt === g && connectGeneration == gen && _state.value.connected) {
+                    safeGatt("discoverServices-retry") { gattOps?.discoverServicesCompat() ?: false }
+                }
+            }, MTU_DISCOVERY_SETTLE_MS)
+            return
+        }
+        log("Service discovery failed again on this link; dropping it so the reconnect starts clean")
+        handler.post {
+            if (gatt !== g || connectGeneration != gen) return@post
+            noteLocalTeardown("discoveryFailed")   // #1020: name the origin of the drop that follows
+            try {
+                g.disconnect()   // → handleDisconnect → backoff reconnect
+            } catch (t: Throwable) {
+                log("discovery retry: gatt.disconnect() threw ${t.javaClass.simpleName}; tearing down")
+                teardownAfterGattFailure()
+            }
+        }
+    }
+
+    /** Ask Android to drop its cached GATT table for this link. Hidden API by reflection, like [removeOsBond];
+     *  a throw or `false` is a refusal and the retry still runs. */
+    private fun refreshGattCache(g: BluetoothGatt): Boolean = runCatching {
+        g.javaClass.getMethod("refresh").invoke(g) as? Boolean ?: false
+    }.getOrDefault(false)
+
     /** Start service discovery exactly once for the captured connection. */
     @SuppressLint("MissingPermission")
     private fun kickServiceDiscovery(g: BluetoothGatt, expectedGeneration: Int, reason: String) {
@@ -7321,7 +7386,15 @@ class WhoopBleClient(
          */
         alreadyAuthorised: Boolean = false,
     ) {
-        if (!alreadyAuthorised && !whoopConnectAllowed("connect-to-device")) return
+        if (!alreadyAuthorised && !whoopConnectAllowed("connect-to-device")) {
+            // MONOLITH (BLE audit #9): the gate re-validates for the NEXT attempt, but an automatic
+            // attempt that returned here produced no disconnect callback, so no next attempt was ever
+            // scheduled. Re-arm the backoff; a real stop (intentional teardown) cancels it as usual.
+            if (!intentionalDisconnect && pendingReconnectRunnable == null) {
+                scheduleReconnect(nextReconnectDelayMs()) { connectToDevice(device, autoConnect = autoConnect) }
+            }
+            return
+        }
         // Reset per-connection state (mirrors the Swift flags cleared on connect/disconnect).
         reset()
         // Remember the device so a later dropout can reconnect straight to it (#61).
@@ -7342,7 +7415,7 @@ class WhoopBleClient(
         // the scan-discovered first connect. autoConnect=true → the OS reconnects whenever the bonded
         // strap is reachable WITHOUT needing an advertisement (used by the dropout auto-reconnect, #61).
         // TRANSPORT_LE pins the connection to BLE on dual-mode devices.
-        gatt = when {
+        gatt = try { when {
             // Pin EVERY GATT callback to the main looper. Without a handler, Android delivers
             // callbacks on arbitrary binder-pool threads: onServicesDiscovered then races a
             // concurrent callback, the CCCD queue gets drained to empty, and the bond's
@@ -7365,8 +7438,25 @@ class WhoopBleClient(
                 device.connectGatt(context, autoConnect, gattCallback, BluetoothDevice.TRANSPORT_LE)
             else ->
                 device.connectGatt(context, autoConnect, gattCallback)
+        } } catch (se: SecurityException) {
+            log("connectGatt blocked (permission): ${se.message}")
+            null
+        } catch (t: Throwable) {
+            log("connectGatt threw ${t.javaClass.simpleName}")
+            null
         }
         gattOps = gatt?.let { gattOpsFactory(it) }
+        // MONOLITH (BLE audit #9): a null GATT gets no state callback, so nothing scheduled the next
+        // attempt. Re-arm the backoff while Bluetooth is on and permission is held (radio-on covers off).
+        if (gatt == null && !intentionalDisconnect && adapter?.isEnabled == true &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
+                PackageManager.PERMISSION_GRANTED)
+        ) {
+            val delay = nextReconnectDelayMs()
+            log("connectGatt returned no client; retrying in ${delay / 1000}s (attempt $failedReconnectAttempts)")
+            scheduleReconnect(delay) { connectToDevice(device, autoConnect = autoConnect) }
+        }
     }
 
     // ====================================================================================
@@ -7592,6 +7682,7 @@ class WhoopBleClient(
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 log("Service discovery failed: ${gattStatusLabel(status)}")
+                onServiceDiscoveryFailed(g)
                 return
             }
             // Port of didDiscoverServices → didDiscoverCharacteristicsFor, collapsed: Android
@@ -11699,7 +11790,9 @@ class WhoopBleClient(
             if (shouldTeardownOnGattThrow(t)) {
                 log("GATT op '$reason' failed (${t.javaClass.simpleName}); tearing down link")
                 noteLocalTeardown("gattThrow:$reason")   // #1020
-                teardownAfterGattFailure()
+                // MONOLITH (BLE audit #4): only a dead radio or a revoked permission stops auto-reconnect.
+                // A transient DeadObject/IllegalState throw with Bluetooth on keeps the backoff reconnect.
+                teardownAfterGattFailure(stopReconnect = adapter?.isEnabled != true || t is SecurityException)
             }
             false
         }
@@ -11713,12 +11806,16 @@ class WhoopBleClient(
      * loops against a powered-off radio (the adapter.isEnabled gate already suppresses connect, but
      * suppressing the rescan keeps the log clean and avoids a tight retry loop).
      */
-    private fun teardownAfterGattFailure() {
+    private fun teardownAfterGattFailure(stopReconnect: Boolean = adapter?.isEnabled != true) {
         // Cancel any scheduled BUSY-retry kicks BEFORE handleDisconnect/reset clears the queues, so a
         // retry can't re-enter drainWriteQueue/drainCccdQueue against the dead binder.
         handler.removeCallbacks(drainWriteRetryRunnable)
         handler.removeCallbacks(drainCccdRetryRunnable)
-        intentionalDisconnect = true   // don't auto-rescan against a dead/off radio
+        // MONOLITH (BLE audit #4): upstream set this unconditionally, so any GATT throw with the radio ON
+        // (and the keep-alive / bond-watchdog bounces, which clear it first precisely so the reconnect
+        // fires) ended auto-reconnect until a radio toggle or a Connect tap. Now only a radio that is off
+        // (the default) or a caller that asks for it stops the reconnect; otherwise the current value stands.
+        if (stopReconnect) intentionalDisconnect = true   // don't auto-rescan against a dead/off radio
         // reset() (inside handleDisconnect) clears writeInFlight + the write/cccd queues + pendingRetry
         // and cancels the keep-alive/backfill timers; handleDisconnect publishes connected=false and
         // closes + nulls gatt. Also drop the GattOps wrapper so a late call can't reach the dead gatt.
@@ -12215,6 +12312,7 @@ class WhoopBleClient(
     /** Clear per-connection state. Port of the flag resets in didConnect / didDisconnectPeripheral. */
     private fun reset() {
         didBond = false
+        discoveryRetriedThisLink = false   // MONOLITH (BLE audit #8)
         explicitBondRequestedThisLink = false   // #1635: one createBond attempt per link
         sawBondTransitionThisLink = false
         // explicitBondRequestedAtMs is deliberately NOT cleared here. An OS pairing routinely completes
