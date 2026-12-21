@@ -320,12 +320,16 @@ class WhoopConnectionService : Service() {
         // Guarded so repeat onStartCommands (every connect / OS restart) don't stack registrations.
         if (!bluetoothReceiverRegistered) {
             runCatching {
-                ContextCompat.registerReceiver(
-                    this,
-                    bluetoothStateReceiver,
-                    IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
-                    ContextCompat.RECEIVER_NOT_EXPORTED,
-                )
+                // MONOLITH (BLE audit #7): the process-wide RadioStateWatcher already delivers these;
+                // register this copy only if that one failed. The unregister in onDestroy is guarded.
+                if (!io.demonad.monolith.ble.RadioStateWatcher.active) {
+                    ContextCompat.registerReceiver(
+                        this,
+                        bluetoothStateReceiver,
+                        IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+                        ContextCompat.RECEIVER_NOT_EXPORTED,
+                    )
+                }
 
                 // #1635: same lifecycle and the same registration form as the radio receiver above - the FGS
                 // owns the connection, so the pairing flow is only interesting while it is alive, and both are

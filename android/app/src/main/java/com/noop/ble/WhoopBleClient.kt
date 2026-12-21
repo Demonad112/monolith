@@ -3824,6 +3824,7 @@ class WhoopBleClient(
         // button silently dead while DevicesScreen showed a "Reconnecting…" toast.
         if (!userInitiated && !whoopConnectAllowed("connect-from-system")) return
         intentionalDisconnect = false
+        if (userInitiated) userDisconnected = false   // MONOLITH (BLE audit #6)
         // #1635: an explicit Connect is the user saying "try the handshake again" — the documented way out
         // of hello suppression, and the reason suppression is never a permanent verdict. Consumed by the
         // first connect that reaches the hello decision, so it is granted here and nowhere else.
@@ -4002,6 +4003,7 @@ class WhoopBleClient(
     fun disconnect() {
         noteLocalTeardown("userDisconnect")   // #1020
         intentionalDisconnect = true
+        userDisconnected = true   // MONOLITH (BLE audit #6): the foreground re-arm must not undo this
         handler.removeCallbacks(scanTimeoutRunnable)
         // #1030 (ryanbr): a user teardown supersedes any pending involuntary reconnect timer.
         cancelPendingReconnect()
@@ -4109,6 +4111,43 @@ class WhoopBleClient(
     }
 
     /**
+     * MONOLITH (BLE audit #6): set by a user Disconnect or Remove, cleared by a user Connect or a targeted
+     * reconnect. Kept apart from [intentionalDisconnect], which teardown paths (radio off, a GATT throw)
+     * also set, so the foreground re-arm can tell "the user stopped it" from "a teardown stopped it".
+     */
+    @Volatile
+    private var userDisconnected = false
+
+    /**
+     * MONOLITH (BLE audit #6): re-arm a dead link when the app comes to the foreground. Without it, a link
+     * that a teardown left with no pending reconnect (a GATT throw, a rescan that timed out) stayed down
+     * until the user tapped Connect, even though the process was alive. No-op while connected, connecting,
+     * scanning, with a backoff timer pending, during the bond-loop pause, after a user Disconnect, with the
+     * radio off, or while the WHOOP is not the active source. [savedAddress]/[savedModel] are the persisted
+     * last device, used only when the in-memory [lastDevice] is gone.
+     */
+    @SuppressLint("MissingPermission")
+    fun reconnectOnForegroundIfIdle(savedAddress: String?, savedModel: WhoopModel?) {
+        handler.post {
+            if (gatt != null || _state.value.connected || scanning) return@post
+            if (pendingReconnectRunnable != null) return@post
+            if (userDisconnected || autoReconnectPausedForBondLoop) return@post
+            if (adapter?.isEnabled != true) return@post
+            if (!whoopConnectAllowed("foreground-reconnect")) return@post
+            val dev = lastDevice
+            if (dev != null && isPreferred(dev)) {
+                log("App opened with no link and no reconnect pending - reconnecting to the last strap")
+                intentionalDisconnect = false
+                resetReconnectBackoff()
+                connectToDevice(dev, autoConnect = true)
+            } else if (savedAddress != null && savedModel != null) {
+                log("App opened with no link and no reconnect pending - reconnecting to the saved strap")
+                reconnectToAddress(savedAddress, savedModel)
+            }
+        }
+    }
+
+    /**
      * #1539: park a standing connect while the bond-loop pause is latched, so the pause can end without the
      * user. Called from every trip site and from the paused branch of [handleDisconnect] — all of which run
      * with the app backgrounded, which is exactly where [salvageProbeIfBondLoopPaused] cannot reach
@@ -4190,6 +4229,7 @@ class WhoopBleClient(
             // Captured before the clearing below nulls `lastDevice`, which `lastDeviceAddress` reads through.
             val releasedAddress = lastDeviceAddress
             intentionalDisconnect = true     // defuse the disconnect→3s-reconnect loop's guard
+            userDisconnected = true          // MONOLITH (BLE audit #6)
             handler.removeCallbacks(scanTimeoutRunnable)
             handler.removeCallbacks(scanFallbackRunnable)
             stopScan()
@@ -4439,6 +4479,7 @@ class WhoopBleClient(
         val device = runCatching { adp.getRemoteDevice(address) }.getOrNull() ?: return
         selectedModel = model
         intentionalDisconnect = false
+        userDisconnected = false   // MONOLITH (BLE audit #6)
         log("Auto-reconnecting to your saved ${model.displayName}…")
         // #1030 (ryanbr): a targeted reconnect supersedes any pending involuntary backoff timer.
         cancelPendingReconnect()
