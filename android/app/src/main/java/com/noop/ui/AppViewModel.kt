@@ -896,6 +896,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val salvageProbeLifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityResumed(activity: android.app.Activity) {
             ble.salvageProbeIfBondLoopPaused()
+            // MONOLITH (BLE audit #6): re-arm a link that died while the process stayed alive. Same gate
+            // as the launch auto-reconnect (#67); the client no-ops unless the link is down with nothing
+            // pending and the user did not disconnect it.
+            if (NoopPrefs.backgroundConnection(appContext)) {
+                val saved = NoopPrefs.lastDevice(appContext)
+                ble.reconnectOnForegroundIfIdle(saved?.first, saved?.second)
+            }
             // #386 self-heal: nudge the analyze loop so a night the killed overnight tick never scored is
             // caught up now. Gated + coalesced downstream, so a healthy resume costs one fingerprint read.
             analyzeKick.trySend(Unit)
