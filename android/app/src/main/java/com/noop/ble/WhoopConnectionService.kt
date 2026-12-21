@@ -298,6 +298,15 @@ class WhoopConnectionService : Service() {
             return START_NOT_STICKY
         }
 
+        // MONOLITH (BLE audit #2): with START_STICKY below, Android restarts this service after it kills the
+        // process and delivers a null intent. Only "Keep connected in background" asks for that; a GPS
+        // workout start that was killed does not come back as a bare connection service.
+        val stickyRestart = intent == null
+        if (stickyRestart && !NoopPrefs.backgroundConnection(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         ensureChannel()
         // Must call startForeground promptly after startForegroundService(). If it fails (e.g. the
         // API 34 connectedDevice type needs BLUETOOTH_CONNECT and the user denied it) we stop cleanly
@@ -332,6 +341,16 @@ class WhoopConnectionService : Service() {
                     ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
             }.onSuccess { bluetoothReceiverRegistered = true }
+        }
+
+        // MONOLITH (BLE audit #2): a restart after a kill has no live link. The persisted last device holds
+        // the address and family, the same pair the launch auto-reconnect (#67) uses.
+        if (stickyRestart) {
+            val saved = runCatching { NoopPrefs.lastDevice(this) }.getOrNull()
+            if (saved != null) {
+                ble.externalLog("Connection service restarted by Android after a kill - reconnecting to the saved strap")
+                ble.reconnectToAddress(saved.first, saved.second)
+            }
         }
 
         // Keep the ongoing notification in step with the live connection state AND today's recovery
@@ -698,12 +717,12 @@ class WhoopConnectionService : Service() {
                 }
         }
 
-        // START_NOT_STICKY: the FGS's job is to keep this process *alive* (which it does while
-        // running, making OS kills unlikely). We deliberately do NOT resurrect after a kill, because
-        // a fresh process has no strap/model context to reconnect with — the user reopening the app
-        // re-establishes it. Resurrecting would only show a "Reconnecting…" notification that never
-        // resolves.
-        return START_NOT_STICKY
+        // MONOLITH (BLE audit #2): START_STICKY. Upstream returned START_NOT_STICKY on the grounds that a
+        // fresh process has no strap/model context, but NoopPrefs.lastDevice holds both, and an OEM or
+        // low-memory kill otherwise ended the connection until the app was opened. The restart is handled
+        // at the top of this method. If Android refuses the background FGS start on the restart (12+,
+        // not battery-exempt), startForegroundCompat fails and the service stops as before.
+        return START_STICKY
     }
 
     /** Promote to the foreground. Returns false (rather than throwing) if the platform refuses. When
