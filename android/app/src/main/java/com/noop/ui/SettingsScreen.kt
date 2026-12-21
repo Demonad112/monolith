@@ -865,11 +865,8 @@ fun SettingsScreen(
             }
             backupBusy = false
             when (result) {
-                is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
-                    context,
-                    MonolithVocab.label("Backup imported. Fully close and reopen NOOP for it to take effect."),
-                    Toast.LENGTH_LONG,
-                ).show()
+                // MONOLITH: relaunch now (shared with Backup & sync), never wait for the user to close the app.
+                is DataBackup.ImportResult.NeedsRestart -> io.demonad.monolith.backup.RestoreRestart.now(context)
                 is DataBackup.ImportResult.Failed -> backupFailure = result.message
                 // #1807: refused ONLY for size, which is recoverable — offer to go ahead rather than
                 // ending on a Toast the user can do nothing about. The cap is a decompression guard
@@ -3561,11 +3558,8 @@ fun SettingsScreen(
                             }
                             backupBusy = false
                             when (again) {
-                                is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
-                                    context,
-                                    MonolithVocab.label("Backup imported. Fully close and reopen NOOP for it to take effect."),
-                                    Toast.LENGTH_LONG,
-                                ).show()
+                                // MONOLITH: same relaunch as the first attempt.
+                                is DataBackup.ImportResult.NeedsRestart -> io.demonad.monolith.backup.RestoreRestart.now(context)
                                 // Same reason as the first attempt: these carry a next step, and a Toast
                                 // is where a next step goes to be truncated.
                                 is DataBackup.ImportResult.Failed -> backupFailure = again.message
