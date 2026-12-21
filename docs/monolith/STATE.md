@@ -50,11 +50,12 @@ design notes): `docs/monolith/archive/HANDOFF.md`.
 | R1a opt-in defaults pin: `OptInDefaultsTest` (Robolectric, `io.demonad.monolith.lab`) reads every switch on a fresh `noop_prefs`: the 7 `monolith.lab.*` keys, `monolith.weather.enabled`, `monolith.automation.inboundBuzz` / `outboundDoubleTap` are unstored and `false`, the loaded state is off (after first turning all ON, so stale memory fails), the all-off load leaves the upstream hooks at upstream values, and reflection fails on an 8th unpinned `monolith.lab.*` key. Tests only, no default flips | #64 |
 | R1b flip Y1 + Y5 to default ON (D8 evidence: the 2026-12-15 and Dec 16 backups): `MonolithLab.load` defaults `DEFAULT_OWN_ONLY_CHARGE_BASELINE` / `DEFAULT_HC_SLEEP_GUARD` = true; upstream hook defaults unchanged (`seedFromImport` true, `sleepGuard` null), so the hook-null pins stay byte-identical. `OptInDefaultsTest`: Y1/Y5 load ON, the other 8 switches off, default load installs only those two hooks, G1 snapshot moves to `whole+ownbase` (one re-score on update, stable across loads), both OFF is stored and loads upstream hooks. Settings switches kept. README left for R1 | #66 |
 | BLE-H2 (BLE audit #4, #5, #8, #9): a GATT throw with Bluetooth on no longer switches auto-reconnect off; a timed-out automatic rescan retries on the backoff (which now grows); radio on tries the saved strap before scanning; a failed service discovery refreshes the GATT cache and retries once, then drops the link instead of leaving it connected with no data; a connect that never produced a GATT client schedules the next attempt. Device check: V7 | BLE-H2 |
+| BLE-H1 (BLE audit #3, #6, #7): Samsung counts as an aggressive-kill vendor, so the S23 gets the Unrestricted battery row and a Device care deep link; opening the app re-arms a dead link when nothing is pending and the user did not disconnect; the Bluetooth on/off listener lives for the whole process, not only while the foreground service runs. Device check: V7 | BLE-H1 |
 
 ## Open, in order
 
 Continuation plan (2026-12-13), scope: ship-ready v1. One PR per item, branch `claude/<item>` from latest
-`origin/main`, draft first, merge commits, STATE updated in the same PR, `tools/verify.sh` before the PR.
+`origin/main`, opened ready and merged on green CI, merge commits, STATE updated in the same PR.
 
 | # | Item | Branch | Depends | Done when |
 |---|---|---|---|---|
@@ -188,7 +189,7 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
 - New code in `io.demonad.monolith.*`, returns `MetricEnvelope`. Clean-room from papers, no AGPL (OpenStrap) code.
 - `com.noop.*` edits additive only, each with an `UPSTREAM.md` row. Upstream defaults byte-identical, pinned
   by tests. Lab toggles default off, swapping the method at the existing seam. Parity: `PARITY_POLICY.md`.
-- One PR per item, draft first, merge commits (never squash), §7 verification locally, CI `android.yml` confirms.
+- One PR per item, merge commits (never squash), merged on green CI `android.yml`; run §7 locally when the SDK is present.
 - Standing decisions (don't relitigate): network allowed; full haptics; widgets, Health Connect, HR rebroadcast,
   GPS in. Devices: WHOOP 4/5/MG only, everything else gated, not deleted. Kotlin package stays `com.noop`.
   Obsidian default, tokens only, upstream data colours. License PolyForm NC, personal use only.
@@ -220,8 +221,8 @@ Record in STATE.md (Addy to-dos -> Done, with dates). If fail: open a separate i
   to drop fixed issues, never to absorb new ones.
 - Android string files: `'` must be `\'`. A heredoc that eats backslashes breaks aapt2 ("Can not extract
   resource"). Check with `$ANDROID_HOME/build-tools/35.0.0/aapt2 compile <file> -o /tmp/x/`.
-- `gh pr` / GraphQL is unavailable in cloud sessions; use `gh api`. PRs open as drafts; mark ready with
-  `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`. Review requests to Demonad112
+- `gh pr` / GraphQL is unavailable in cloud sessions; use `gh api`. PRs open ready for review (a draft
+  can be marked ready with `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`). Review requests to Demonad112
   fail (PR author).
 - `.claude/settings.json` has no deny rules since 2026-12-14; the no-force-push / no-`main`-push rule still holds.
 
@@ -464,5 +465,5 @@ Next, in order (superseded 2026-12-16 by the Open list order above, spec `Y_PLAN
 ```
 Repo Demonad112/monolith. Read CLAUDE.md, docs/monolith/STATE.md (incl. "Handoff"), docs/monolith/X_FIX_PLAN.md,
 docs/monolith/Y_PLAN.md, then §5/§7 of docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md. Take the next open Y item in
-order (one branch + draft PR each). Record V results via claude/v-hardware-results. Keep replies terse.
+order (one branch + PR each, merge on green). Record V results via claude/v-hardware-results. Keep replies terse.
 ```
