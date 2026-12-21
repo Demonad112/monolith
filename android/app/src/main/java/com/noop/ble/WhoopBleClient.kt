@@ -6833,6 +6833,13 @@ class WhoopBleClient(
         handler.postDelayed(r, delayMs)
     }
 
+    /** MONOLITH (BLE audit #1): true when the screen is off or the phone is in Doze, i.e. when a
+     *  [scheduleReconnect] timer would stall in CPU suspend. Never throws; unknown reads as awake. */
+    private fun phoneAsleep(): Boolean = runCatching {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        pm != null && (!pm.isInteractive || pm.isDeviceIdleMode)
+    }.getOrDefault(false)
+
     /** Cancel any pending involuntary reconnect — a real (re)connect superseded it. */
     private fun cancelPendingReconnect() {
         pendingReconnectRunnable?.let { handler.removeCallbacks(it) }
@@ -12183,6 +12190,16 @@ class WhoopBleClient(
                 // ACL-connected (co-resident with the WHOOP app) stalls under autoConnect regardless of
                 // count — keep it DIRECT; only a genuinely-out-of-range band escalates to PASSIVE for power.
                 val aclHeld = isStrapAclHeld(dev.address)
+                // MONOLITH (BLE audit #1): the backoff timer runs on uptime, which stops in CPU suspend, so
+                // after an overnight drop it waited for something else to wake the phone (minutes, or a
+                // Doze window). With the screen off, hand the reconnect to the Bluetooth controller NOW
+                // (passive, no CPU needed) instead of waiting on the timer. An ACL-held strap stays direct.
+                if (!aclHeld && phoneAsleep()) {
+                    log("Disconnected ${disconnectStatusLabel(status)}; screen off, reconnecting passively now (attempt $failedReconnectAttempts$heldSuffix)")
+                    scheduleReconnect(0L) { connectToDevice(dev, autoConnect = true) }
+                    passiveReconnectSinceMs = System.currentTimeMillis()
+                    return
+                }
                 val passiveReconnect = passiveReconnectDecision(failedReconnectAttempts, aclHeld)
                 log("Disconnected ${disconnectStatusLabel(status)}; reconnecting ${if (passiveReconnect) "passively" else "directly"} in ${directDelay / 1000}s (attempt $failedReconnectAttempts$heldSuffix${if (aclHeld) ", ACL-held" else ""})")
                 // #1030 (ryanbr): cancellable backoff timer (see scheduleReconnect).
