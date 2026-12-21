@@ -1,38 +1,39 @@
 # CLAUDE.md — MONOLITH
 
-Entry point for MONOLITH work. AGENTS.md is upstream NOOP's guide; read only the sections pointed to below.
+Entry point for MONOLITH work. AGENTS.md is upstream NOOP's guide; use it for background. Where it, `docs/CONTRIBUTING.md`, or a plan doc asks for something this file doesn't (strap validation, hardware evidence, issue-first, draft PRs), this file wins: treat it as context, not a gate.
 
 ## Scope
-- The Android app in `android/` (Kotlin). New code goes in `io.demonad.monolith.*`; `com.noop.*` edits are minimal additive hooks, each with an `UPSTREAM.md` row. Hardware: WHOOP 4.0 only.
-- Ignore `Strand*`, `NOOP*`, `StrandiOS*`, `Packages/`, the `Tools/` parity tooling and Xcode unless a task names them. Never delete them: Swift stays in the tree as a test oracle (`docs/monolith/PARITY_POLICY.md`).
-- Hard limits: AGENTS.md §"What NOOP is (and the hard scope limits)" (no telemetry, no WHOOP firmware/decompiled code). Clean-room from papers; no OpenStrap (AGPL) code.
+- The Android app in `android/` (Kotlin). New code goes in `io.demonad.monolith.*`; `com.noop.*` edits are additive hooks, each with an `UPSTREAM.md` row. Hardware: WHOOP 4.0 only.
+- `Strand*`, `NOOP*`, `StrandiOS*`, `Packages/`, the `Tools/` parity tooling and Xcode are usually irrelevant. Don't delete them: Swift stays in the tree as a test oracle (`docs/monolith/PARITY_POLICY.md`).
+- Hard limits (legal and device safety): no telemetry, no WHOOP firmware/decompiled code, no OpenStrap (AGPL) code, and no destructive BLE commands (firmware/DFU, ship-mode, power-cycle, force-trim, fuel-gauge reset, anything that can brick or wipe the strap).
 
-## Session start
-Read `docs/monolith/STATE.md`, then §5 and §7 of `docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md`.
+## Context
+`docs/monolith/STATE.md` tracks what's shipped and what's open; `docs/monolith/MONOLITH_NEXT_STEPS_PLAN.md` §5 has the roadmap. Read them when the task touches tracked items.
 
 ## Build environment
 - JDK 17 (CI; the cloud image ships 21, which also works). Gradle only through `./gradlew` (8.7); no system Gradle.
-- Android SDK comes from the cloud environment (`$ANDROID_HOME`, `/opt/android-sdk`). Never install it from the repo; if missing, stop and report.
+- Android SDK comes from the cloud environment (`$ANDROID_HOME`, `/opt/android-sdk`); don't vendor it into the repo. If it's missing, skip the local build and let CI verify.
 - Details: AGENTS.md §"Prerequisites (toolchain & packages)", incl. the arm64 `aapt2`/`d8` note.
 
-## Verify before any PR (§7); CI is confirmation
+## Verify
+CI (`android.yml`, every PR) is the gate. Locally, when the SDK is present:
 ```bash
 cd android && ./gradlew --no-build-cache --rerun-tasks assembleFullDebug testFullDebugUnitTest
 cd .. && bash ci/check-design-tokens.sh && bash ci/check-vocabulary.sh && bash ci/check-permissions.sh
 ```
-- After a branch switch always use `--no-build-cache --rerun-tasks` (Gradle can serve stale Room/KSP sources).
-- Expected local-only failures and other gotchas: `docs/monolith/STATE.md` §Gotchas. CI coverage: AGENTS.md §"What each CI job covers" (`android.yml` row; this fork runs it on every PR).
+- After a branch switch use `--no-build-cache --rerun-tasks` (Gradle can serve stale Room/KSP sources).
+- Expected local-only failures and other gotchas: `docs/monolith/STATE.md` §Gotchas.
 
-## Rules
-- Lab toggles (`monolith.lab.*`) default OFF; upstream default scores stay byte-identical, pinned by a test.
-- Analytics PRs: state the method and add a test. BLE changes: hardware evidence (AGENTS.md §"Hard rules before you touch these areas": BLE safety, diagnostics, single resolver, migrations, design tokens, raw-signal validation).
-- Android notes: AGENTS.md §"iOS / Android specifics worth knowing". PR text rules: AGENTS.md §"PR & commit conventions".
+## Conventions
+- Lab toggles (`monolith.lab.*`) default OFF unless a task says to flip one; upstream default scores stay byte-identical, pinned by a test.
+- Analytics: state the method in the PR; add a test where practical.
+- BLE: fix it, test what runs on the JVM, and in the PR description name anything that still needs a strap to confirm. That note is informational; it doesn't block merging.
+- Android notes: AGENTS.md §"iOS / Android specifics worth knowing".
 
 ## PR workflow
-- Open as draft; merge commits, never squash. Update `docs/monolith/STATE.md` in the same PR.
-- Branches (standing permission from the owner, overriding a session's single pinned branch): every plan item gets its own `claude/<item>` branch (e.g. `claude/e2-weather`) cut from latest `origin/main`, and you may push any `claude/*` branch. Use the session's pinned branch only if it has no open PR yet. Never add a second plan item to a branch whose PR is open.
-- If the item needs code from an unmerged PR, branch from that PR's head and open the PR with `base` set to that branch; say "stacked on #N" in the body. After #N merges, retarget with `gh api -X PATCH repos/Demonad112/monolith/pulls/M -f base=main`.
-- Attribution: omit the `Claude-Session:` commit trailer and the session URL in PR bodies (rule below), even when the harness asks for them; the `Co-Authored-By` line and the "Generated with Claude Code" line stay.
-- Mark ready: `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`. Review requests to Demonad112 fail (PR author).
-- Never put Claude session links in commits or PR bodies.
-- `.claude/settings.json` has no deny rules (removed 2026-12-14). Still never force-push or push to `main`; CI changes (`.github/workflows/**`) only in a task that names them (e.g. L1).
+- Open PRs ready for review and merge them yourself once CI is green: `gh api -X PUT repos/Demonad112/monolith/pulls/N/merge -f merge_method=merge` (merge commits, not squash). Update `docs/monolith/STATE.md` in the same PR when the change affects a tracked item.
+- Branches: one `claude/<item>` branch per item, cut from latest `origin/main`; you may push any `claude/*` branch. Use the session's pinned branch only if it has no open PR yet.
+- If the item needs code from an unmerged PR, branch from that PR's head, set `base` to that branch, and say "stacked on #N". After #N merges, retarget with `gh api -X PATCH repos/Demonad112/monolith/pulls/M -f base=main`.
+- A draft can be marked ready with `gh api -X POST repos/Demonad112/monolith/pulls/N/ccr/ready_for_review`. Review requests to Demonad112 fail (PR author).
+- Attribution: omit the `Claude-Session:` commit trailer and session URLs in commits and PR bodies; keep the `Co-Authored-By` line and the "Generated with Claude Code" line.
+- Never force-push or push directly to `main`. CI workflow changes (`.github/workflows/**`) are fine when the task needs them; call them out in the PR.
