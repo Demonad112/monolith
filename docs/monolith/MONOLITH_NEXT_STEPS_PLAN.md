@@ -194,7 +194,7 @@ Status and ordering live in `docs/monolith/STATE.md` "Open, in order"; this tabl
 - Every PR: `cd android && ./gradlew --no-build-cache --rerun-tasks assembleFullDebug testFullDebugUnitTest`, then `bash ci/check-design-tokens.sh`, `bash ci/check-vocabulary.sh`, `bash ci/check-permissions.sh`.
 - With all Lab toggles OFF, the existing suite (798 test files) passes unchanged. The byte-identity tests (`stageSession`, StrainScorer default args, HRV default cleaner) also pass.
 - Real-world check: wear with each toggle ON; if the numbers look wrong, flip it OFF.
-- BLE-path items (A2 hooks, B3): hardware log evidence from the strap, stated in the PR.
+- BLE-path items (A2 hooks, B3): name in the PR anything that still needs a strap to confirm (informational, not a merge gate).
 
 ---
 
