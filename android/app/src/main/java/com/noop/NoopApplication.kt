@@ -146,6 +146,11 @@ class NoopApplication : Application() {
             // Apply the persisted "Debug logging" preference at the composition root so the low-level
             // client never has to read the UI/prefs layer. Default OFF — see WhoopBleClient.debugLogcat.
             debugLogcat = NoopPrefs.debugLogging(applicationContext)
+            // MONOLITH (BLE audit #7): radio on/off reaches the client for the whole process, not only
+            // while the foreground service runs.
+            io.demonad.monolith.ble.RadioStateWatcher.register(
+                applicationContext, onRadioOff = { onBluetoothRadioOff() }, onRadioOn = { onBluetoothRadioOn() },
+            )
         }
     }
 

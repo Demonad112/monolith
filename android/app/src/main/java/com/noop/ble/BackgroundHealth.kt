@@ -41,7 +41,9 @@ object BackgroundHealth {
      * and the Settings toggle both read it here so the two can never drift. Pure.
      */
     val AGGRESSIVE_VENDORS: List<String> =
-        listOf("xiaomi", "oppo", "vivo", "huawei", "oneplus", "realme", "meizu")
+        // MONOLITH: "samsung" added. One UI's sleeping-apps manager kills a backgrounded app that is not on
+        // Unrestricted battery, which ends the overnight link on the S23 Ultra this fork targets.
+        listOf("xiaomi", "oppo", "vivo", "huawei", "oneplus", "realme", "meizu", "samsung")
 
     /** True when [manufacturer] is one whose ROM aggressively kills background apps. Pure + Context-free
      *  so it unit-tests without Robolectric. Defaults to this device's manufacturer. */
@@ -90,6 +92,12 @@ object BackgroundHealth {
                 "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")
             m.contains("meizu") -> listOf(
                 "com.meizu.safe" to "com.meizu.safe.permission.SmartBGActivity")
+            // MONOLITH: One UI's Device care battery screen (sleeping / never-sleeping apps). The class moved
+            // between One UI versions, so newest first; none resolving falls back to the generic screen.
+            m.contains("samsung") -> listOf(
+                "com.samsung.android.lool" to "com.samsung.android.sm.battery.ui.BatteryActivity",
+                "com.samsung.android.lool" to "com.samsung.android.sm.ui.battery.BatteryActivity",
+                "com.samsung.android.sm" to "com.samsung.android.sm.ui.battery.BatteryActivity")
             // OnePlus / recent OxygenOS honours the standard exemption → no dedicated screen.
             else -> emptyList()
         }

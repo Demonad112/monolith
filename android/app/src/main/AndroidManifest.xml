@@ -157,6 +157,9 @@
         <package android:name="com.vivo.permissionmanager" />
         <package android:name="com.huawei.systemmanager" />
         <package android:name="com.meizu.safe" />
+        <!-- MONOLITH: Samsung Device care (One UI battery / sleeping apps), same reason. -->
+        <package android:name="com.samsung.android.lool" />
+        <package android:name="com.samsung.android.sm" />
     </queries>
 
     <application
