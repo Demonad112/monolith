@@ -479,6 +479,14 @@ object DataBackup {
             )
         }
 
+        // 3d. MONOLITH Z2: refuse a schema version Room cannot migrate to this build's (newer, or v1). It
+        //     would pass quick_check, be applied at the next start, and then fail every database open.
+        io.demonad.monolith.backup.BackupSchemaGate.complaint(tempSqlite)?.let { message ->
+            tempSqlite.delete()
+            tempSettings.delete()
+            return ImportResult.Failed(message)
+        }
+
         // 4-7. MONOLITH X1: no in-process swap. Closing the Room singleton did not stop the live HR
         //      persister (WhoopRepository keeps its DAO), which reopened the old helper mid-swap and made
         //      the post-swap quick_check fail (SQLITE_IOERR_SHORT_READ). The validated file is staged and
