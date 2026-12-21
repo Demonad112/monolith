@@ -95,7 +95,10 @@ fun InstrumentHero(
             phase = phase,
             onClick = if (displayDay != null) ({ showTrace = true }) else onOpenContributors,
         )
-        DualRailTensionBars(readiness = readiness, strain = effort, acwr = reading.acwr, phase = phase)
+        DualRailTensionBars(
+            readiness = readiness, strain = effort, acwr = reading.acwr, phase = phase,
+            effortScale = com.noop.ui.UnitPrefs.effortScale(context),
+        )
         if (phase == TrainingPhase.HYPERTROPHY && HypertrophyLoadPrefs.enabled && loadWorkouts != null) {
             MechanicalLoadPanel(loadWorkouts)
         }
